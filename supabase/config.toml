@@ -399,8 +399,13 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# Grupo LF: solo en local (ADR-0072). El despacho de pedidos de lista manda a Mailpit, sin cuenta ni contraseña.
+# En staging y producción estos valores son secretos de la función que carga Soy (Gmail): nunca van acá.
+[edge_runtime.secrets]
+SMTP_HOST = "inbucket"
+SMTP_PORT = "1025"
+SMTP_FROM = "Compras Grupo LF <compras@ejemplo.test>"
+DISPATCH_SECRET = "solo-para-desarrollo-local"
 
 [analytics]
 # Grupo LF: apagado en local para ahorrar RAM hasta que se use (docs/decisiones/0001-entorno.md).
@@ -416,6 +421,10 @@ verify_jwt = false
 
 [functions.invite-user]
 verify_jwt = true
+
+# La llama solo el disparador de la base, con su clave propia (DISPATCH_SECRET), no con una sesión.
+[functions.dispatch-messages]
+verify_jwt = false
 
 [experimental]
 # Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
