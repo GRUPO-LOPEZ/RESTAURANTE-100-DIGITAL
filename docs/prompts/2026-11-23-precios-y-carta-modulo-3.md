@@ -20,7 +20,7 @@ Nueve prompts, en orden, **un PR cada uno**. El documento de Soy está completo 
 3. **Prueba para Soy en staging,** como en las Fases 2 y 3: platos, precios y un mes de ventas inventadas en Demo Pastas, con su guía de recorrido. Las ventas inventadas entran **por el mismo adaptador de TapTapChef** (archivos JSON con la estructura real y datos ficticios), así la prueba también prueba la integración.
 4. **«Precio y margen» en la ficha de receta** de tipo plato, con enlace a su ficha en Precios y Carta.
 5. **Carta para imprimir:** PDF con la versión de la carta y quién la aprobó (criterio 14). **Soy pide sumar en todo el proceso el nombre de fantasía y la descripción del plato**, que son los que se usan para armar el menú: el nombre de fantasía es el que figura en TapTapChef y en la carta; el nombre de la receta es el técnico de cocina y no se muestra al cliente.
-6. **Planilla de políticas en el boceto:** Soy completa food cost máximo, contribución mínima y deriva máxima por rubro de menú, y marca los platos emblema de cada marca. Con eso se cargan las políticas iniciales sin inventar valores.
+6. **Políticas por rubro en la pestaña Configuración:** food cost objetivo y máximo, contribución mínima y deriva máxima por rubro de menú, platos emblema de cada marca, canales, comisiones, IIBB y redondeo. **Soy los carga directamente en el sistema** (decisión del 2026-11-29), no en el boceto. Hasta que estén cargados, el sistema no inventa valores: un rubro sin política muestra «Sin política: cargala en Configuración» y no dispara alarmas de food cost ni de contribución. El seed y staging usan valores inventados.
 
 Al leer la API de TapTapChef, Soy aprobó cuatro más (están en la sección de TapTapChef):
 
@@ -251,8 +251,8 @@ HACÉ
    contribución neta, food cost); tarjetas: precio por canal (MC1 y MC2 de cada canal), carta
    (nombre de fantasía y descripción, editables donde se ven), historia de precios y costo al
    fijar, etiquetas. Cuadrante: «Sin ventas todavía» hasta la etapa 4.2.
-5. Pestaña Configuración: canales y sus condiciones por local, políticas por rubro (la planilla del
-   boceto, mejora 6) y redondeo. Datos del local para el CM por cubierto en el Panel de control.
+5. Pestaña Configuración: canales y sus condiciones por local, políticas por rubro (las carga Soy;
+   sin política no hay alarma, mejora 6) y redondeo. Datos del local para el CM por cubierto en el Panel de control.
 6. «Precio y margen» en la ficha de receta de tipo plato (mejora 4), como dice el boceto, con
    enlace a la ficha del plato. Si no entra sin sacar algo, se avisa y se decide.
 
@@ -436,7 +436,7 @@ Commit: «feat(carta): simulador, decisiones y objetivos con revisión a 30 día
 
 ## Preguntas que siguen abiertas
 
-**Para Soy** (antes de conectar datos reales; las de políticas y emblemas van en la planilla del boceto):
+**Para Soy** (los carga él mismo en la pestaña Configuración cuando esté hecha, antes de conectar datos reales):
 
 1. IIBB de cada local.
 2. Comisión promedio de los medios de pago (hasta que salga de `cobros`).
