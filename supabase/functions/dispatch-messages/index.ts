@@ -9,31 +9,19 @@
 import nodemailer from "npm:nodemailer@10.6.1";
 
 import { SUPABASE_URL, json, serviceHeaders } from "../_shared/http.ts";
+import { safeError as redact, sameSecret, usableSecret } from "./guard.ts";
 
-const SECRET = Deno.env.get("DISPATCH_SECRET") ?? "";
-const SMTP_HOST = Deno.env.get("SMTP_HOST") ?? "";
-const SMTP_PORT = Number(Deno.env.get("SMTP_PORT") ?? "465");
+// Solo en la máquina de desarrollo (la base local se llama kong:8000): Mailpit, sin cuenta, y una clave de prueba. En
+// staging y producción la dirección es otra y todo sale de los secretos de la función (si faltan, no manda nada).
+const LOCAL = SUPABASE_URL.startsWith("http://kong:8000");
+const env = (name: string, local: string) => Deno.env.get(name) ?? (LOCAL ? local : "");
+// Fuera de local, una clave corta no vale: todo pedido recibe 401 (guard.ts).
+const SECRET = usableSecret(env("DISPATCH_SECRET", "solo-para-desarrollo-local"), LOCAL);
+const SMTP_HOST = env("SMTP_HOST", "inbucket");
+const SMTP_PORT = Number(env("SMTP_PORT", "1025") || "465");
 const SMTP_USER = Deno.env.get("SMTP_USER") ?? "";
 const SMTP_PASS = Deno.env.get("SMTP_PASS") ?? "";
-const SMTP_FROM = Deno.env.get("SMTP_FROM") ?? SMTP_USER;
-
-// Compara dos textos en tiempo constante (la clave del disparador no se adivina midiendo cuánto tarda).
-export function sameSecret(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0 && a.length > 0;
-}
-
-// El error que se guarda: corto y sin datos de la cuenta (ni el usuario ni la contraseña).
-export function safeError(e: unknown): string {
-  const raw = e instanceof Error ? e.message : String(e);
-  let text = raw;
-  for (const s of [SMTP_PASS, SMTP_USER].filter((v) => v.length > 0))
-    text = text.split(s).join("[oculto]");
-  return text.replace(/\s+/g, " ").trim().slice(0, 300) || "Error de envío";
-}
+const SMTP_FROM = env("SMTP_FROM", "Compras Grupo LF <compras@ejemplo.test>") || SMTP_USER;
 
 async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -49,6 +37,8 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> 
   return res.json();
 }
 
+const safeError = (e: unknown) => redact(e, [SMTP_PASS, SMTP_USER]);
+
 type Message = { id: string; target: string; subject: string; body: string };
 
 Deno.serve(async (req) => {
@@ -63,8 +53,10 @@ Deno.serve(async (req) => {
     port: SMTP_PORT,
     secure: SMTP_PORT === 465,
     auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined,
-    // Gmail va con TLS en el 465. Mailpit (local, sin cuenta) no tiene TLS: sin usuario no se intenta.
-    ignoreTLS: !SMTP_USER,
+    // Gmail va con TLS en el 465. Fuera de local, en otro puerto se exige STARTTLS (si no, la contraseña viajaría sin
+    // cifrar). Mailpit (local, sin cuenta) no tiene TLS.
+    ignoreTLS: LOCAL && !SMTP_USER,
+    requireTLS: !LOCAL,
     tls: { minVersion: "TLSv1.2" },
   });
 
@@ -78,15 +70,28 @@ Deno.serve(async (req) => {
   let sent = 0;
   let failed = 0;
   for (const m of messages) {
+    // El envío y la marca van separados: si el mail salió y falla la marca, no se lo da por fallido (se reenviaría).
+    // Se reintenta la marca; si tampoco sale, el mensaje vuelve a la cola al vencer la reserva (la entrega es «al
+    // menos una vez», ADR-0072).
+    let delivered = false;
     try {
       await transport.sendMail({ from: SMTP_FROM, to: m.target, subject: m.subject, text: m.body });
-      await rpc("mark_message", { p_id: m.id, p_sent: true });
-      sent++;
+      delivered = true;
     } catch (e) {
       failed++;
       await rpc("mark_message", { p_id: m.id, p_sent: false, p_error: safeError(e) }).catch(
         () => null,
       );
+    }
+    if (!delivered) continue;
+    sent++;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await rpc("mark_message", { p_id: m.id, p_sent: true });
+        break;
+      } catch (e) {
+        console.error(`dispatch-messages: no se pudo marcar ${m.id} como enviado: ${safeError(e)}`);
+      }
     }
   }
   return json(200, { sent, failed });
