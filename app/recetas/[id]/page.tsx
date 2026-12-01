@@ -28,7 +28,9 @@ import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
 import { getMenus, requireMenu } from "@/lib/auth/session";
 import { codeNoticeFromQuery } from "@/lib/codes";
-import { resolveCostPlace } from "@/lib/costs";
+import { resolveCostPlace, resolveMenuPlace } from "@/lib/costs";
+import { money, percent } from "@/lib/menu";
+import { getItemMargins } from "@/lib/menu-data";
 import { UUID, first, formatDate, formatDateTime, getInbox } from "@/lib/data";
 import { parseTimes, reviewMark } from "@/lib/recipe-sheet";
 import { unitOptionsAction } from "@/app/recetas/actions";
@@ -398,6 +400,8 @@ async function Recipe({
   );
   const menus = await getMenus();
   const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
+  // «Precio y margen» de un plato (mejora 4 de Soy, ADR-0075): en el local de arriba, con enlace a su ficha.
+  const menuLine = recipe.type === "dish" && menus.menu ? await recipeMenuLine(recipe.id, session.user_id) : null;
   const ingredientIds = content.lines.flatMap((l) => (l.ingredientId ? [l.ingredientId] : []));
   const [unitInfo, lists, ingredientCategories, measureMarks, prices, request] = await Promise.all([
     unitOptionsAction(ingredientIds),
@@ -547,6 +551,7 @@ async function Recipe({
               variantPlaces={variantPlaces}
               masterDiff={showMasterDiff ? masterDiff : null}
               diff={diff}
+              menuLine={menuLine}
             />
           }
         />
@@ -616,7 +621,9 @@ function Summary({
   variantPlaces,
   masterDiff,
   diff,
+  menuLine,
 }: {
+  menuLine?: { text: string; href: string } | null;
   anchor: (key: string) => string;
   recipe: RecipeDetail;
   version: RecipeVersion;
@@ -746,6 +753,23 @@ function Summary({
           />,
         )}
       />
+
+      {menuLine ? (
+        <SummaryRow
+          id={anchor("carta")}
+          label="Precio y margen"
+          value={<span className="truncate text-ink-muted tabular-nums">{menuLine.text}</span>}
+          panel={
+            <Link
+              href={menuLine.href}
+              aria-label="Ver (Precio y margen en Precios y Carta)"
+              className="inline-flex min-h-touch items-center text-sm text-primary underline-offset-4 hover:underline desk:min-h-8"
+            >
+              Ver
+            </Link>
+          }
+        />
+      ) : null}
 
       <SummaryRow
         id={anchor("versiones")}
@@ -1068,4 +1092,24 @@ function VersionsPanel({
       </div>
     </div>
   );
+}
+
+// El precio de carta y el food cost del plato que usa esta receta, en el local de arriba (o el único que ve).
+async function recipeMenuLine(
+  recipeId: string,
+  userId: string | undefined,
+): Promise<{ text: string; href: string } | null> {
+  const { place } = await resolveMenuPlace(userId);
+  if (!place) return null;
+  const row = (await getItemMargins(place.id)).find((r) => r.recipe_id === recipeId);
+  if (!row) return null;
+  const parts = [
+    row.list_value === null ? "Sin precio" : money(row.list_value),
+    row.food_cost_rate === null ? null : `food cost ${percent(row.food_cost_rate)}`,
+    place.name,
+  ].filter(Boolean);
+  return {
+    text: parts.join(" · "),
+    href: `/precios-y-carta/platos/${row.menu_item_id}?local=${place.id}`,
+  };
 }
