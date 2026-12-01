@@ -350,12 +350,10 @@ export async function proposeScope(
     supabase
       .schema("core")
       .rpc("has_permission_in_brand", { p_permission: "menu.propose_prices", p_brand_id: brandId }),
-    supabase
-      .schema("core")
-      .rpc("has_permission", {
-        p_permission: "menu.propose_prices",
-        p_restaurant_id: restaurantId,
-      }),
+    supabase.schema("core").rpc("has_permission", {
+      p_permission: "menu.propose_prices",
+      p_restaurant_id: restaurantId,
+    }),
   ]);
   if (brand.error || local.error) failed("tus permisos");
   return brand.data === true ? "brand" : local.data === true ? "local" : null;

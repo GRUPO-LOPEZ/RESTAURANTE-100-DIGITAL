@@ -16,11 +16,13 @@ import {
   SmallLink,
 } from "@/components/place-sheet/sheet-editor";
 import { Badge } from "@/components/ui/badge";
-import { FormTextarea } from "@/components/ui/form";
+import { FormInput, FormTextarea } from "@/components/ui/form";
+import { Select } from "@/components/ui/field";
+import { saveMonthTargetsAction } from "@/app/precios-y-carta/actions";
 import { Metric } from "@/components/ui/metric";
 import { Notice } from "@/components/ui/notice";
 import { Tile } from "@/components/ui/tile";
-import { requireMenu } from "@/lib/auth/session";
+import { getMenus, requireMenu } from "@/lib/auth/session";
 import { UUID, first, formatDate } from "@/lib/data";
 import { formatTaxId, getLegalEntities, SITE_TYPE_LABELS } from "@/lib/org";
 import {
@@ -63,7 +65,10 @@ export default function LocalPage({
       }
       actions={
         <Suspense fallback={null}>
-          <OpenAction params={params} />
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthTargetsAction params={params} />
+            <OpenAction params={params} />
+          </div>
         </Suspense>
       }
     >
@@ -103,6 +108,98 @@ async function Meta({ params }: { params: PageProps<"/configuracion/locales/[id]
       <span className="text-sm text-ink-muted tabular-nums">{parts.join(" · ")}</span>
       <Badge status={state.status}>{state.label}</Badge>
     </>
+  );
+}
+
+// Datos del local por mes (Fase 4, P6): costos fijos, cubiertos esperados y utilidad objetivo, para la contribución
+// objetivo por cubierto de Precios y Carta. Los cargan el Controller y quien administra el local (la base lo valida).
+const MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+async function MonthTargetsAction({
+  params,
+}: {
+  params: PageProps<"/configuracion/locales/[id]">["params"];
+}) {
+  const p = await load(params);
+  const menus = await getMenus();
+  if (!p || !(menus.orgManage || menus.menuPolicies)) return null;
+  // Este mes y los dos que siguen (fecha de la Argentina).
+  const now = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" }),
+  );
+  const options = [0, 1, 2].map((k) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
+    return {
+      value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      label: `${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+    };
+  });
+  return (
+    <div className="hidden desk:block">
+      <ActionModal
+        label="Datos del mes"
+        icon="none"
+        title={`Datos del mes de ${p.name}`}
+        description="Con estos datos sale la contribución objetivo por cubierto: (costos fijos + utilidad) / cubiertos."
+      >
+        <ActionForm action={saveMonthTargetsAction} submitLabel="Guardar los datos del mes">
+          <input type="hidden" name="restaurantId" value={p.id} />
+          <div className="flex flex-col gap-2">
+            <label htmlFor="local-mes" className="text-sm font-medium text-ink">
+              Mes<span aria-hidden="true"> *</span>
+            </label>
+            <Select id="local-mes" name="month" defaultValue={options[0]!.value} className="w-auto">
+              {options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <FormInput
+            id="local-fijos"
+            name="fixedCosts"
+            label="Costos fijos del mes (alquiler, sueldos fijos), en pesos"
+            inputMode="decimal"
+            required
+          />
+          <FormInput
+            id="local-cubiertos"
+            name="expectedCovers"
+            label="Cubiertos esperados en el mes"
+            inputMode="numeric"
+            required
+          />
+          <FormInput
+            id="local-utilidad"
+            name="targetProfit"
+            label="Utilidad objetivo del mes, en pesos"
+            inputMode="decimal"
+            required
+          />
+          <FormTextarea
+            id="local-mes-motivo"
+            name="reason"
+            label="Motivo"
+            hint="Queda en el historial."
+            required
+            maxLength={500}
+          />
+        </ActionForm>
+      </ActionModal>
+    </div>
   );
 }
 

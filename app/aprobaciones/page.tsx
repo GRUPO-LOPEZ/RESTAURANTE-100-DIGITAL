@@ -409,14 +409,17 @@ function MenuPriceSummary({ row }: { row: InboxRow }) {
   const before = (row.previous_values ?? {}) as Record<string, unknown>;
   const from = Number(before.list_value);
   const to = Number(after.list_value);
-  const variation = Number.isFinite(from) && Number.isFinite(to) && from > 0 ? (to - from) / from : null;
+  const variation =
+    Number.isFinite(from) && Number.isFinite(to) && from > 0 ? (to - from) / from : null;
   return (
     <p className="text-base text-ink">
       <span className="font-medium">{String(after.display_name ?? "Plato")}</span>
       {after.follow_brand === true
         ? ` vuelve al precio de la marca en ${row.place_name ?? "el local"}.`
         : `: ${menuPrice(before.list_value)} → ${menuPrice(after.list_value)}${
-            variation === null ? "" : ` (${variation > 0 ? "+" : ""}${pct.format(variation * 100)} %)`
+            variation === null
+              ? ""
+              : ` (${variation > 0 ? "+" : ""}${pct.format(variation * 100)} %)`
           } · ${row.place_name ? `solo en ${row.place_name}` : "precio de la marca"}`}
     </p>
   );
@@ -440,8 +443,8 @@ function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
           <Card className="flex flex-col gap-2">
             <h3 className="text-base font-semibold text-ink">{`${list.length} precios de carta para decidir juntos`}</h3>
             <CardDescription>
-              Pidió {list[0]!.requested_by_name ?? "alguien"} el {formatDateTime(list[0]!.requested_at)} · Motivo:{" "}
-              {list[0]!.reason}
+              Pidió {list[0]!.requested_by_name ?? "alguien"} el{" "}
+              {formatDateTime(list[0]!.requested_at)} · Motivo: {list[0]!.reason}
             </CardDescription>
             <ul className="flex flex-col gap-1">
               {list.map((r) => (

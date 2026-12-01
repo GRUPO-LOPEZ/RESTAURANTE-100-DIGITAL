@@ -320,9 +320,11 @@ async function Plates({
           ) : null}
         </FilterBar>
         {rows.length === 0 ? (
-          <EmptyState title="No hay platos con estos filtros">{all.length === 0
-                ? "La carta de este local todavía no tiene platos."
-                : "Probá con otro rubro o estado."}</EmptyState>
+          <EmptyState title="No hay platos con estos filtros">
+            {all.length === 0
+              ? "La carta de este local todavía no tiene platos."
+              : "Probá con otro rubro o estado."}
+          </EmptyState>
         ) : (
           <RepricingTable
             rows={rows}

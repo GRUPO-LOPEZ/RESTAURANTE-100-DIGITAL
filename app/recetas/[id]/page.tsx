@@ -401,7 +401,8 @@ async function Recipe({
   const menus = await getMenus();
   const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
   // «Precio y margen» de un plato (mejora 4 de Soy, ADR-0075): en el local de arriba, con enlace a su ficha.
-  const menuLine = recipe.type === "dish" && menus.menu ? await recipeMenuLine(recipe.id, session.user_id) : null;
+  const menuLine =
+    recipe.type === "dish" && menus.menu ? await recipeMenuLine(recipe.id, session.user_id) : null;
   const ingredientIds = content.lines.flatMap((l) => (l.ingredientId ? [l.ingredientId] : []));
   const [unitInfo, lists, ingredientCategories, measureMarks, prices, request] = await Promise.all([
     unitOptionsAction(ingredientIds),
