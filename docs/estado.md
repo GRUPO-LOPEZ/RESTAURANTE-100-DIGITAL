@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompt 1 (base de carta y precios, y el motor; rama `feat/carta-base`, ADR-0074) en revisión. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompt 1 (base de carta y precios, y el motor; rama `feat/carta-base`, ADR-0074): PR abierto. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -22,7 +22,8 @@ _Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Prompt 1 (rama `feat/carta-base`, ADR-0074):**
     - **hecho:** migración `20261222120000_menu_base.sql`, motor de márgenes, aprobación en lote, seed y pgTAP 430, 431 y 432;
     - **rendimiento:** 80 platos en 167 ms;
-    - **falta:** las revisiones y el PR;
+    - **revisiones de base y seguridad:** corregidas en `20261222120100`; queda para decidir cómo vuelve un local al precio de la marca (ADR-0074);
+    - **pruebas:** pgTAP completo (87 archivos, 4175), Vitest (724), lint, tipos y formato;
     - **después de fusionar:** volver a correr el superadmin de prueba en staging.
   - **Joaco:** pedirle a TapTapChef la credencial, el rate limit y el ID de tienda de cada local, y hacer la consulta de prueba antes del Prompt 5 (solo nombres y tipos de campos);
   - **Soy:** cargar en Configuración el IIBB, las comisiones, los canales y el redondeo, después de su prueba en staging.
