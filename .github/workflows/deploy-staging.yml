@@ -131,7 +131,8 @@ jobs:
       - name: Publicar Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: npx --no-install supabase functions deploy auth-login invite-user
+        # dispatch-messages (ADR-0072) manda los pedidos de lista: sin sus secretos (SMTP_*, DISPATCH_SECRET) no manda nada.
+        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages
 
       - name: Subir la configuración de Auth y la API
         env:

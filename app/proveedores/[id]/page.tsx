@@ -28,7 +28,8 @@ import { getMenus, requireMenu } from "@/lib/auth/session";
 import { UUID, first, formatDate, getActiveRestaurantId } from "@/lib/data";
 import { getSupplierAccount } from "@/lib/payments-data";
 import { getOrders } from "@/lib/purchase-orders-data";
-import { getCurrentPriceList } from "@/lib/price-lists-data";
+import { PriceListRequestActions } from "@/components/price-list-request";
+import { getCurrentPriceList, getPriceListRequest } from "@/lib/price-lists-data";
 import { VAT_LABELS, formatCuit } from "@/lib/suppliers";
 import { getGroupRestaurants, getPurchaseRubros, getSupplierSheet } from "@/lib/suppliers-data";
 
@@ -212,6 +213,8 @@ async function CurrentListMetric({
     );
   }
   const date = formatDate(current.validFrom);
+  const request =
+    current.expired && !current.pending ? await getPriceListRequest(supplierId) : null;
   if (current.pending)
     return (
       <Metric
@@ -239,11 +242,24 @@ async function CurrentListMetric({
       // Vencida según la frecuencia de la ficha (design.md: dato vencido = Atención, con su fecha).
       status={current.expired ? "warn" : "ok"}
       statusLabel={current.expired ? "Vencida" : "Al día"}
-      action={withTemplate(
-        <Link href={`/listas-de-precios/${current.id}?volver=${back}`} className={link}>
-          Ver la lista
-        </Link>,
-      )}
+      action={
+        request ? (
+          // Vencida: un solo renglón, «Ver la lista» y «Pedir por WhatsApp» (ADR-0072). El estado del pedido por mail
+          // se ve en la ficha de la lista; acá sumaría renglones y le quitaría alto a las tarjetas de abajo.
+          <span className="flex flex-wrap gap-x-3 gap-y-1">
+            <Link href={`/listas-de-precios/${current.id}?volver=${back}`} className={link}>
+              Ver la lista
+            </Link>
+            <PriceListRequestActions request={request} showMail={false} />
+          </span>
+        ) : (
+          withTemplate(
+            <Link href={`/listas-de-precios/${current.id}?volver=${back}`} className={link}>
+              Ver la lista
+            </Link>,
+          )
+        )
+      }
     />
   );
 }

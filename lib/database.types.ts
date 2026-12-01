@@ -7657,6 +7657,7 @@ export type Database = {
       };
       outbound_messages: {
         Row: {
+          attempts: number;
           body: string;
           channel: Database["purchasing"]["Enums"]["channel"];
           created_at: string;
@@ -7665,6 +7666,9 @@ export type Database = {
           deleted_by: string | null;
           group_id: string;
           id: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          sent_at: string | null;
           source_id: string;
           source_table: string;
           status: Database["purchasing"]["Enums"]["message_status"];
@@ -7675,6 +7679,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
           body: string;
           channel: Database["purchasing"]["Enums"]["channel"];
           created_at?: string;
@@ -7683,6 +7688,9 @@ export type Database = {
           deleted_by?: string | null;
           group_id: string;
           id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          sent_at?: string | null;
           source_id: string;
           source_table: string;
           status?: Database["purchasing"]["Enums"]["message_status"];
@@ -7692,6 +7700,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          attempts?: number;
           body?: string;
           channel?: Database["purchasing"]["Enums"]["channel"];
           created_at?: string;
@@ -7700,6 +7709,9 @@ export type Database = {
           deleted_by?: string | null;
           group_id?: string;
           id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          sent_at?: string | null;
           source_id?: string;
           source_table?: string;
           status?: Database["purchasing"]["Enums"]["message_status"];
@@ -9188,6 +9200,7 @@ export type Database = {
         Args: { p_frequency: Database["purchasing"]["Enums"]["list_frequency"] };
         Returns: number;
       };
+      mark_message: { Args: { p_error?: string; p_id: string; p_sent: boolean }; Returns: Json };
       match_article: {
         Args: { p_name: string; p_sku: string; p_supplier_id: string };
         Returns: string;
@@ -9218,6 +9231,15 @@ export type Database = {
         };
         Returns: number;
       };
+      next_messages_to_send: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          id: string;
+          subject: string;
+          target: string;
+        }[];
+      };
       next_order_number: { Args: { p_code: string; p_group_id: string }; Returns: string };
       next_payment_order_number: {
         Args: { p_group_id: string; p_legal_entity_id: string };
@@ -9237,6 +9259,7 @@ export type Database = {
       };
       notify_due_payments: { Args: { p_day?: string }; Returns: number };
       notify_expired_price_lists: { Args: Record<PropertyKey, never>; Returns: number };
+      notify_request_failed: { Args: { p_message_id: string }; Returns: undefined };
       notify_requester: {
         Args: {
           p_body: string;
@@ -9463,6 +9486,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      plain_line: { Args: { p_max: number; p_text: string }; Returns: string };
       price_line_check: {
         Args: { p_group_id: string; p_net: number; p_previous: number; p_product_id: string };
         Returns: Json;
@@ -9502,6 +9526,9 @@ export type Database = {
         }[];
       };
       price_list_preview: { Args: { p_items: Json; p_supplier_id: string }; Returns: Json };
+      price_list_request: { Args: { p_supplier_id: string }; Returns: Json };
+      price_list_request_email: { Args: { p_supplier_id: string }; Returns: string };
+      price_list_request_text: { Args: { p_supplier_id: string }; Returns: Json };
       price_list_review_count: { Args: { p_list_id: string }; Returns: number };
       price_list_supplier_counts: {
         Args: { p_status?: string };
@@ -9728,6 +9755,7 @@ export type Database = {
       supplier_sheet_stamp_internal: { Args: { p_id: string }; Returns: string };
       supplier_sheet_state: { Args: { p_id: string }; Returns: Json };
       text_or: { Args: { p_key: string; p_obj: Json; p_old: string }; Returns: string };
+      trigger_dispatch: { Args: Record<PropertyKey, never>; Returns: boolean };
       users_who_map: { Args: { p_group_id: string }; Returns: string[] };
       users_with_permission: {
         Args: { p_group_id: string; p_permission: string };
