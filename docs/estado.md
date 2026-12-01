@@ -1,6 +1,27 @@
 # Estado del proyecto
 
-_Última actualización: 2026-11-27._ **Correcciones de Compras: A (#107), B (#108) y C (#109) fusionados. PR D (`feat/listas-importar`, ADR-0071: importar listas, controles, versiones y anulación) en curso. Después, E (pedido automático por mail desde Gmail y WhatsApp).**
+_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Próximo: Prompt 1 (base de carta y precios, y el motor). Correcciones de Compras: A a D fusionados (#107 a #110); E (#111, pedido de lista por mail) esperando el CI para fusionarse.**
+
+## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
+
+- **Pedido de Soy (2026-11-23, documentos fusionados en el PR #112):**
+  - el documento original: `docs/fases/fase-4-precios-y-carta.md`;
+  - la API de TapTapChef;
+  - los 9 prompts con sus decisiones y las 10 mejoras: `docs/prompts/2026-11-23-precios-y-carta-modulo-3.md`. **Manda este archivo**;
+  - el boceto aprobado.
+- **Prompt 0 (rama `docs/plan-fase-4-precios-y-carta`):** el plan está en `docs/fases/fase-4-plan.md` y la decisión de alcance en ADR-0073. Joaco aprobó el índice y el plan el 2026-12-01, y aceptó las recomendaciones de P1 a P12.
+- **Orden de los PRs:**
+  - **Etapa 4.1** (sin ventas):
+    1. base de carta y precios, y el motor;
+    2. Platos, ficha del plato y Configuración;
+    3. Inicio, alarmas, aviso de la factura e informe semanal;
+    4. prueba para Soy en staging.
+  - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
+  - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
+- **Pendiente:**
+  - **Prompt 1:** la base de carta y precios, y el motor (rama `feat/carta-base`);
+  - **Joaco:** pedirle a TapTapChef la credencial, el rate limit y el ID de tienda de cada local, y hacer la consulta de prueba antes del Prompt 5 (solo nombres y tipos de campos);
+  - **Soy:** cargar en Configuración el IIBB, las comisiones, los canales y el redondeo, después de su prueba en staging.
 
 ## Correcciones de Compras, PR D (listas de precios: importar, controles, versiones, ADR-0071): PR abierto (2026-11-27)
 
