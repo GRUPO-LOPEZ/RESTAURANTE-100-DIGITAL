@@ -1,6 +1,7 @@
 > Documento de Soy, completo y tal como llegó (2026-11-23). Soy lo llama «Módulo Precios y Carta» y cierra la órbita Rentabilidad. En la hoja de ruta es la **Fase 4**. Cómo se adapta al sistema (nombres, tablas que ya existen, decisiones de Soy y orden de los PRs): `docs/prompts/2026-11-23-precios-y-carta-modulo-3.md`. Donde los dos digan cosas distintas, manda el archivo de prompts.
 
 # PROMPT MAESTRO — MÓDULO PRECIOS Y CARTA
+
 Grupo LF · Órbita: Rentabilidad · Versión 2.0 (unifica v1.0 técnica + v1.0 funcional)
 
 **Cómo usar este archivo:** guardarlo como `CLAUDE.md` dentro de la carpeta del módulo en el repo (o pegarlo como primer mensaje en Claude Code). Los Anexos A y B van a `prompts/` del módulo.
@@ -52,12 +53,12 @@ El propósito no es bajar el food cost a cualquier precio: es **maximizar la con
 
 ## 4. LÍMITES DE RESPONSABILIDAD
 
-| Dueño | De qué |
-|---|---|
+| Dueño                        | De qué                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Recetario / Agente de Costos | Costo de receta y subreceta, mermas, rendimientos, versión de receta. **Este módulo lo consume, no lo recalcula.** |
-| Administración y Facturas | Precios de compra (disparan recálculo en el Recetario) |
-| **Precios y Carta** | Producto comercial, carta, precio, política, mix, matriz, alarmas económicas, decisiones y objetivos |
-| Módulos operativos | Ejecutan los objetivos. No se desarrollan dentro de Rentabilidad. |
+| Administración y Facturas    | Precios de compra (disparan recálculo en el Recetario)                                                             |
+| **Precios y Carta**          | Producto comercial, carta, precio, política, mix, matriz, alarmas económicas, decisiones y objetivos               |
+| Módulos operativos           | Ejecutan los objetivos. No se desarrollan dentro de Rentabilidad.                                                  |
 
 Este módulo **no**: calcula costos de receta, carga facturas, cambia precios en el POS automáticamente, arma turnos ni dotación.
 
@@ -77,32 +78,34 @@ Este módulo **no**: calcula costos de receta, carga facturas, cambia precios en
 Nombres orientativos con prefijo `pc_`; respetar convenciones existentes. Todas las tablas con `empresa_id`/`marca_id`/`local_id` según corresponda, `created_at`, `created_by` y auditoría del módulo maestro. RLS de Supabase en todas.
 
 **Maestros** (reutilizar si existen): marcas, locales, categorías.
+
 - `locales` suma: `costos_fijos_mensuales`, `cubiertos_esperados_mes`, `utilidad_objetivo_mes` (para CM objetivo por cubierto).
 
-| Tabla | Campos clave | Notas |
-|---|---|---|
-| `pc_canales` | canal, alicuota_iva, alicuota_iibb (por local), comision_medio_pago, comision_canal, packaging_unitario, vigente_desde | IVA configurable por producto si aplica 10,5% |
-| `pc_platos` | plato_id, marca_id, nombre, categoria_id, estacion_cocina, estado (activo, estacional, en_prueba, baja), fecha_alta, alergenos, sin_tacc | Producto comercial |
-| `pc_plato_etiquetas` | plato_id, etiqueta, motivo, definido_por, vigente_desde | Función estratégica, varias por plato: emblema, tractor, contribución, complementario, entrada, estacional, experimental, candidato_retiro |
-| `pc_plato_componentes` | plato_id, receta_id, factor_porcion, tipo (base, variante, guarnición, modificador), pct_eleccion | Combos y menú ejecutivo = suma ponderada |
-| `pc_cartas` / `pc_carta_versiones` / `pc_carta_items` | carta, local, canal, horario, versión, estado, plato_id, orden, descripción | Trazabilidad de qué se ofreció y cuándo |
-| `pc_precios_hist` | plato_id, local_id, canal, precio_carta_con_iva, costo_receta_al_fijar, vigente_desde, decision_id | Append-only. `costo_receta_al_fijar` = base de la alarma de deriva |
-| `pc_costos_snapshot` | plato_id, fecha, costo_teorico_porcion, version_receta, origen | Foto diaria leída del Recetario |
-| `pc_mapeo_pos` | pos_item_id, local_id, plato_id, factor, activo | **Prerrequisito bloqueante** (sección 7) |
-| `pc_ventas_lineas` | fecha, hora, local_id, pos_item_id, canal, ticket_id, cantidad, importe_cobrado_con_iva, descuentos, cortesias, anulada | Datos originales del POS, idempotente por id externo |
-| `pc_politicas` | nivel (empresa, local, carta, categoría, producto), canal, food_cost_obj, food_cost_max, cm_min, deriva_costo_max, dias_gracia_nuevo (35), precio_min/max, regla_redondeo (00/50), responsable, vigente_desde | Jerarquía: producto > categoría > carta > local > empresa |
-| `pc_matriz_periodo` | entidad, periodo, canal, plato_id, cantidad, participacion, cm_neta, cm_total, food_cost, cuadrante, cuadrante_anterior, pavesic, en_gracia, estado_clasificacion | Resultado guardado, no recalculado |
-| `pc_alarmas` | alarma_id, tipo, severidad, local_id, plato_id, valor, umbral, impacto_mensual, prioridad, responsable, estado (abierta, vista, asignada, pospuesta, resuelta), historial | Append-only |
-| `pc_escenarios` | escenario_id, tipo, supuestos, resultado, estado | Simulador |
-| `pc_decisiones` | decision_id, tipo (subir_precio, bajar_precio, reingenieria, reubicar, empujar_salon, baja, alta), plato_id, local_id, detalle, propuesto_por, estado (borrador, revision, aprobado, programado, publicado, rechazado), aprobado_por, kpi_esperado, fecha_revision (+30 días), resultado_medido | Append-only |
-| `pc_objetivos` | objetivo_id, decision_id, area_destino (salon, cocina, produccion, compras, gerencia), indicador_base, meta, periodo, responsable, resultado_real, evaluacion | Contrato con módulos operativos |
-| `pc_sync_log` | fuente, fecha, registros, errores, ultima_sincronizacion | Integraciones |
+| Tabla                                                 | Campos clave                                                                                                                                                                                                                                                                                    | Notas                                                                                                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pc_canales`                                          | canal, alicuota_iva, alicuota_iibb (por local), comision_medio_pago, comision_canal, packaging_unitario, vigente_desde                                                                                                                                                                          | IVA configurable por producto si aplica 10,5%                                                                                              |
+| `pc_platos`                                           | plato_id, marca_id, nombre, categoria_id, estacion_cocina, estado (activo, estacional, en_prueba, baja), fecha_alta, alergenos, sin_tacc                                                                                                                                                        | Producto comercial                                                                                                                         |
+| `pc_plato_etiquetas`                                  | plato_id, etiqueta, motivo, definido_por, vigente_desde                                                                                                                                                                                                                                         | Función estratégica, varias por plato: emblema, tractor, contribución, complementario, entrada, estacional, experimental, candidato_retiro |
+| `pc_plato_componentes`                                | plato_id, receta_id, factor_porcion, tipo (base, variante, guarnición, modificador), pct_eleccion                                                                                                                                                                                               | Combos y menú ejecutivo = suma ponderada                                                                                                   |
+| `pc_cartas` / `pc_carta_versiones` / `pc_carta_items` | carta, local, canal, horario, versión, estado, plato_id, orden, descripción                                                                                                                                                                                                                     | Trazabilidad de qué se ofreció y cuándo                                                                                                    |
+| `pc_precios_hist`                                     | plato_id, local_id, canal, precio_carta_con_iva, costo_receta_al_fijar, vigente_desde, decision_id                                                                                                                                                                                              | Append-only. `costo_receta_al_fijar` = base de la alarma de deriva                                                                         |
+| `pc_costos_snapshot`                                  | plato_id, fecha, costo_teorico_porcion, version_receta, origen                                                                                                                                                                                                                                  | Foto diaria leída del Recetario                                                                                                            |
+| `pc_mapeo_pos`                                        | pos_item_id, local_id, plato_id, factor, activo                                                                                                                                                                                                                                                 | **Prerrequisito bloqueante** (sección 7)                                                                                                   |
+| `pc_ventas_lineas`                                    | fecha, hora, local_id, pos_item_id, canal, ticket_id, cantidad, importe_cobrado_con_iva, descuentos, cortesias, anulada                                                                                                                                                                         | Datos originales del POS, idempotente por id externo                                                                                       |
+| `pc_politicas`                                        | nivel (empresa, local, carta, categoría, producto), canal, food_cost_obj, food_cost_max, cm_min, deriva_costo_max, dias_gracia_nuevo (35), precio_min/max, regla_redondeo (00/50), responsable, vigente_desde                                                                                   | Jerarquía: producto > categoría > carta > local > empresa                                                                                  |
+| `pc_matriz_periodo`                                   | entidad, periodo, canal, plato_id, cantidad, participacion, cm_neta, cm_total, food_cost, cuadrante, cuadrante_anterior, pavesic, en_gracia, estado_clasificacion                                                                                                                               | Resultado guardado, no recalculado                                                                                                         |
+| `pc_alarmas`                                          | alarma_id, tipo, severidad, local_id, plato_id, valor, umbral, impacto_mensual, prioridad, responsable, estado (abierta, vista, asignada, pospuesta, resuelta), historial                                                                                                                       | Append-only                                                                                                                                |
+| `pc_escenarios`                                       | escenario_id, tipo, supuestos, resultado, estado                                                                                                                                                                                                                                                | Simulador                                                                                                                                  |
+| `pc_decisiones`                                       | decision_id, tipo (subir_precio, bajar_precio, reingenieria, reubicar, empujar_salon, baja, alta), plato_id, local_id, detalle, propuesto_por, estado (borrador, revision, aprobado, programado, publicado, rechazado), aprobado_por, kpi_esperado, fecha_revision (+30 días), resultado_medido | Append-only                                                                                                                                |
+| `pc_objetivos`                                        | objetivo_id, decision_id, area_destino (salon, cocina, produccion, compras, gerencia), indicador_base, meta, periodo, responsable, resultado_real, evaluacion                                                                                                                                   | Contrato con módulos operativos                                                                                                            |
+| `pc_sync_log`                                         | fuente, fecha, registros, errores, ultima_sincronizacion                                                                                                                                                                                                                                        | Integraciones                                                                                                                              |
 
 ---
 
 ## 7. PRERREQUISITO BLOQUEANTE: MAPEO POS
 
 Si hay ítems vendidos sin `pc_mapeo_pos`:
+
 - la categoría afectada **no** genera matriz,
 - se emite alarma `MAPEO_FALTANTE` al encargado/a,
 - el tablero muestra el % de venta sin mapear (cobertura de datos).
@@ -139,6 +142,7 @@ cm_objetivo_cubierto  = (costos_fijos_mensuales + utilidad_objetivo_mes) / cubie
 ## 9. INGENIERÍA DE MENÚ
 
 ### 9.1 Kasavana & Smith (por local, categoría, canal y período)
+
 ```
 n                  = platos de la categoría con exposición suficiente
                      (excluir en período de gracia y los disponibles < 80% de los días; configurable)
@@ -153,18 +157,22 @@ CABALLO DE BATALLA  = popular    y no cm_alta
 ENIGMA              = no popular y cm_alta
 PERRO               = no popular y no cm_alta
 ```
+
 - Salón y delivery se analizan por separado.
 - Estado `INSUFICIENTE` si la categoría no llega al volumen mínimo configurable.
 - La pantalla muestra la metodología y los cortes activos.
 - Plato con etiqueta emblema en Perro → `PERRO_ESTRATEGICO`, sin sugerencia de baja. **Nunca** recomendar baja solo por ser Perro.
 
 ### 9.2 Pavesic (segunda lectura)
+
 CM ponderada (alta/baja) × food cost % (alto/bajo vs ponderado de la categoría). Columna complementaria.
 
 ### 9.3 Omnes (estructura de precios por categoría)
+
 Amplitud precio máx/mín (alerta > 3), distribución en 3 bandas, relación precio medio ofrecido / precio medio vendido.
 
 ### 9.4 Complejidad operativa
+
 ```
 uso_cruzado_insumo    = recetas activas en que aparece cada insumo
 insumo_exclusivo      = uso_cruzado_insumo == 1
@@ -173,6 +181,7 @@ carga_estacion        = platos activos por estacion_cocina
 ```
 
 ### 9.5 Acciones por cuadrante
+
 - **Estrella:** mantener, proteger porción y calidad; subir precio solo si la deriva lo exige.
 - **Caballo de batalla:** subir precio gradual (3–8%) **o** reingeniería de receta/porción, nunca ambos a la vez.
 - **Enigma:** reubicar en carta, venta sugerida en salón, mejor nombre/descripción/foto.
@@ -182,24 +191,25 @@ carga_estacion        = platos activos por estacion_cocina
 
 ## 10. ALARMAS
 
-| Código | Regla | Severidad | Responsable | Cadencia |
-|---|---|---|---|---|
-| MAPEO_FALTANTE | ítem POS sin plato | roja | encargada | diaria |
-| SIN_RECETA / SIN_PRECIO | plato activo sin receta validada o sin precio vigente | roja | chef / gerencia | diaria |
-| DERIVA_COSTO | deriva_costo > deriva_costo_max | roja si > 1,5× umbral | dirección | al entrar factura |
-| FOOD_COST_ALTO | food_cost > food_cost_max | amarilla; roja si +5 pp | chef | semanal |
-| CM_BAJO_PISO | cm_neta < cm_min | roja | dirección | quincenal |
-| CANAL_NO_RENTABLE | cumple en salón, no en apps | amarilla | dirección | quincenal |
-| PRECIO_INCONSISTENTE | diferencia entre canales fuera de política | amarilla | gerencia | semanal |
-| FUGA_DESCUENTO | precio_real_promedio < 0,95 × precio lista | amarilla | encargada | semanal |
-| CAIDA_POPULARIDAD | participación cae N períodos seguidos | amarilla | gerencia | mensual |
-| ENIGMA_BAJA_EXPOSICION | rentable y poco vendido | informativa | salón + marketing | mensual |
-| CAMBIO_CUADRANTE | cambió vs período anterior | informativa | dirección | mensual |
-| CM_CUBIERTO_BAJO | CM por cubierto < objetivo | roja | dirección | semanal |
-| TEORICO_VS_REAL | desvío informado por Recetario/stock | según origen | chef + encargada | semanal (fase 4) |
-| DATO_VENCIDO | fuente sin sincronizar > X horas | amarilla | sistemas | diaria |
+| Código                  | Regla                                                 | Severidad               | Responsable       | Cadencia          |
+| ----------------------- | ----------------------------------------------------- | ----------------------- | ----------------- | ----------------- |
+| MAPEO_FALTANTE          | ítem POS sin plato                                    | roja                    | encargada         | diaria            |
+| SIN_RECETA / SIN_PRECIO | plato activo sin receta validada o sin precio vigente | roja                    | chef / gerencia   | diaria            |
+| DERIVA_COSTO            | deriva_costo > deriva_costo_max                       | roja si > 1,5× umbral   | dirección         | al entrar factura |
+| FOOD_COST_ALTO          | food_cost > food_cost_max                             | amarilla; roja si +5 pp | chef              | semanal           |
+| CM_BAJO_PISO            | cm_neta < cm_min                                      | roja                    | dirección         | quincenal         |
+| CANAL_NO_RENTABLE       | cumple en salón, no en apps                           | amarilla                | dirección         | quincenal         |
+| PRECIO_INCONSISTENTE    | diferencia entre canales fuera de política            | amarilla                | gerencia          | semanal           |
+| FUGA_DESCUENTO          | precio_real_promedio < 0,95 × precio lista            | amarilla                | encargada         | semanal           |
+| CAIDA_POPULARIDAD       | participación cae N períodos seguidos                 | amarilla                | gerencia          | mensual           |
+| ENIGMA_BAJA_EXPOSICION  | rentable y poco vendido                               | informativa             | salón + marketing | mensual           |
+| CAMBIO_CUADRANTE        | cambió vs período anterior                            | informativa             | dirección         | mensual           |
+| CM_CUBIERTO_BAJO        | CM por cubierto < objetivo                            | roja                    | dirección         | semanal           |
+| TEORICO_VS_REAL         | desvío informado por Recetario/stock                  | según origen            | chef + encargada  | semanal (fase 4)  |
+| DATO_VENCIDO            | fuente sin sincronizar > X horas                      | amarilla                | sistemas          | diaria            |
 
 **Reglas del motor:**
+
 - Prioridad = puntaje de impacto $ mensual, volumen afectado, repetición, urgencia y confianza (no solo % de desvío).
 - Cada alarma dice: qué pasó, valor vs objetivo, cuánto cuesta por mes, causa o hipótesis, quién actúa, acción sugerida.
 - Máximo 5 rojas por destinatario por envío; el resto queda en el tablero.
@@ -235,21 +245,21 @@ Escenarios: cambio de precio, cambio de costo, cambio de porción/receta, cambio
 
 Muestra actual vs simulado: ingresos, costos, CM unitaria y total, food cost, punto de equilibrio de volumen ante un cambio de precio, supuestos y riesgos.
 
-**Elasticidad:** no se inventa. El usuario carga una hipótesis por categoría (con valor sugerido editable) y el resultado se etiqueta como *simulación*, con 3 escenarios (pesimista / base / optimista). Se calibra con las decisiones medidas. Un escenario aprobado se convierte en decisión.
+**Elasticidad:** no se inventa. El usuario carga una hipótesis por categoría (con valor sugerido editable) y el resultado se etiqueta como _simulación_, con 3 escenarios (pesimista / base / optimista). Se calibra con las decisiones medidas. Un escenario aprobado se convierte en decisión.
 
 ---
 
 ## 13. SALIDAS Y CONTRATOS CON OTROS MÓDULOS
 
-| Audiencia | Formato | Contenido |
-|---|---|---|
-| Dirección | informe semanal + matriz mensual + WhatsApp de rojas | CM total, CM por cubierto vs objetivo, propuestas para aprobar, decisiones con revisión vencida |
-| Chef | WhatsApp + PDF 1 página | food cost por plato, platos sobre techo, Caballos para reingeniería, insumos exclusivos |
-| Encargada | WhatsApp + tablero | mapeos faltantes, fugas por descuento, platos a empujar esta semana |
-| Marketing | mensual | Enigmas a potenciar, Estrellas a comunicar, cambios de cuadrante |
-| Módulo Salón | JSON | `platos_empujar[]`, `ticket_objetivo`, `mix_objetivo_categoria{}` |
-| Módulo Cocina/Producción | JSON | `mix_pronosticado{dia:{plato_id:cantidad}}`, `platos_reingenieria[]`, `bajas_programadas[]` |
-| Módulo Compras | JSON | insumos críticos por deriva, insumos exclusivos |
+| Audiencia                | Formato                                              | Contenido                                                                                       |
+| ------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Dirección                | informe semanal + matriz mensual + WhatsApp de rojas | CM total, CM por cubierto vs objetivo, propuestas para aprobar, decisiones con revisión vencida |
+| Chef                     | WhatsApp + PDF 1 página                              | food cost por plato, platos sobre techo, Caballos para reingeniería, insumos exclusivos         |
+| Encargada                | WhatsApp + tablero                                   | mapeos faltantes, fugas por descuento, platos a empujar esta semana                             |
+| Marketing                | mensual                                              | Enigmas a potenciar, Estrellas a comunicar, cambios de cuadrante                                |
+| Módulo Salón             | JSON                                                 | `platos_empujar[]`, `ticket_objetivo`, `mix_objetivo_categoria{}`                               |
+| Módulo Cocina/Producción | JSON                                                 | `mix_pronosticado{dia:{plato_id:cantidad}}`, `platos_reingenieria[]`, `bajas_programadas[]`     |
+| Módulo Compras           | JSON                                                 | insumos críticos por deriva, insumos exclusivos                                                 |
 
 Los módulos operativos aún no existen: diseñar los contratos y dejarlos expuestos por API.
 
@@ -303,6 +313,7 @@ Contratos JSON (C4) a Salón, Cocina, Compras; CM_CUBIERTO_BAJO; teórico vs rea
 ## 18. TESTS Y CRITERIOS DE ACEPTACIÓN
 
 **Numéricos:**
+
 1. Precio carta $12.100, IVA 21%, costo $3.000, sin otros costos → precio_neto 10.000; food_cost 0,30; cm_neta 7.000.
 2. Mismo plato en PedidosYa, comisión 0,28 y packaging $400 → cm_neta = 10.000 − 2.800 − 400 − 3.000 = 3.800.
 3. Categoría de 10 platos → corte de popularidad 7%.
@@ -311,6 +322,7 @@ Contratos JSON (C4) a Salón, Cocina, Compras; CM_CUBIERTO_BAJO; teórico vs rea
 6. Food cost ponderado de 2 platos (1 u. a 20% y 9 u. a 40%, mismo precio) = 38%, no 30%.
 
 **Comportamiento:**
+
 7. Sube un insumo → cambia el costo vigente y las alarmas; el histórico no se modifica.
 8. Mismo plato en dos locales → precios y CM distintos.
 9. Plato sin receta validada → no muestra rentabilidad, emite alarma.
@@ -350,6 +362,7 @@ Una función no está terminada porque se vea bien: está terminada cuando pasa 
 6. Marcas y locales definitivos del grupo (cargar en maestros, no en código).
 
 ---
+
 ---
 
 # ANEXO A — SYSTEM PROMPT DEL AGENTE (`prompts/system_agente.md`)
@@ -404,6 +417,7 @@ Incluí siempre: evidencia, período, supuestos y nivel de confianza.
 # ANEXO B — TEMPLATES (`prompts/templates/`)
 
 ## C1 — Informe semanal de control (por local)
+
 ```
 audiencia: {{audiencia}}
 local: {{local_nombre}} ({{marca}})
@@ -419,6 +433,7 @@ Empezá por lo que más plata cuesta. Cerrá con las 3 acciones de la semana.
 ```
 
 ## C2 — Matriz mensual de ingeniería de menú
+
 ```
 audiencia: {{audiencia}}
 nivel: {{local | marca | grupo}}
@@ -438,6 +453,7 @@ Tarea:
 ```
 
 ## C3 — Propuesta de repreciación (requiere aprobación)
+
 ```
 audiencia: direccion
 local: {{local_nombre}}
@@ -454,6 +470,7 @@ Al final, JSON: [{ "plato_id", "precio_propuesto", "tipo_decision", "kpi_esperad
 ```
 
 ## C4 — Interfaz a módulos operativos (audiencia: sistema)
+
 ```
 audiencia: sistema
 destino: {{salon | cocina | compras}}
