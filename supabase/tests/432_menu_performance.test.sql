@@ -31,12 +31,12 @@ begin
 end
 $$;
 
--- 75 platos más de Pastas (sobre las recetas del seed, P11), cada uno con su precio de salón y su costo al fijarlo.
+-- 65 platos más de Pastas (con los 15 del seed, 80) (sobre las recetas del seed, P11), cada uno con su precio de salón y su costo al fijarlo.
 select core.set_change_context('Prueba de rendimiento', 'maintenance');
 insert into menu.menu_items (group_id, brand_id, recipe_id, code, display_name, status, listed_on)
 select pg_temp.u(1), pg_temp.u(101), (array[pg_temp.u(1107), pg_temp.u(1108), pg_temp.u(1110)])[1 + g % 3],
        'CAR-PRU-' || lpad(g::text, 3, '0'), 'Plato de prueba ' || g, 'active', recipes.today() - 100
-  from generate_series(1, 75) g;
+  from generate_series(1, 65) g;
 insert into menu.sale_prices (group_id, menu_item_id, brand_id, channel_id, list_value, vat_rate, valid_from)
 select pg_temp.u(1), i.id, i.brand_id, menu.base_channel(pg_temp.u(1)), 10000 + (row_number() over ()) * 100, 0.21,
        recipes.today() - 30

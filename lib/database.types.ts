@@ -400,6 +400,7 @@ export type Database = {
           deleted_by: string | null;
           group_id: string;
           id: string;
+          is_gluten: boolean;
           legal_reference: string | null;
           name: string;
           updated_at: string;
@@ -416,6 +417,7 @@ export type Database = {
           deleted_by?: string | null;
           group_id: string;
           id?: string;
+          is_gluten?: boolean;
           legal_reference?: string | null;
           name: string;
           updated_at?: string;
@@ -431,6 +433,7 @@ export type Database = {
           deleted_by?: string | null;
           group_id?: string;
           id?: string;
+          is_gluten?: boolean;
           legal_reference?: string | null;
           name?: string;
           updated_at?: string;
@@ -5369,6 +5372,7 @@ export type Database = {
           group_id: string;
           id: string;
           iibb_rate: number;
+          in_use: boolean;
           packaging_amount: number;
           payment_fee_rate: number;
           restaurant_id: string;
@@ -5385,6 +5389,7 @@ export type Database = {
           group_id: string;
           id?: string;
           iibb_rate: number;
+          in_use?: boolean;
           packaging_amount: number;
           payment_fee_rate: number;
           restaurant_id: string;
@@ -5400,6 +5405,7 @@ export type Database = {
           group_id?: string;
           id?: string;
           iibb_rate?: number;
+          in_use?: boolean;
           packaging_amount?: number;
           payment_fee_rate?: number;
           restaurant_id?: string;
@@ -5738,9 +5744,10 @@ export type Database = {
           created_by: string | null;
           currency: string;
           entry_number: number;
+          follows_brand: boolean;
           group_id: string;
           id: string;
-          list_value: number;
+          list_value: number | null;
           menu_item_id: string;
           request_id: string | null;
           restaurant_id: string | null;
@@ -5756,9 +5763,10 @@ export type Database = {
           created_by?: string | null;
           currency?: string;
           entry_number?: never;
+          follows_brand?: boolean;
           group_id: string;
           id?: string;
-          list_value: number;
+          list_value?: number | null;
           menu_item_id: string;
           request_id?: string | null;
           restaurant_id?: string | null;
@@ -5773,9 +5781,10 @@ export type Database = {
           created_by?: string | null;
           currency?: string;
           entry_number?: never;
+          follows_brand?: boolean;
           group_id?: string;
           id?: string;
-          list_value?: number;
+          list_value?: number | null;
           menu_item_id?: string;
           request_id?: string | null;
           restaurant_id?: string | null;
@@ -5853,6 +5862,15 @@ export type Database = {
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       base_channel: { Args: { p_group_id: string }; Returns: string };
       can_see_margins: { Args: { p_restaurant_id: string }; Returns: boolean };
+      category_counts: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          category_id: string;
+          code: string;
+          item_count: number;
+          name: string;
+        }[];
+      };
       create_channel: {
         Args: { p_code: string; p_group_id: string; p_name: string; p_sort_order?: number };
         Returns: Json;
@@ -5864,6 +5882,16 @@ export type Database = {
           p_menu_description?: string;
           p_portion_factor?: number;
           p_recipe_id: string;
+        };
+        Returns: Json;
+      };
+      create_menu_item_with_price: {
+        Args: {
+          p_display_name: string;
+          p_list_value: number;
+          p_reason: string;
+          p_recipe_id: string;
+          p_restaurant_id: string;
         };
         Returns: Json;
       };
@@ -5997,6 +6025,7 @@ export type Database = {
           approved_by_name: string;
           channel_name: string;
           cost_at_set: number;
+          follows_brand: boolean;
           list_value: number;
           price_level: string;
           proposed_by_name: string;
@@ -6006,6 +6035,7 @@ export type Database = {
           vat_rate: number;
         }[];
       };
+      item_sheet: { Args: { p_menu_item_id: string; p_restaurant_id: string }; Returns: Json };
       margin_math: {
         Args: {
           p_channel_rate: number;
@@ -6026,6 +6056,20 @@ export type Database = {
           variable_costs: number;
         }[];
       };
+      new_item_candidates: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          category_id: string;
+          category_name: string;
+          cost_value: number;
+          menu_items: number;
+          recipe_id: string;
+          recipe_name: string;
+          reliability: Database["costing"]["Enums"]["cost_reliability"];
+          suggested_list_value: number;
+          version_number: number;
+        }[];
+      };
       next_sale_price: {
         Args: {
           p_as_of: string;
@@ -6042,6 +6086,26 @@ export type Database = {
       propose_prices: { Args: { p_items: Json; p_reason: string }; Returns: Json };
       resolve_policy: {
         Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          grace_days: number;
+          max_drift_rate: number;
+          max_food_cost_rate: number;
+          max_list_value: number;
+          min_list_value: number;
+          min_margin_amount: number;
+          rounding: string;
+          target_food_cost_rate: number;
+        }[];
+      };
+      resolve_policy_scope: {
+        Args: {
+          p_brand_id: string;
+          p_category_id: string;
+          p_channel_id: string;
+          p_group_id: string;
+          p_menu_item_id: string;
+          p_restaurant_id: string;
+        };
         Returns: {
           grace_days: number;
           max_drift_rate: number;
@@ -6082,6 +6146,7 @@ export type Database = {
           group_id: string;
           id: string;
           iibb_rate: number;
+          in_use: boolean;
           packaging_amount: number;
           payment_fee_rate: number;
           restaurant_id: string;
@@ -6094,13 +6159,27 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      restaurant_channels: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          channel_id: string;
+          code: string;
+          is_base: boolean;
+          name: string;
+        }[];
+      };
       restaurant_vat: {
         Args: { p_restaurant_id: string };
         Returns: Database["org"]["Enums"]["vat_condition"];
       };
       round_list_value: { Args: { p_rounding: string; p_value: number }; Returns: number };
+      save_item_sheet: { Args: { p_changes: Json; p_id: string; p_reason: string }; Returns: Json };
       save_menu_item: { Args: { p_changes: Json; p_id: string; p_reason: string }; Returns: Json };
       save_policy: { Args: { p_policy: Json; p_reason: string }; Returns: Json };
+      save_settings: {
+        Args: { p_changes: Json; p_group_id: string; p_reason: string; p_restaurant_id: string };
+        Returns: Json;
+      };
       set_channel_terms: {
         Args: {
           p_channel_fee_rate: number;
@@ -6127,6 +6206,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      settings: { Args: { p_group_id: string; p_restaurant_id?: string }; Returns: Json };
       sold_in: { Args: { p_recipe_id: string; p_restaurant_id: string }; Returns: boolean };
       suggested_list_values: {
         Args: {
@@ -6150,6 +6230,15 @@ export type Database = {
           recommended: number;
           to_recover: number;
         }[];
+      };
+      upsert_policy: {
+        Args: {
+          p_category_id: string;
+          p_fields: Json;
+          p_group_id: string;
+          p_level: Database["menu"]["Enums"]["policy_level"];
+        };
+        Returns: undefined;
       };
       visible_brand_ids: { Args: { p_permission: string }; Returns: string[] };
       weighted_food_cost: { Args: { p_rows: Json }; Returns: number };

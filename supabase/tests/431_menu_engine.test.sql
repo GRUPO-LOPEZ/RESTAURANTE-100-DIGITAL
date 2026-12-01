@@ -115,7 +115,7 @@ select is(pg_temp.m(402, 2010, 'net_value', 204), '9600.0000', 'el local monotri
 -- ---------------------------------------------------------------------------
 select is(pg_temp.q(pg_temp.u(408), format($s$select count(*) || '/' || count(list_value) || '/' || count(cost_value)
                                              || '/' || count(net_margin) from menu.item_margins(%L)$s$, pg_temp.u(201))),
-          '5/4/0/0', 'Compras ve los 5 platos y sus precios, sin costos ni márgenes');
+          '15/14/0/0', 'Compras ve los 15 platos y sus precios, sin costos ni márgenes');
 select is(pg_temp.q(pg_temp.u(409), format('select count(*) from menu.item_margins(%L)', pg_temp.u(201))), '0',
           'el Cocinero no ve nada');
 select is(pg_temp.q(pg_temp.u(404), format('select count(*) from menu.item_margins(%L)', pg_temp.u(202))), '0',
