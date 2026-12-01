@@ -114,6 +114,7 @@ export const getMenus = cache(async () => {
     menuManage,
     menuPropose,
     menuPolicies,
+    menuMargins,
   ] = await Promise.all([
     check("users.view"),
     check("users.invite"),
@@ -184,6 +185,7 @@ export const getMenus = cache(async () => {
     check("menu.manage_items"),
     check("menu.propose_prices"),
     check("menu.manage_policies"),
+    check("menu.view_margins"),
   ]);
   return {
     users,
@@ -252,6 +254,7 @@ export const getMenus = cache(async () => {
     menuManage,
     menuPropose,
     menuPolicies,
+    menuMargins,
   };
 });
 

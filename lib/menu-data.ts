@@ -323,3 +323,55 @@ export async function getMenuGroupId(): Promise<string | null> {
   const ids = Array.isArray(data) ? data.filter((x): x is string => typeof x === "string") : [];
   return ids[0] ?? null;
 }
+
+// Las etiquetas abiertas de los platos (para «Emblema» en la lista). La RLS deja ver solo las de la carta que se ve.
+export async function getOpenTags(itemIds: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (itemIds.length === 0) return out;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("menu")
+    .from("menu_item_tags")
+    .select("menu_item_id, tag")
+    .in("menu_item_id", itemIds)
+    .is("valid_to", null);
+  if (error) failed("las etiquetas");
+  for (const r of data ?? []) out.set(r.menu_item_id, [...(out.get(r.menu_item_id) ?? []), r.tag]);
+  return out;
+}
+
+// Qué precio propone la sesión en un local: el de la marca (en toda la marca) o la excepción del local.
+export async function proposeScope(
+  restaurantId: string,
+  brandId: string,
+): Promise<"brand" | "local" | null> {
+  const supabase = await createClient();
+  const [brand, local] = await Promise.all([
+    supabase
+      .schema("core")
+      .rpc("has_permission_in_brand", { p_permission: "menu.propose_prices", p_brand_id: brandId }),
+    supabase
+      .schema("core")
+      .rpc("has_permission", {
+        p_permission: "menu.propose_prices",
+        p_restaurant_id: restaurantId,
+      }),
+  ]);
+  if (brand.error || local.error) failed("tus permisos");
+  return brand.data === true ? "brand" : local.data === true ? "local" : null;
+}
+
+// El local con su marca y su grupo (la RLS de org deja ver los locales del alcance).
+export async function getPlaceInfo(
+  restaurantId: string,
+): Promise<{ brandId: string; groupId: string; name: string } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("org")
+    .from("restaurants")
+    .select("brand_id, group_id, name")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  if (error) failed("el local");
+  return data ? { brandId: data.brand_id, groupId: data.group_id, name: data.name } : null;
+}

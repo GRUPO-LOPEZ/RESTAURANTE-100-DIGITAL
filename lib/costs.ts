@@ -94,6 +94,14 @@ export async function resolvePricePlace(
   return resolvePlace("prices.view", userId, requested);
 }
 
+// El local de la carta (menu.view, Fase 4): Compras ve la carta y el precio sin ver costos.
+export async function resolveMenuPlace(
+  userId: string | undefined,
+  requested?: string,
+): Promise<ResolvedPlace> {
+  return resolvePlace("menu.view", userId, requested);
+}
+
 async function resolvePlace(
   permission: string,
   userId: string | undefined,

@@ -1,0 +1,62 @@
+import { Suspense } from "react";
+
+import { AppShell, Loading } from "@/components/app-shell";
+import { BackLink } from "@/components/back-link";
+import { NewItemForm } from "@/components/menu/new-item-form";
+import { PickPlace } from "@/components/menu/pick-place";
+import { Notice } from "@/components/ui/notice";
+import { getMySession, requireMenu } from "@/lib/auth/session";
+import { resolveMenuPlace } from "@/lib/costs";
+import { first } from "@/lib/data";
+import { getNewItemCandidates } from "@/lib/menu-data";
+
+// Alta de un plato sin JavaScript (con JavaScript se abre en el modal de la pestaña Platos, CreateModal).
+export default function NuevoPlatoPage({
+  searchParams,
+}: PageProps<"/precios-y-carta/platos/nuevo">) {
+  return (
+    <AppShell
+      title="Nuevo plato en la carta"
+      back={
+        <BackLink href="/precios-y-carta/platos" label="Volver a Platos">
+          Platos
+        </BackLink>
+      }
+    >
+      <Suspense fallback={<Loading />}>
+        <NewItem searchParams={searchParams} />
+      </Suspense>
+    </AppShell>
+  );
+}
+
+async function NewItem({
+  searchParams,
+}: {
+  searchParams: PageProps<"/precios-y-carta/platos/nuevo">["searchParams"];
+}) {
+  await requireMenu("menuManage");
+  const raw = await searchParams;
+  const session = await getMySession();
+  const { places, place } = await resolveMenuPlace(session.user_id ?? undefined, first(raw.local));
+  if (!place)
+    return (
+      <PickPlace
+        places={places}
+        path="/precios-y-carta/platos/nuevo"
+        question="¿En qué local se va a vender?"
+      />
+    );
+  const candidates = await getNewItemCandidates(place.id);
+  if (candidates.length === 0)
+    return (
+      <Notice status="info">
+        {`No hay recetas de tipo plato publicadas y asignadas a ${place.name} que puedas dar de alta.`}
+      </Notice>
+    );
+  return (
+    <div className="max-w-xl">
+      <NewItemForm restaurantId={place.id} candidates={candidates} />
+    </div>
+  );
+}
