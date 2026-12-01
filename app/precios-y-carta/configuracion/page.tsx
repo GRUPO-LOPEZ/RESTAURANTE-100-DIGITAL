@@ -35,7 +35,9 @@ export default function ConfiguracionPage({
         </Suspense>
       }
     >
-      <MenuTabs current="configuracion" />
+      <Suspense fallback={null}>
+        <MenuTabs current="configuracion" />
+      </Suspense>
       <Suspense fallback={<Loading />}>
         <Settings searchParams={searchParams} />
       </Suspense>

@@ -1,0 +1,225 @@
+// Precios y Carta (Fase 4, Prompt 2, ADR-0075): la pestaña Platos con la repreciación en planilla, la aprobación del
+// lote por Dirección General (nunca quien propuso), la excepción del local y la vuelta al precio de la marca, quién ve
+// qué, el alta en modal, la ficha del plato, Configuración y las pantallas sin scroll. Con axe.
+// Seed: Pastas Centro (…0201) con 15 platos de Pastas; Spaghetti (…2001) $ 12.100, Ravioles (…2002) $ 13.900,
+// Ñoquis (…2003) $ 11.500, Lasaña (…2004) $ 14.800.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { DESK_SIZES, login, logout, noPageScroll } from "./helpers";
+
+const CENTRO = "00000000-0000-4000-8000-000000000201";
+const PLATOS = `/precios-y-carta/platos?local=${CENTRO}`;
+const SPAGHETTI = "00000000-0000-4000-8000-000000002001";
+const LASANA = "00000000-0000-4000-8000-000000002004";
+const ficha = (id: string) => `/precios-y-carta/platos/${id}?local=${CENTRO}`;
+
+async function axe(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+}
+async function heading(page: Page, name: string | RegExp) {
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByText("Cargando…")).toHaveCount(0);
+}
+const priceCell = (page: Page, plate: string) =>
+  page.getByRole("textbox", { name: new RegExp(`^Precio de carta de ${plate}`) });
+
+test.describe("en la computadora", () => {
+  test.skip(({ isMobile }) => isMobile, "Solo en la computadora.");
+
+  test("el Director de Marca reprecia 3 platos y Dirección los aprueba juntos", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "director@ejemplo.test", { mfa: true });
+    await page.goto(PLATOS);
+    await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
+    await expect(page.getByRole("navigation", { name: "Rubros de menú" })).toContainText("Pastas");
+    await priceCell(page, "Spaghetti al fileto").fill("13300");
+    await priceCell(page, "Ravioles de ricota y nuez").fill("15200");
+    await priceCell(page, "Ñoquis de papa").fill("11900");
+    await expect(page.getByRole("status").filter({ hasText: "3 precios cambiados" })).toBeVisible();
+    await expect(page.getByText("antes $ 12.100")).toBeVisible();
+    await axe(page);
+    await page.getByLabel(/^Motivo/).fill("Suba de harina de diciembre");
+    await page.getByRole("button", { name: "Enviar a aprobación" }).click();
+    await expect(
+      page.getByText("Se enviaron 3 precios a aprobación de Dirección General."),
+    ).toBeVisible();
+    await expect(page.getByText("Pendiente de aprobación").first()).toBeVisible();
+    await logout(page);
+
+    await login(page, "direccion@ejemplo.test", { mfa: true });
+    await page.goto("/aprobaciones");
+    const batch = page
+      .getByRole("listitem")
+      .filter({ hasText: "3 precios de carta para decidir juntos" });
+    await expect(batch).toContainText("Spaghetti al fileto: $ 12.100 → $ 13.300");
+    await batch.getByRole("button", { name: "Aprobar los 3" }).click();
+    await expect(page.getByText("Aprobados los 3 precios del lote.")).toBeVisible();
+    await page.goto(PLATOS);
+    await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
+    await expect(
+      page.getByRole("row").filter({ hasText: "Spaghetti al fileto" }).first(),
+    ).toContainText("$ 13.300");
+  });
+
+  test("el Gerente pone el precio de su local y después vuelve al de la marca", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "gerente@ejemplo.test", { mfa: true });
+    await page.goto(PLATOS);
+    await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
+    await expect(
+      page.getByText("Cambia el precio de este local: la marca sigue con el suyo."),
+    ).toBeVisible();
+    await priceCell(page, "Lasaña bolognesa").fill("15600");
+    await page.getByLabel(/^Motivo/).fill("Centro paga más alquiler");
+    await page.getByRole("button", { name: "Enviar a aprobación" }).click();
+    await expect(
+      page.getByText("Se envió el precio a aprobación de Dirección General."),
+    ).toBeVisible();
+    await logout(page);
+
+    await login(page, "direccion2@ejemplo.test", { mfa: true });
+    await page.goto("/aprobaciones");
+    const request = page
+      .getByRole("listitem")
+      .filter({ hasText: "Lasaña bolognesa" })
+      .filter({ has: page.getByRole("button", { name: "Aprobar" }) });
+    await request.getByRole("button", { name: "Aprobar" }).click();
+    await expect(page.getByText(/Aprobado/).first()).toBeVisible();
+    await logout(page);
+
+    await login(page, "gerente@ejemplo.test", { mfa: true });
+    await page.goto(ficha(LASANA));
+    await heading(page, "Lasaña bolognesa");
+    await expect(page.getByText("Precio propio de este local: $ 15.600.")).toBeVisible();
+    await page.getByRole("button", { name: "Volver al precio de la marca" }).click();
+    await page
+      .getByRole("dialog")
+      .getByLabel(/Motivo/)
+      .fill("Volvemos a la carta de la marca");
+    await page.getByRole("dialog").getByRole("button", { name: "Enviar a aprobación" }).click();
+    await expect(
+      page.getByRole("dialog").getByText(/vuelve al precio de la marca cuando lo aprueben/),
+    ).toBeVisible();
+  });
+
+  test("el Chef ve márgenes sin editar precios; Compras ve precios sin márgenes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "chef@ejemplo.test");
+    await page.goto(PLATOS);
+    await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
+    await expect(page.getByRole("columnheader", { name: "Food cost" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /^Precio de carta de/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Enviar a aprobación" })).toHaveCount(0);
+    await logout(page);
+
+    await login(page, "compras@ejemplo.test", { mfa: true });
+    await page.goto(PLATOS);
+    await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
+    await expect(page.getByRole("columnheader", { name: "Precio de carta" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Costo" })).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: "Contribución" })).toHaveCount(0);
+    await axe(page);
+  });
+
+  test("alta de un plato en el modal: crea y abre la ficha", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "director@ejemplo.test", { mfa: true });
+    await page.goto(PLATOS);
+    await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
+    await page.getByRole("link", { name: "Nuevo plato" }).click();
+    const dialog = page.getByRole("dialog");
+    const recipe = dialog.getByLabel(/Receta de tipo plato/);
+    const value = await recipe
+      .locator("option", { hasText: "Sorrentinos de zapallo" })
+      .getAttribute("value");
+    await recipe.selectOption(value ?? "");
+    await dialog.getByLabel(/Nombre de fantasía/).fill("Sorrentinos de la nonna");
+    await dialog.getByLabel(/Precio de carta en salón/).fill("14900");
+    await dialog.getByRole("button", { name: "Crear y abrir la ficha" }).click();
+    await heading(page, "Sorrentinos de la nonna");
+    await expect(page.getByText(/quedó en la carta «En prueba»/)).toBeVisible();
+    await expect(page.getByText("En revisión").first()).toBeVisible();
+  });
+
+  test("la ficha se edita donde se ve y se guarda con motivo", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "director@ejemplo.test", { mfa: true });
+    await page.goto(ficha(SPAGHETTI));
+    await heading(page, "Spaghetti al fileto");
+    await page
+      .getByLabel("Descripción")
+      .fill("Spaghetti con salsa de tomates perita, albahaca y aceite de oliva.");
+    await page.getByRole("button", { name: "Tractor" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "2 cambios sin guardar" }),
+    ).toBeVisible();
+    await page.getByLabel(/^Motivo/).fill("Descripción para la carta de verano");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText("Cambios guardados.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tractor", pressed: true })).toBeVisible();
+    await axe(page);
+  });
+
+  test("el Controller carga una política y las condiciones del local", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "controller@ejemplo.test", { mfa: true });
+    await page.goto(`/precios-y-carta/configuracion?local=${CENTRO}`);
+    await heading(page, "¿Con qué reglas se mide cada plato?");
+    await page.getByLabel("Food cost objetivo de Carnes").fill("30");
+    await page.getByLabel("Food cost máximo de Carnes").fill("34");
+    await page.getByLabel("IIBB del local").fill("3,5");
+    await page.getByLabel(/^Motivo/).fill("Políticas de Carnes y suba de IIBB");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText("Cambios guardados.")).toBeVisible();
+    await expect(page.getByLabel("Food cost objetivo de Carnes")).toHaveValue("30");
+    await axe(page);
+  });
+
+  for (const who of [
+    { email: "director@ejemplo.test", mfa: true, label: "quien edita" },
+    { email: "auditor@ejemplo.test", mfa: false, label: "quien solo lee" },
+  ]) {
+    test(`sin scroll de página, ${who.label}`, async ({ page }) => {
+      await login(page, who.email, { mfa: who.mfa });
+      for (const path of [
+        PLATOS,
+        ficha(SPAGHETTI),
+        `/precios-y-carta/configuracion?local=${CENTRO}`,
+      ]) {
+        for (const size of DESK_SIZES) {
+          await page.setViewportSize(size);
+          await page.goto(path);
+          await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+          await expect(page.getByText("Cargando…")).toHaveCount(0);
+          await noPageScroll(page, `${who.label} en ${path} (${size.width}×${size.height})`);
+        }
+      }
+    });
+  }
+});
+
+test.describe("en el celular", () => {
+  test.skip(({ isMobile }) => !isMobile, "Solo en el celular.");
+
+  test("Platos y la ficha se consultan, sin editar", async ({ page }) => {
+    await login(page, "director@ejemplo.test", { mfa: true });
+    await page.goto(PLATOS);
+    await expect(page.getByRole("list", { name: /Platos de la carta/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Enviar a aprobación" })).toBeHidden();
+    await page.goto(ficha(SPAGHETTI));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Spaghetti al fileto" }),
+    ).toBeVisible();
+    await axe(page);
+  });
+});

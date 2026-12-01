@@ -54,7 +54,9 @@ export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta
         </Suspense>
       }
     >
-      <MenuTabs current="platos" />
+      <Suspense fallback={null}>
+        <MenuTabs current="platos" />
+      </Suspense>
       <Suspense fallback={<Loading />}>
         <Plates searchParams={searchParams} />
       </Suspense>
