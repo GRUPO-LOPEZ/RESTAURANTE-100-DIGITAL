@@ -9,22 +9,25 @@ select plan(2);
 create function pg_temp.u(p_n int) returns uuid language sql as $$
   select format('00000000-0000-4000-8000-%s', lpad(p_n::text, 12, '0'))::uuid
 $$;
--- Cuánto tarda una lectura, en milisegundos, con la sesión de una persona (como 391).
+-- Cuánto tarda una lectura, en milisegundos, con la sesión de una persona: la mediana de 3 corridas (una sola puede
+-- salir alta por la máquina, no por la consulta).
 create function pg_temp.ms(p_user int, p_sql text) returns numeric language plpgsql as $$
 declare
   v_start timestamptz;
-  v_end   timestamptz;
+  v_times numeric[] := '{}';
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated',
                                                              'aal', 'aal2')::text, true);
   set local role authenticated;
   execute p_sql;  -- La primera, para que los permisos de la sesión queden calculados.
-  v_start := clock_timestamp();
-  execute p_sql;
-  v_end := clock_timestamp();
+  for i in 1..3 loop
+    v_start := clock_timestamp();
+    execute p_sql;
+    v_times := v_times || (extract(epoch from clock_timestamp() - v_start) * 1000)::numeric;
+  end loop;
   reset role;
   perform set_config('request.jwt.claims', '', true);
-  return extract(epoch from v_end - v_start) * 1000;
+  return (select x from unnest(v_times) x order by x offset 1 limit 1);
 end
 $$;
 
@@ -32,11 +35,11 @@ $$;
 select core.set_change_context('Prueba de rendimiento', 'maintenance');
 insert into menu.menu_items (group_id, brand_id, recipe_id, code, display_name, status, listed_on)
 select pg_temp.u(1), pg_temp.u(101), (array[pg_temp.u(1107), pg_temp.u(1108), pg_temp.u(1110)])[1 + g % 3],
-       'CAR-PRU-' || lpad(g::text, 3, '0'), 'Plato de prueba ' || g, 'active', current_date - 100
+       'CAR-PRU-' || lpad(g::text, 3, '0'), 'Plato de prueba ' || g, 'active', recipes.today() - 100
   from generate_series(1, 75) g;
 insert into menu.sale_prices (group_id, menu_item_id, brand_id, channel_id, list_value, vat_rate, valid_from)
 select pg_temp.u(1), i.id, i.brand_id, menu.base_channel(pg_temp.u(1)), 10000 + (row_number() over ()) * 100, 0.21,
-       current_date - 30
+       recipes.today() - 30
   from menu.menu_items i where i.code like 'CAR-PRU-%';
 insert into menu.sale_price_costs (group_id, sale_price_id, restaurant_id, cost_at_set_amount)
 select pg_temp.u(1), p.id, pg_temp.u(201), 3000 from menu.sale_prices p join menu.menu_items i on i.id = p.menu_item_id

@@ -85,10 +85,10 @@ select is(pg_temp.m(402, 2004, 'missing'), '{"Costo incompleto en el Recetario"}
 select is(pg_temp.m(402, 2005, 'missing'), '{"Sin precio"}', 'los Sorrentinos no tienen precio, y lo dice');
 select is(pg_temp.m(402, 2003, 'list_value') || '/' || pg_temp.m(402, 2003, 'next_list_value') || '/'
             || pg_temp.m(402, 2003, 'next_valid_from'),
-          '11500.0000/12400.0000/' || (current_date + 10)::text,
+          '11500.0000/12400.0000/' || (recipes.today() + 10)::text,
           'caso 11: el precio nuevo de los Ñoquis con fecha futura no vale antes; se ve como el próximo');
 select is((select list_value from menu.resolve_sale_price(pg_temp.u(2003), pg_temp.u(201), menu.base_channel(pg_temp.u(1)),
-                                                          current_date + 10)), 12400.0000,
+                                                          recipes.today() + 10)), 12400.0000,
           'y desde su fecha, vale');
 select is(pg_temp.m(402, 2002, 'list_value') || '/' || pg_temp.m(402, 2002, 'list_value', 202)
             || '/' || pg_temp.m(402, 2002, 'price_level', 202),

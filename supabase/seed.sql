@@ -1293,40 +1293,40 @@ begin
   values
     ('00000000-0000-4000-8000-000000002001', v_group, '00000000-0000-4000-8000-000000000101',
      '00000000-0000-4000-8000-000000001107', 'CAR-PAS-001', 'Spaghetti al fileto',
-     'Spaghetti con salsa de tomates perita y albahaca fresca.', 'active', current_date - 120),
+     'Spaghetti con salsa de tomates perita y albahaca fresca.', 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002002', v_group, '00000000-0000-4000-8000-000000000101',
      '00000000-0000-4000-8000-000000001108', 'CAR-PAS-002', 'Ravioles de ricota y nuez',
-     'Ravioles caseros con salsa a elección.', 'active', current_date - 120),
+     'Ravioles caseros con salsa a elección.', 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002003', v_group, '00000000-0000-4000-8000-000000000101',
-     '00000000-0000-4000-8000-000000001109', 'CAR-PAS-003', 'Ñoquis de papa', null, 'active', current_date - 120),
+     '00000000-0000-4000-8000-000000001109', 'CAR-PAS-003', 'Ñoquis de papa', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002004', v_group, '00000000-0000-4000-8000-000000000101',
-     '00000000-0000-4000-8000-000000001110', 'CAR-PAS-004', 'Lasaña bolognesa', null, 'active', current_date - 120),
+     '00000000-0000-4000-8000-000000001110', 'CAR-PAS-004', 'Lasaña bolognesa', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002005', v_group, '00000000-0000-4000-8000-000000000101',
-     '00000000-0000-4000-8000-000000001120', 'CAR-PAS-005', 'Sorrentinos de zapallo', null, 'trial', current_date - 10),
+     '00000000-0000-4000-8000-000000001120', 'CAR-PAS-005', 'Sorrentinos de zapallo', null, 'trial', recipes.today() - 10),
     ('00000000-0000-4000-8000-000000002006', v_group, '00000000-0000-4000-8000-000000000102',
-     '00000000-0000-4000-8000-000000001113', 'CAR-CAR-001', 'Vacío a la parrilla', null, 'active', current_date - 120),
+     '00000000-0000-4000-8000-000000001113', 'CAR-CAR-001', 'Vacío a la parrilla', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002007', v_group, '00000000-0000-4000-8000-000000000102',
-     '00000000-0000-4000-8000-000000001114', 'CAR-CAR-002', 'Provoleta', null, 'active', current_date - 120),
+     '00000000-0000-4000-8000-000000001114', 'CAR-CAR-002', 'Provoleta', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002008', v_group, '00000000-0000-4000-8000-000000000102',
-     '00000000-0000-4000-8000-000000001116', 'CAR-CAR-003', 'Chorizo a la parrilla', null, 'active', current_date - 120),
+     '00000000-0000-4000-8000-000000001116', 'CAR-CAR-003', 'Chorizo a la parrilla', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002009', v_group, '00000000-0000-4000-8000-000000000102',
-     '00000000-0000-4000-8000-000000001117', 'CAR-CAR-004', 'Pollo grillado al limón', null, 'active', current_date - 120),
+     '00000000-0000-4000-8000-000000001117', 'CAR-CAR-004', 'Pollo grillado al limón', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002010', v_group, '00000000-0000-4000-8000-000000000103',
-     '00000000-0000-4000-8000-000000001119', 'CAR-ENS-001', 'Ensalada de atún', null, 'active', current_date - 120);
+     '00000000-0000-4000-8000-000000001119', 'CAR-ENS-001', 'Ensalada de atún', null, 'active', recipes.today() - 120);
   -- La serie de códigos sigue después de los del seed.
   insert into catalog.code_series (group_id, prefix, last_number)
   values (v_group, 'CAR-PAS-', 5), (v_group, 'CAR-CAR-', 4), (v_group, 'CAR-ENS-', 1)
   on conflict do nothing;
   insert into menu.menu_item_tags (group_id, menu_item_id, tag, reason, valid_from)
   values (v_group, '00000000-0000-4000-8000-000000002003', 'flagship', 'El plato de la casa desde la apertura.',
-          current_date - 120);
+          recipes.today() - 120);
 
   -- Condiciones de Pastas Centro: salón y PedidosYa.
   insert into menu.channel_terms (group_id, restaurant_id, channel_id, iibb_rate, payment_fee_rate, channel_fee_rate,
                                   packaging_amount, valid_from)
-  values (v_group, '00000000-0000-4000-8000-000000000201', v_salon, 0.03, 0.02, 0, 0, current_date - 30),
+  values (v_group, '00000000-0000-4000-8000-000000000201', v_salon, 0.03, 0.02, 0, 0, recipes.today() - 30),
          (v_group, '00000000-0000-4000-8000-000000000201', '00000000-0000-4000-8000-000000002101', 0.03, 0, 0.28, 400,
-          current_date - 30);
+          recipes.today() - 30);
 
   -- Políticas: del grupo (redondeo, gracia, deriva) y del rubro Pastas (food cost y contribución).
   insert into menu.pricing_policies (group_id, level, max_drift_rate, grace_days, rounding)
@@ -1339,20 +1339,20 @@ begin
   insert into menu.sale_prices (group_id, menu_item_id, brand_id, restaurant_id, channel_id, list_value, vat_rate,
                                 valid_from)
   values
-    (v_group, '00000000-0000-4000-8000-000000002001', '00000000-0000-4000-8000-000000000101', null, v_salon, 12100, 0.21, current_date - 20),
+    (v_group, '00000000-0000-4000-8000-000000002001', '00000000-0000-4000-8000-000000000101', null, v_salon, 12100, 0.21, recipes.today() - 20),
     (v_group, '00000000-0000-4000-8000-000000002001', '00000000-0000-4000-8000-000000000101', null,
-     '00000000-0000-4000-8000-000000002101', 14200, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002002', '00000000-0000-4000-8000-000000000101', null, v_salon, 13900, 0.21, current_date - 20),
+     '00000000-0000-4000-8000-000000002101', 14200, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002002', '00000000-0000-4000-8000-000000000101', null, v_salon, 13900, 0.21, recipes.today() - 20),
     (v_group, '00000000-0000-4000-8000-000000002002', '00000000-0000-4000-8000-000000000101',
-     '00000000-0000-4000-8000-000000000202', v_salon, 14500, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002003', '00000000-0000-4000-8000-000000000101', null, v_salon, 11500, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002003', '00000000-0000-4000-8000-000000000101', null, v_salon, 12400, 0.21, current_date + 10),
-    (v_group, '00000000-0000-4000-8000-000000002004', '00000000-0000-4000-8000-000000000101', null, v_salon, 14800, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002006', '00000000-0000-4000-8000-000000000102', null, v_salon, 21500, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002007', '00000000-0000-4000-8000-000000000102', null, v_salon, 9800, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002008', '00000000-0000-4000-8000-000000000102', null, v_salon, 8900, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002009', '00000000-0000-4000-8000-000000000102', null, v_salon, 15400, 0.21, current_date - 20),
-    (v_group, '00000000-0000-4000-8000-000000002010', '00000000-0000-4000-8000-000000000103', null, v_salon, 9600, 0.21, current_date - 20);
+     '00000000-0000-4000-8000-000000000202', v_salon, 14500, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002003', '00000000-0000-4000-8000-000000000101', null, v_salon, 11500, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002003', '00000000-0000-4000-8000-000000000101', null, v_salon, 12400, 0.21, recipes.today() + 10),
+    (v_group, '00000000-0000-4000-8000-000000002004', '00000000-0000-4000-8000-000000000101', null, v_salon, 14800, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002006', '00000000-0000-4000-8000-000000000102', null, v_salon, 21500, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002007', '00000000-0000-4000-8000-000000000102', null, v_salon, 9800, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002008', '00000000-0000-4000-8000-000000000102', null, v_salon, 8900, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002009', '00000000-0000-4000-8000-000000000102', null, v_salon, 15400, 0.21, recipes.today() - 20),
+    (v_group, '00000000-0000-4000-8000-000000002010', '00000000-0000-4000-8000-000000000103', null, v_salon, 9600, 0.21, recipes.today() - 20);
   -- El costo al fijar cada precio, en cada local donde vale (como lo hace menu.apply_price).
   for v_p in select p.id, p.menu_item_id, p.restaurant_id, i.brand_id, i.recipe_id
                from menu.sale_prices p join menu.menu_items i on i.id = p.menu_item_id loop
@@ -1374,7 +1374,7 @@ begin
   -- Datos de Pastas Centro para este mes (contribución objetivo por cubierto).
   insert into org.restaurant_month_targets (group_id, restaurant_id, month, fixed_costs_amount, expected_covers,
                                             target_profit_amount)
-  values (v_group, '00000000-0000-4000-8000-000000000201', date_trunc('month', current_date)::date, 18000000, 6000,
+  values (v_group, '00000000-0000-4000-8000-000000000201', date_trunc('month', recipes.today())::date, 18000000, 6000,
           4500000);
 end
 $$;

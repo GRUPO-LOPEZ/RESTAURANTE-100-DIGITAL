@@ -5364,6 +5364,7 @@ export type Database = {
           channel_id: string;
           created_at: string;
           created_by: string | null;
+          currency: string;
           entry_number: number;
           group_id: string;
           id: string;
@@ -5379,6 +5380,7 @@ export type Database = {
           channel_id: string;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           entry_number?: never;
           group_id: string;
           id?: string;
@@ -5393,6 +5395,7 @@ export type Database = {
           channel_id?: string;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           entry_number?: never;
           group_id?: string;
           id?: string;
@@ -5591,6 +5594,7 @@ export type Database = {
           channel_id: string | null;
           created_at: string;
           created_by: string | null;
+          currency: string;
           deleted_at: string | null;
           deleted_by: string | null;
           grace_days: number | null;
@@ -5616,6 +5620,7 @@ export type Database = {
           channel_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
           grace_days?: number | null;
@@ -5640,6 +5645,7 @@ export type Database = {
           channel_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
           grace_days?: number | null;
@@ -5681,6 +5687,7 @@ export type Database = {
           cost_snapshot_id: string | null;
           created_at: string;
           created_by: string | null;
+          currency: string;
           group_id: string;
           id: string;
           reliability: Database["costing"]["Enums"]["cost_reliability"] | null;
@@ -5693,6 +5700,7 @@ export type Database = {
           cost_snapshot_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           group_id: string;
           id?: string;
           reliability?: Database["costing"]["Enums"]["cost_reliability"] | null;
@@ -5704,6 +5712,7 @@ export type Database = {
           cost_snapshot_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           group_id?: string;
           id?: string;
           reliability?: Database["costing"]["Enums"]["cost_reliability"] | null;
@@ -5727,6 +5736,7 @@ export type Database = {
           channel_id: string;
           created_at: string;
           created_by: string | null;
+          currency: string;
           entry_number: number;
           group_id: string;
           id: string;
@@ -5744,6 +5754,7 @@ export type Database = {
           channel_id: string;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           entry_number?: never;
           group_id: string;
           id?: string;
@@ -5760,6 +5771,7 @@ export type Database = {
           channel_id?: string;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           entry_number?: never;
           group_id?: string;
           id?: string;
@@ -6014,6 +6026,19 @@ export type Database = {
           variable_costs: number;
         }[];
       };
+      next_sale_price: {
+        Args: {
+          p_as_of: string;
+          p_base_channel_id: string;
+          p_channel_id: string;
+          p_menu_item_id: string;
+          p_restaurant_id: string;
+        };
+        Returns: {
+          list_value: number;
+          valid_from: string;
+        }[];
+      };
       propose_prices: { Args: { p_items: Json; p_reason: string }; Returns: Json };
       resolve_policy: {
         Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
@@ -6052,6 +6077,7 @@ export type Database = {
           channel_id: string;
           created_at: string;
           created_by: string | null;
+          currency: string;
           entry_number: number;
           group_id: string;
           id: string;
@@ -6667,6 +6693,7 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
+          currency: string;
           deleted_at: string | null;
           deleted_by: string | null;
           expected_covers: number;
@@ -6683,6 +6710,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
           expected_covers: number;
@@ -6698,6 +6726,7 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           deleted_at?: string | null;
           deleted_by?: string | null;
           expected_covers?: number;

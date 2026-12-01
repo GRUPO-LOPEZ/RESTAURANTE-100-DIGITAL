@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-01
 - **Estado:** plan aprobado por Joaco (2026-12-01).
 - **Pedido:** Fase 4, Prompt 1 (`docs/prompts/2026-11-23-precios-y-carta-modulo-3.md`). Sigue a ADR-0073 y al plan `docs/fases/fase-4-plan.md` (P1 a P12 aprobadas).
-- **Migración:** `20261222120000_menu_base.sql`.
+- **Migraciones:** `20261222120000_menu_base.sql` y `20261222120100_menu_base_fixes.sql` (correcciones de las revisiones).
 - **Pruebas:** pgTAP 430 (base, roles, aprobación), 431 (motor), 432 (rendimiento); Vitest `tests/unit/menu-math.test.ts`.
 
 ## Contexto
@@ -60,6 +60,38 @@ Todo tiene que apoyarse en lo que ya existe: recetas de tipo plato, el costo vig
       - las funciones internas de resolución son invoker, cerradas a `public` y llamadas solo desde funciones definer;
       - el contexto del local (IVA, condiciones y canal base) se calcula una vez por consulta.
     - Toda función `security definer` sigue fijando su `search_path` (prueba A9).
+
+## Correcciones de las revisiones (migración 20261222120100)
+
+Revisión de base (2 graves) y de seguridad (apto, 2 medias):
+
+- **Proponer precios es todo o nada:** primero se validan todos los renglones; si uno no tiene permiso o no es válido, no se crea ninguna solicitud. Antes, un renglón sin permiso devolvía «denied» pero dejaba creadas las anteriores. Un lote es de un solo grupo, y dos propuestas iguales al mismo tiempo se ordenan con un bloqueo.
+- **Aplicar un precio vuelve a validar:** el plato no se dio de baja y la excepción sigue en un local que lo vende. Un precio aprobado después de su fecha vale desde hoy, nunca para atrás.
+- **Las políticas se ven según su nivel:** el Gerente no ve las de otra marca ni las de otro local. Además piden `recipes.view_costs`.
+- **Las condiciones del canal** (comisiones, IIBB, packaging) solo con márgenes y costos: Compras no las ve.
+- **Los datos del mes del local:** quien los carga, o quien ve márgenes y costos.
+- **En las políticas, el subrubro gana sobre el rubro.**
+- **El «próximo precio»** es el que de verdad va a valer: uno de la marca no se muestra si el local tiene su excepción.
+- **Moneda (`ARS`)** en todo monto, como en costos.
+- **Índices completos** en todas las FK.
+- **Las partes de un combo** son recetas del grupo o de la marca del plato.
+- **«Aprobar todo»** cuenta lo que realmente decidió.
+- **Un plato cuya receta se borró** se puede seguir cambiando, para darlo de baja.
+- **Pruebas nuevas:**
+  - quien propone no aprueba aunque tenga el permiso;
+  - el lote mixto no deja nada;
+  - la aprobación tardía;
+  - «Rechazar todo»;
+  - las políticas de otra marca;
+  - que la API no llama a las funciones internas;
+  - la mediana de 3 en la de rendimiento.
+
+## Para decidir (Joaco)
+
+- **Cómo vuelve un local al precio de la marca.** Una excepción de local gana siempre. Como los precios son solo de inserción, si un local tiene excepción, las subas de la marca no le llegan hasta que se le cargue otra excepción.
+  - **Propuesta:** en la ficha del plato (Prompt 2), «Volver al precio de la marca», que se aprueba igual que un precio y cierra la excepción desde una fecha.
+- **Un local que empieza a vender un plato después de que se fijó el precio** no tiene «costo al fijar»: su deriva queda vacía hasta el próximo precio aprobado. Alcanza para empezar.
+- **`core.hide_costs` oculta por nombre de columna.** Los porcentajes de las políticas y de los canales no se ocultan en el historial. Hoy no se explota: todo quien ve el historial ve costos. Si eso cambia, hay que pasar a una lista de columnas por tabla.
 
 ## Lo que queda para después
 

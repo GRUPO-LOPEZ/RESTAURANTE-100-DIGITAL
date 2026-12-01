@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(43);
+select plan(55);
 
 create function pg_temp.q(p_user uuid, p_sql text)
 returns text
@@ -79,6 +79,22 @@ select is(pg_temp.n(408, 'sale_price_costs') || '/' || pg_temp.n(408, 'pricing_p
 select ok(pg_temp.n(402, 'sale_price_costs') > 0 and pg_temp.n(407, 'pricing_policies') = 2,
           'Dirección ve los costos al fijar y el Controller, las políticas');
 select is(pg_temp.n(409, 'menu_items') || '/' || pg_temp.n(409, 'sale_prices'), '0/0', 'el Cocinero no ve nada del módulo');
+select is(pg_temp.n(404, 'sale_prices'), 6, 'el Gerente de Centro ve los precios de la marca, no la excepción de Norte');
+select is(pg_temp.n(410, 'menu_items') || '/' || pg_temp.n(405, 'menu_items'), '10/5',
+          'el Auditor lee todo; el Chef Ejecutivo de Pastas, su marca');
+select is(pg_temp.n(408, 'channel_terms') || '/' || pg_temp.n(404, 'channel_terms'), '0/2',
+          'las condiciones del canal (costos variables) no las ve Compras; el Gerente, las de su local');
+-- Una política de otra marca: el Gerente de Pastas no la ve; Dirección sí.
+select core.set_change_context('Prueba', 'maintenance');
+insert into menu.pricing_policies (group_id, level, brand_id, target_food_cost_rate)
+values (pg_temp.u(1), 'brand', pg_temp.u(102), 0.33);
+select is(pg_temp.n(404, 'pricing_policies') || '/' || pg_temp.n(402, 'pricing_policies'), '2/3',
+          'las políticas se ven según su alcance: el Gerente no ve la de Parrilla');
+select ok(not has_function_privilege('authenticated', 'menu.item_economics(uuid, uuid, uuid, date, boolean, org.vat_condition, menu.channel_terms, uuid)', 'execute')
+          and not has_function_privilege('service_role', 'menu.item_cost(uuid, uuid)', 'execute')
+          and not has_function_privilege('anon', 'menu.resolve_sale_price(uuid, uuid, uuid, date, uuid)', 'execute')
+          and not has_function_privilege('authenticated', 'menu.margin_math(numeric, numeric, org.vat_condition, numeric, numeric, numeric, numeric, numeric)', 'execute'),
+          'las funciones internas del motor no se llaman desde la API');
 select is(pg_temp.q(pg_temp.u(404), 'select count(*) from org.restaurant_month_targets'), '1',
           'el Gerente ve los datos del mes de su local');
 select is(pg_temp.q(pg_temp.u(408), 'select count(*) from org.restaurant_month_targets'), '0', 'Compras no');
@@ -94,6 +110,8 @@ select throws_ok(format('update menu.sale_prices set list_value = 1 where menu_i
                  '42501', null, 'un precio de carta no se cambia');
 select throws_ok(format('delete from menu.channel_terms where restaurant_id = %L', pg_temp.u(201)),
                  '42501', null, 'ni se borran las condiciones de un canal');
+select throws_ok('update menu.sale_price_costs set cost_at_set_amount = 1', '42501', null,
+                 'ni el costo al fijar un precio');
 
 -- ---------------------------------------------------------------------------
 -- 4. Escrituras con permiso y auditoría
@@ -156,6 +174,13 @@ select is(pg_temp.q(pg_temp.u(407), format($s$select menu.propose_prices(jsonb_b
 select is(pg_temp.q(pg_temp.u(404), format($s$select menu.propose_prices(jsonb_build_array(jsonb_build_object(
             'menu_item_id', %L::uuid, 'list_value', 12000)), 'Prueba') ->> 'result'$s$, pg_temp.u(2003))),
           'denied', 'el Gerente no propone el precio de la marca');
+select is(pg_temp.q(pg_temp.u(404), format($s$select menu.propose_prices(jsonb_build_array(
+            jsonb_build_object('menu_item_id', %L::uuid, 'restaurant_id', %L::uuid, 'list_value', 12900),
+            jsonb_build_object('menu_item_id', %L::uuid, 'list_value', 12000)), 'Lote mixto') ->> 'result'$s$,
+            pg_temp.u(2003), pg_temp.u(201), pg_temp.u(2004))),
+          'denied', 'un lote con un renglón sin permiso se rechaza entero');
+select is((select count(*)::int from workflow.approval_requests where reason = 'Lote mixto'), 0,
+          'y no queda ninguna solicitud del lote (todo o nada)');
 insert into ids select 'excepcion', (pg_temp.q(pg_temp.u(404), format(
   $s$select menu.propose_prices(jsonb_build_array(jsonb_build_object('menu_item_id', %L::uuid, 'restaurant_id', %L::uuid,
        'list_value', 12900)), 'Centro tiene más costo de alquiler') -> 'request_ids' ->> 0$s$,
@@ -183,11 +208,36 @@ select is((select array_agg(c.restaurant_id order by c.restaurant_id) from menu.
 select ok(exists (select 1 from audit.audit_events e join menu.sale_prices p on p.id = e.record_id
                    where e.table_name = 'sale_prices' and p.batch_id = pg_temp.k('lote') and e.action = 'insert'),
           'el precio aprobado queda auditado');
+-- La solicitud quedó esperando: su fecha ya pasó cuando se aprueba (una solicitud no cambia; se simula solo acá).
+alter table workflow.approval_requests disable trigger validate_workflow;
+update workflow.approval_requests
+   set proposed_changes = jsonb_set(proposed_changes, '{valid_from}', to_jsonb(recipes.today() - 5))
+ where id = pg_temp.k('excepcion');
+alter table workflow.approval_requests enable trigger validate_workflow;
 select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Bien')::text is not null$s$,
                                            pg_temp.k('excepcion'))),
           'true', 'otra persona de Dirección aprueba de a uno la excepción del local');
 select is((select list_value from menu.sale_prices where request_id = pg_temp.k('excepcion') and restaurant_id = pg_temp.u(201)),
           12900.0000, 'y vale solo en Pastas Centro');
+select is((select valid_from from menu.sale_prices where request_id = pg_temp.k('excepcion')), recipes.today(),
+          'aprobado después de su fecha, vale desde hoy: nunca para atrás');
+
+-- Quien propone nunca aprueba, aunque tenga el permiso de aprobar (caso 14): Dirección recibe, solo en esta prueba,
+-- el permiso de proponer.
+insert into core.role_permissions (role_id, permission_id)
+select r.id, p.id from core.roles r, core.permissions p where r.code = 'general_management' and p.code = 'menu.propose_prices';
+insert into ids select 'propio', (pg_temp.q(pg_temp.u(402), format(
+  $s$select menu.propose_prices(jsonb_build_array(jsonb_build_object('menu_item_id', %L::uuid, 'list_value', 16000)),
+       'Propuesta de Dirección') ->> 'batch_id'$s$, pg_temp.u(2004))))::uuid;
+select is(pg_temp.q(pg_temp.u(402), format($s$select menu.decide_price_batch(%L, 'approved') ->> 'result'$s$,
+                                           pg_temp.k('propio'))),
+          'ERROR 42501', 'Dirección no aprueba su propia propuesta, ni en lote');
+select ok(pg_temp.q(pg_temp.u(402), format($s$select workflow.decide_approval(q.id, 'approved') ->> 'result'
+             from workflow.approval_requests q where q.proposed_changes ->> 'batch_id' = %L$s$, pg_temp.k('propio')))
+            in ('denied', 'ERROR 42501'), 'ni de a una (la base la rechaza)');
+select is(pg_temp.q(pg_temp.u(412), format($s$select menu.decide_price_batch(%L, 'rejected', 'No por ahora') ->> 'decided'$s$,
+                                           pg_temp.k('propio'))),
+          '1', 'otra persona de Dirección la rechaza («Rechazar todo»)');
 
 -- ---------------------------------------------------------------------------
 -- 6. Regla G2: quien administra personas tiene los permisos de los roles que administra
