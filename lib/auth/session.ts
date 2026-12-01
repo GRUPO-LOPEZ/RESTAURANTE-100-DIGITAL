@@ -110,6 +110,10 @@ export const getMenus = cache(async () => {
     pay,
     purchasingBoard,
     createIngredients,
+    menu,
+    menuManage,
+    menuPropose,
+    menuPolicies,
   ] = await Promise.all([
     check("users.view"),
     check("users.invite"),
@@ -174,6 +178,12 @@ export const getMenus = cache(async () => {
     check("purchasing.pay"),
     check("purchasing.view_dashboard"),
     groupWide("catalog.create_ingredients"),
+    // Precios y Carta (Fase 4, ADR-0075): ver la carta, dar de alta platos, proponer precios y configurar, en algún
+    // alcance (la base controla dónde).
+    check("menu.view"),
+    check("menu.manage_items"),
+    check("menu.propose_prices"),
+    check("menu.manage_policies"),
   ]);
   return {
     users,
@@ -238,6 +248,10 @@ export const getMenus = cache(async () => {
     payments,
     pay,
     purchasingBoard,
+    menu,
+    menuManage,
+    menuPropose,
+    menuPolicies,
   };
 });
 

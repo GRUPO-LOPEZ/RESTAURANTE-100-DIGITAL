@@ -29,6 +29,7 @@ const none: NavMenus = {
   purchasingBoard: false,
   inventory: false,
   costs: false,
+  menu: false,
   reports: false,
   quality: false,
   approvals: false,
@@ -65,6 +66,7 @@ describe("la navegación global", () => {
       "Pagos",
       "Inventario",
       "Costos",
+      "Precios y Carta",
       "Reportes",
       "Calidad",
       "Aprobaciones",
@@ -156,8 +158,8 @@ describe("los grupos plegados (ADR-0057)", () => {
     expect(collapsedIconSize(menuOf([1, 4, 5, 2, 3]))).toBe(36);
     // 18 accesos (con Facturas): 18 × 36 + 5 = 653 px no entran; 18 × 32 + 5 = 581, sí.
     expect(collapsedIconSize(menuOf([2, 3, 6, 2, 2, 3]))).toBe(32);
-    // El superadmin, con 20 (Pagos y el Tablero de compras): 20 × 32 + 5 = 645 no entran; 20 × 28 + 5 = 565, sí.
-    expect(navGroups(all, 0).flatMap((g) => g.items)).toHaveLength(20);
+    // Con todos los menús, 21 (Precios y Carta, ADR-0075): 21 × 32 + 5 = 677 no entran; 21 × 28 + 5 = 593, sí.
+    expect(navGroups(all, 0).flatMap((g) => g.items)).toHaveLength(21);
     expect(collapsedIconSize(navGroups(all, 0))).toBe(28);
   });
 

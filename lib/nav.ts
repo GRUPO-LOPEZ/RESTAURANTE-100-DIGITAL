@@ -21,6 +21,7 @@ export type NavIcon =
   | "inventory"
   | "rubros"
   | "costs"
+  | "menu"
   | "reports"
   | "quality"
   | "approvals"
@@ -52,6 +53,7 @@ export type NavMenus = {
   purchasingBoard: boolean;
   inventory: boolean;
   costs: boolean;
+  menu: boolean;
   reports: boolean;
   quality: boolean;
   approvals: boolean;
@@ -133,6 +135,9 @@ export function navGroups(menus: NavMenus, unread: number): NavGroup[] {
       label: "Gestión y análisis",
       items: [
         ...(menus.costs ? [{ href: "/costos", label: "Costos", icon: "costs" as const }] : []),
+        ...(menus.menu
+          ? [{ href: "/precios-y-carta", label: "Precios y Carta", icon: "menu" as const }]
+          : []),
         ...(menus.reports
           ? [{ href: "/reportes", label: "Reportes", icon: "reports" as const }]
           : []),
@@ -246,6 +251,7 @@ const MODULES: { href: string; label: string }[] = [
   { href: "/rubros", label: "Rubros" },
   { href: "/proveedores", label: "Proveedores" },
   { href: "/costos", label: "Costos" },
+  { href: "/precios-y-carta", label: "Precios y Carta" },
   { href: "/listas-de-precios", label: "Listas de precios" },
   { href: "/compras/ordenes", label: "Órdenes de compra" },
   { href: "/compras/facturas", label: "Facturas" },
