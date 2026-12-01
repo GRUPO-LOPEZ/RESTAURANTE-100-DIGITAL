@@ -31,7 +31,12 @@ import {
   perUseLabel,
   shownStatus,
 } from "@/lib/price-lists";
-import { getPriceListDetail, type PriceListItem } from "@/lib/price-lists-data";
+import { PriceListRequestActions } from "@/components/price-list-request";
+import {
+  getPriceListDetail,
+  getPriceListRequest,
+  type PriceListItem,
+} from "@/lib/price-lists-data";
 
 // Ficha de una lista de precios (ADR-0052; controles, versiones y anulación, ADR-0071), sin scroll de página: la
 // versión y el estado arriba, 4 indicadores (artículos, subas sobre el umbral de Dirección, precios para revisar y sin
@@ -272,6 +277,8 @@ async function Detail({
   const review = l.items.filter((i) => i.review).length;
   const compared = l.items.filter((i) => i.changePct !== null).length;
   const notice = NOTICES[first(raw.aviso) ?? ""];
+  const request =
+    l.status === "accepted" && l.expired ? await getPriceListRequest(l.supplierId) : null;
 
   const columns: DataColumn<PriceListItem>[] = [
     {
@@ -343,6 +350,15 @@ async function Detail({
   return (
     <>
       {notice ? <Notice status={notice.status}>{notice.text}</Notice> : null}
+      {/* Vencida: cómo va el pedido de la nueva por mail y «Pedir por WhatsApp» (ADR-0072). */}
+      {request ? (
+        <Notice status="warn">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            Venció: hay que pedirle la lista nueva.
+            <PriceListRequestActions request={request} onWarn />
+          </span>
+        </Notice>
+      ) : null}
       {l.status === "voided" ? (
         <Notice status="info">
           Anulada{l.voidedAt ? ` el ${formatDateTime(l.voidedAt)}` : ""}

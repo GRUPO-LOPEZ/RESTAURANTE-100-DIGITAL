@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Próximo: Prompt 1 (base de carta y precios, y el motor). Correcciones de Compras: A a D fusionados (#107 a #110); E (#111, pedido de lista por mail) esperando el CI para fusionarse.**
+_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Próximo: Prompt 1 (base de carta y precios, y el motor). Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -23,14 +23,34 @@ _Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Joaco:** pedirle a TapTapChef la credencial, el rate limit y el ID de tienda de cada local, y hacer la consulta de prueba antes del Prompt 5 (solo nombres y tipos de campos);
   - **Soy:** cargar en Configuración el IIBB, las comisiones, los canales y el redondeo, después de su prueba en staging.
 
-## Correcciones de Compras, PR D (listas de precios: importar, controles, versiones, ADR-0071): PR abierto (2026-11-27)
+## Correcciones de Compras, PR E (pedido de la lista nueva por mail y por WhatsApp, ADR-0072): fusionado (#111, 2026-12-01)
+
+- **Decisiones de Joaco:** el mail sale del Gmail de la empresa (SMTP con contraseña de aplicación). Solo sale el pedido de lista; las OC y OP siguen en cola.
+- **Hecho:**
+  - migraciones `20261221120000` (cola, despacho, disparador con `pg_net` + Vault + `pg_cron` cada 10 minutos) y `20261221120100` (correcciones de las revisiones);
+  - la función `dispatch-messages` (`nodemailer`, tecnología nueva);
+  - «Pedir por WhatsApp» en la ficha del proveedor y en la de la lista vencida, con el estado del mail en la de la lista.
+- **Pruebas:**
+  - pgTAP completo (84 archivos, 4083), con la 424 (22) y la 425 (25);
+  - Vitest (713);
+  - Playwright de pedido, proveedores y listas en verde con `next start`;
+  - envío completo contra Mailpit: 2 mails enviados y auditados como `edge_function` con la clave de servidor.
+- **Arreglado de paso:** la 391 fallaba el 1 y el 2 de cada mes (el seed emite las facturas ayer). La 000 ahora admite `service_role` en `purchasing`, a propósito.
+- **Revisiones:** base, seguridad y diseño. Los hallazgos están corregidos y se anotaron dos riesgos aceptados en ADR-0072:
+  - los permisos de `pg_net`, que la plataforma da y una migración no puede quitar;
+  - el texto de un proveedor dentro del mail.
+- **Falta:**
+  - que Soy cree la contraseña de aplicación y cargue los secretos y Vault en staging, con los pasos en ADR-0072 y `docs/modulos/33`. Hasta entonces los pedidos quedan «en cola».
+- **Para Soy:** `docs/modulos/33-pedido-de-lista-lista-de-cambios.md`.
+
+## Correcciones de Compras, PR D (listas de precios: importar, controles, versiones, ADR-0071): fusionado (#110, 2026-12-01)
 
 - **Decisiones de Joaco:** se parte en D y E; el mail será Gmail (SMTP de Google) y solo saldrá el pedido de lista (las OC y OP siguen en cola).
 - **Hecho:** migraciones `20261220120000` y `20261220120100`; lectura de Excel, CSV y PDF (`pdfjs-dist`, tecnología nueva); planilla modelo; carga con pantalla dividida; ficha con versiones, Corregir y Anular.
 - **Decisión de Joaco (revisión de seguridad):** lo que Compras elige a mano («Es…») entra a la cola de mapeo con la sugerencia y lo confirma el chef; recién ahí se recuerda.
 - **Pruebas:** pgTAP completo (82 archivos, 4036, con la 423 de 50); Vitest (703); Playwright de listas, proveedores e importar en verde con `next start`.
 - **Revisiones:** base, seguridad y diseño, sin graves abiertos (el grave de diseño, el error del renglón solo con color, corregido). Pendientes anotados en ADR-0071.
-- **Falta:** la suite en GitHub y que Joaco lo fusione. Después, E (mail desde Gmail y WhatsApp).
+- **Fusionado** el 2026-12-01, con la suite de GitHub en verde.
 - **Para Soy:** `docs/modulos/32-listas-de-precios-lista-de-cambios.md`.
 
 ## Correcciones de Compras, PR C (facturas y orden de pago, ADR-0070): fusionado (#109, 2026-11-27)

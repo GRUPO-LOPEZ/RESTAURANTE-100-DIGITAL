@@ -432,3 +432,35 @@ export async function searchIngredients(
   if (error) failed("las materias primas");
   return data;
 }
+
+// ---------------------------------------------------------------------------
+// El pedido de la lista nueva (ADR-0072): el texto, a qué WhatsApp y correo va y cómo va el mail
+// ---------------------------------------------------------------------------
+const requestRow = z.object({
+  subject: z.string(),
+  body: z.string(),
+  whatsapp: z.string().nullable(),
+  email: z.string().nullable(),
+  mail: z
+    .object({
+      status: z.enum(["queued", "sent", "failed", "cancelled"]),
+      sent_at: z.string().nullable(),
+      attempts: z.coerce.number(),
+      created_at: z.string(),
+    })
+    .nullable(),
+});
+export type PriceListRequest = z.infer<typeof requestRow>;
+
+// Null si la sesión no ve las listas del grupo del proveedor.
+export async function getPriceListRequest(supplierId: string): Promise<PriceListRequest | null> {
+  const db = await createClient();
+  const { data, error } = await db
+    .schema("purchasing")
+    .rpc("price_list_request", { p_supplier_id: supplierId });
+  if (error) failed("el pedido de la lista");
+  if (data === null) return null;
+  const parsed = requestRow.safeParse(data);
+  if (!parsed.success) failed("el pedido de la lista");
+  return parsed.data;
+}

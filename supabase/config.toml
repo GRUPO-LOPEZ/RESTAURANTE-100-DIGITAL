@@ -401,6 +401,8 @@ deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+# Grupo LF: los secretos de dispatch-messages (ADR-0072) no van acá (config push podría subirlos a staging). En local
+# la función usa Mailpit sola; en staging y producción los carga Soy como secretos de la función.
 
 [analytics]
 # Grupo LF: apagado en local para ahorrar RAM hasta que se use (docs/decisiones/0001-entorno.md).
@@ -416,6 +418,10 @@ verify_jwt = false
 
 [functions.invite-user]
 verify_jwt = true
+
+# La llama solo el disparador de la base, con su clave propia (DISPATCH_SECRET), no con una sesión.
+[functions.dispatch-messages]
+verify_jwt = false
 
 [experimental]
 # Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com

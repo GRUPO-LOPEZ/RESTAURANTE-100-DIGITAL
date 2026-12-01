@@ -51,6 +51,14 @@ begin
 end
 $$;
 
+-- El seed emite las facturas ayer o anteayer: el 1 y el 2 de cada mes caen en el mes anterior y el gasto del mes
+-- queda vacío. Para que la prueba no dependa del calendario, esas facturas pasan al primer día del mes actual. Una
+-- factura conforme no cambia (guard_invoice): el control se apaga solo para este ajuste, dentro de la transacción.
+alter table purchasing.invoices disable trigger guard_invoice;
+update purchasing.invoices set issued_on = date_trunc('month', recipes.today())::date
+ where issued_on < date_trunc('month', recipes.today())::date and issued_on >= recipes.today() - 2;
+alter table purchasing.invoices enable trigger guard_invoice;
+
 -- ---------------------------------------------------------------------------
 -- El tablero con el seed
 -- ---------------------------------------------------------------------------
