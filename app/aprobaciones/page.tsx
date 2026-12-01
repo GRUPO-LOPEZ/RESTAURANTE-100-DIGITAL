@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { decideAction } from "@/app/usuarios/actions";
 import { DecisionForm } from "@/app/aprobaciones/decision-form";
+import { PriceBatchForm } from "@/components/menu/price-batch-form";
 import { markNotificationsReadAction } from "@/app/shell-actions";
 import { AppShell, Loading } from "@/components/app-shell";
 import { Badge, type BadgeStatus } from "@/components/ui/badge";
@@ -102,7 +103,10 @@ async function Inbox() {
             {pending.length === 0 ? (
               <EmptyState title="No hay nada esperando una decisión." />
             ) : (
-              <RequestList rows={pending} roleNames={roleNames} toDirection={toDirection} />
+              <>
+                <MenuPriceBatches rows={pending} />
+                <RequestList rows={pending} roleNames={roleNames} toDirection={toDirection} />
+              </>
             )}
           </section>
           {notices.length > 0 ? <Notices rows={notices} /> : null}
@@ -367,6 +371,8 @@ function RequestList({
               </p>
             ) : r.workflow_code.startsWith("costing.") ? (
               <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
+            ) : r.workflow_code === "menu.approve_price" ? (
+              <MenuPriceSummary row={r} />
             ) : (
               <BeforeAfter row={r} roleNames={roleNames} />
             )}
@@ -384,6 +390,67 @@ function RequestList({
                 La tiene que decidir otra persona con permiso.
               </p>
             ) : null}
+          </Card>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Precios de carta (Fase 4, ADR-0075): el plato, el precio de antes y el nuevo, y la variación.
+const pesos = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const pct = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function menuPrice(v: unknown): string {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  return Number.isFinite(n) ? `$ ${pesos.format(Math.round(n))}` : "sin precio";
+}
+function MenuPriceSummary({ row }: { row: InboxRow }) {
+  const after = (row.proposed_changes ?? {}) as Record<string, unknown>;
+  const before = (row.previous_values ?? {}) as Record<string, unknown>;
+  const from = Number(before.list_value);
+  const to = Number(after.list_value);
+  const variation = Number.isFinite(from) && Number.isFinite(to) && from > 0 ? (to - from) / from : null;
+  return (
+    <p className="text-base text-ink">
+      <span className="font-medium">{String(after.display_name ?? "Plato")}</span>
+      {after.follow_brand === true
+        ? ` vuelve al precio de la marca en ${row.place_name ?? "el local"}.`
+        : `: ${menuPrice(before.list_value)} → ${menuPrice(after.list_value)}${
+            variation === null ? "" : ` (${variation > 0 ? "+" : ""}${pct.format(variation * 100)} %)`
+          } · ${row.place_name ? `solo en ${row.place_name}` : "precio de la marca"}`}
+    </p>
+  );
+}
+
+// Los lotes de precios de carta pendientes (repreciación en planilla): «Aprobar todo» en una sola transacción. La
+// decisión de a uno sigue en cada tarjeta, abajo.
+function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
+  const batches = new Map<string, InboxRow[]>();
+  for (const r of rows) {
+    if (r.workflow_code !== "menu.approve_price" || !r.can_decide) continue;
+    const id = (r.proposed_changes as Record<string, unknown> | null)?.batch_id;
+    if (typeof id === "string") batches.set(id, [...(batches.get(id) ?? []), r]);
+  }
+  const many = [...batches.entries()].filter(([, list]) => list.length > 1);
+  if (many.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-4" aria-label="Lotes de precios de carta">
+      {many.map(([id, list]) => (
+        <li key={id}>
+          <Card className="flex flex-col gap-2">
+            <h3 className="text-base font-semibold text-ink">{`${list.length} precios de carta para decidir juntos`}</h3>
+            <CardDescription>
+              Pidió {list[0]!.requested_by_name ?? "alguien"} el {formatDateTime(list[0]!.requested_at)} · Motivo:{" "}
+              {list[0]!.reason}
+            </CardDescription>
+            <ul className="flex flex-col gap-1">
+              {list.map((r) => (
+                <li key={r.id}>
+                  <MenuPriceSummary row={r} />
+                </li>
+              ))}
+            </ul>
+            <PriceBatchForm batchId={id} count={list.length} />
           </Card>
         </li>
       ))}
