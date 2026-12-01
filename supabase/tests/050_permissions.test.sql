@@ -47,7 +47,7 @@ $$;
 -- ---------------------------------------------------------------------------
 create function pg_temp.business_schemas() returns text[] language sql as $$
   select array['core', 'org', 'audit', 'workflow', 'catalog', 'recipes', 'costing', 'purchasing',
-               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration']
+               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu']
 $$;
 select is(
   (select array_agg(n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname collate "C")
@@ -77,12 +77,15 @@ select is(
         'imports.cancel_job', 'imports.confirm_ingredients', 'imports.confirm_recipes', 'imports.create_job',
         'imports.file_brand_id', 'imports.file_group_id', 'imports.job_summary', 'imports.stage_rows', 'imports.validate_job',
         'imports.visible_job_ids', 'inventory.movement_list',
+        'menu.can_see_margins', 'menu.create_channel', 'menu.create_menu_item', 'menu.decide_price_batch', 'menu.item_channel_margins',
+        'menu.item_margins', 'menu.item_price_history', 'menu.propose_prices', 'menu.save_menu_item', 'menu.save_policy',
+        'menu.set_channel_terms', 'menu.set_menu_item_components', 'menu.set_menu_item_tag', 'menu.visible_brand_ids',
         'org.add_legal_entity_document', 'org.brand_code', 'org.brand_word', 'org.can_read_document', 'org.can_see_legal_entity', 'org.can_upload_document', 'org.close_restaurant',
         'org.code_word', 'org.create_area', 'org.create_brand', 'org.create_legal_entity', 'org.create_restaurant', 'org.document_status',
         'org.legal_entity_sheet_state', 'org.peek_brand_code', 'org.peek_restaurant', 'org.reopen_restaurant',
         'org.request_transfer', 'org.restaurant_code', 'org.restaurant_name', 'org.restaurant_sheet_state',
         'org.save_legal_entity_accounts', 'org.save_legal_entity_sheet', 'org.save_restaurant_sheet', 'org.set_deleted',
-        'org.set_restaurant_legal_entity', 'org.update_area',
+        'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.update_area',
         'org.update_brand', 'org.update_group', 'org.update_legal_entity', 'org.update_restaurant',
         'purchasing.accept_price_list', 'purchasing.add_credit_debit_note', 'purchasing.add_invoice_attachment', 'purchasing.add_payment_attachment',
         'purchasing.add_price_list_attachment', 'purchasing.add_receipt_attachment', 'purchasing.apply_payment_credit', 'purchasing.approve_invoice',
@@ -111,7 +114,7 @@ select is(
         'recipes.visible_version_ids',
         'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'workflow.cancel_request',
         'workflow.decide_approval', 'workflow.inbox'],
-  'authenticated solo puede llamar a estas funciones (en los 13 esquemas de negocio)'
+  'authenticated solo puede llamar a estas funciones (en los 15 esquemas de negocio)'
 );
 select is(
   (select array_agg(n.nspname || '.' || c.relname order by n.nspname || '.' || c.relname collate "C")
@@ -125,9 +128,10 @@ select is(
         'catalog.unit_conversions', 'catalog.units', 'catalog.yield_processes',
         'core.notifications', 'core.permission_modules', 'core.permissions', 'core.role_permissions', 'core.roles', 'core.user_memberships',
         'core.user_role_assignments', 'costing.cost_scenarios', 'costing.price_records', 'costing.price_settings', 'costing.recipe_cost_current', 'costing.recipe_cost_snapshots', 'imports.import_errors', 'imports.import_jobs', 'imports.import_prices',
-        'imports.import_staging_rows', 'inventory.stock_movements', 'org.areas', 'org.brands',
+        'imports.import_staging_rows', 'inventory.stock_movements', 'menu.channel_terms', 'menu.menu_item_components', 'menu.menu_item_tags',
+        'menu.menu_items', 'menu.pricing_policies', 'menu.sale_price_costs', 'menu.sale_prices', 'menu.sales_channels', 'org.areas', 'org.brands',
         'org.groups', 'org.legal_entities', 'org.legal_entity_accounts', 'org.legal_entity_activities', 'org.legal_entity_documents', 'org.provinces',
-        'org.restaurant_legal_entities', 'org.restaurants', 'org.time_zones',
+        'org.restaurant_legal_entities', 'org.restaurant_month_targets', 'org.restaurants', 'org.time_zones',
         'purchasing.article_aliases', 'purchasing.attachments', 'purchasing.credit_debit_notes',
         'purchasing.invoice_checks', 'purchasing.invoice_lines', 'purchasing.invoice_orders',
         'purchasing.invoice_taxes', 'purchasing.invoices', 'purchasing.outbound_messages', 'purchasing.payment_allocations', 'purchasing.payment_orders', 'purchasing.payments',
