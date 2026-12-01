@@ -5356,6 +5356,822 @@ export type Database = {
       [_ in never]: never;
     };
   };
+  menu: {
+    Tables: {
+      channel_terms: {
+        Row: {
+          channel_fee_rate: number;
+          channel_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          entry_number: number;
+          group_id: string;
+          id: string;
+          iibb_rate: number;
+          packaging_amount: number;
+          payment_fee_rate: number;
+          restaurant_id: string;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_fee_rate: number;
+          channel_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          entry_number?: never;
+          group_id: string;
+          id?: string;
+          iibb_rate: number;
+          packaging_amount: number;
+          payment_fee_rate: number;
+          restaurant_id: string;
+          valid_from: string;
+        };
+        Update: {
+          channel_fee_rate?: number;
+          channel_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          entry_number?: never;
+          group_id?: string;
+          id?: string;
+          iibb_rate?: number;
+          packaging_amount?: number;
+          payment_fee_rate?: number;
+          restaurant_id?: string;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "channel_terms_channel_fkey";
+            columns: ["channel_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_channels";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      menu_item_components: {
+        Row: {
+          choice_share: number;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          kind: Database["menu"]["Enums"]["component_kind"];
+          menu_item_id: string;
+          portion_factor: number;
+          recipe_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          choice_share?: number;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          kind?: Database["menu"]["Enums"]["component_kind"];
+          menu_item_id: string;
+          portion_factor?: number;
+          recipe_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          choice_share?: number;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          kind?: Database["menu"]["Enums"]["component_kind"];
+          menu_item_id?: string;
+          portion_factor?: number;
+          recipe_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_components_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      menu_item_tags: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          menu_item_id: string;
+          reason: string | null;
+          tag: Database["menu"]["Enums"]["menu_tag"];
+          updated_at: string;
+          updated_by: string | null;
+          valid_from: string;
+          valid_to: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          menu_item_id: string;
+          reason?: string | null;
+          tag: Database["menu"]["Enums"]["menu_tag"];
+          updated_at?: string;
+          updated_by?: string | null;
+          valid_from: string;
+          valid_to?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          menu_item_id?: string;
+          reason?: string | null;
+          tag?: Database["menu"]["Enums"]["menu_tag"];
+          updated_at?: string;
+          updated_by?: string | null;
+          valid_from?: string;
+          valid_to?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_tags_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      menu_items: {
+        Row: {
+          brand_id: string;
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          display_name: string;
+          group_id: string;
+          id: string;
+          listed_on: string;
+          menu_description: string | null;
+          portion_factor: number;
+          recipe_id: string;
+          status: Database["menu"]["Enums"]["menu_item_status"];
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand_id: string;
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          display_name: string;
+          group_id: string;
+          id?: string;
+          listed_on: string;
+          menu_description?: string | null;
+          portion_factor?: number;
+          recipe_id: string;
+          status?: Database["menu"]["Enums"]["menu_item_status"];
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          brand_id?: string;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          display_name?: string;
+          group_id?: string;
+          id?: string;
+          listed_on?: string;
+          menu_description?: string | null;
+          portion_factor?: number;
+          recipe_id?: string;
+          status?: Database["menu"]["Enums"]["menu_item_status"];
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      pricing_policies: {
+        Row: {
+          brand_id: string | null;
+          category_id: string | null;
+          channel_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          grace_days: number | null;
+          group_id: string;
+          id: string;
+          level: Database["menu"]["Enums"]["policy_level"];
+          max_drift_rate: number | null;
+          max_food_cost_rate: number | null;
+          max_list_value: number | null;
+          menu_item_id: string | null;
+          min_list_value: number | null;
+          min_margin_amount: number | null;
+          restaurant_id: string | null;
+          rounding: string | null;
+          target_food_cost_rate: number | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand_id?: string | null;
+          category_id?: string | null;
+          channel_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          grace_days?: number | null;
+          group_id: string;
+          id?: string;
+          level: Database["menu"]["Enums"]["policy_level"];
+          max_drift_rate?: number | null;
+          max_food_cost_rate?: number | null;
+          max_list_value?: number | null;
+          menu_item_id?: string | null;
+          min_list_value?: number | null;
+          min_margin_amount?: number | null;
+          restaurant_id?: string | null;
+          rounding?: string | null;
+          target_food_cost_rate?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          brand_id?: string | null;
+          category_id?: string | null;
+          channel_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          grace_days?: number | null;
+          group_id?: string;
+          id?: string;
+          level?: Database["menu"]["Enums"]["policy_level"];
+          max_drift_rate?: number | null;
+          max_food_cost_rate?: number | null;
+          max_list_value?: number | null;
+          menu_item_id?: string | null;
+          min_list_value?: number | null;
+          min_margin_amount?: number | null;
+          restaurant_id?: string | null;
+          rounding?: string | null;
+          target_food_cost_rate?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pricing_policies_channel_fkey";
+            columns: ["channel_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_channels";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "pricing_policies_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      sale_price_costs: {
+        Row: {
+          cost_at_set_amount: number | null;
+          cost_snapshot_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          group_id: string;
+          id: string;
+          reliability: Database["costing"]["Enums"]["cost_reliability"] | null;
+          restaurant_id: string;
+          sale_price_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_at_set_amount?: number | null;
+          cost_snapshot_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          group_id: string;
+          id?: string;
+          reliability?: Database["costing"]["Enums"]["cost_reliability"] | null;
+          restaurant_id: string;
+          sale_price_id: string;
+        };
+        Update: {
+          cost_at_set_amount?: number | null;
+          cost_snapshot_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          group_id?: string;
+          id?: string;
+          reliability?: Database["costing"]["Enums"]["cost_reliability"] | null;
+          restaurant_id?: string;
+          sale_price_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_price_costs_price_fkey";
+            columns: ["sale_price_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sale_prices";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      sale_prices: {
+        Row: {
+          batch_id: string | null;
+          brand_id: string;
+          channel_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          entry_number: number;
+          group_id: string;
+          id: string;
+          list_value: number;
+          menu_item_id: string;
+          request_id: string | null;
+          restaurant_id: string | null;
+          valid_from: string;
+          vat_rate: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id?: string | null;
+          brand_id: string;
+          channel_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          entry_number?: never;
+          group_id: string;
+          id?: string;
+          list_value: number;
+          menu_item_id: string;
+          request_id?: string | null;
+          restaurant_id?: string | null;
+          valid_from: string;
+          vat_rate: number;
+        };
+        Update: {
+          batch_id?: string | null;
+          brand_id?: string;
+          channel_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          entry_number?: never;
+          group_id?: string;
+          id?: string;
+          list_value?: number;
+          menu_item_id?: string;
+          request_id?: string | null;
+          restaurant_id?: string | null;
+          valid_from?: string;
+          vat_rate?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_prices_channel_fkey";
+            columns: ["channel_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_channels";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "sale_prices_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      sales_channels: {
+        Row: {
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          is_base: boolean;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          is_base?: boolean;
+          name: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          is_base?: boolean;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      apply_price: { Args: { p_request_id: string }; Returns: undefined };
+      base_channel: { Args: { p_group_id: string }; Returns: string };
+      can_see_margins: { Args: { p_restaurant_id: string }; Returns: boolean };
+      create_channel: {
+        Args: { p_code: string; p_group_id: string; p_name: string; p_sort_order?: number };
+        Returns: Json;
+      };
+      create_menu_item: {
+        Args: {
+          p_brand_id: string;
+          p_display_name: string;
+          p_menu_description?: string;
+          p_portion_factor?: number;
+          p_recipe_id: string;
+        };
+        Returns: Json;
+      };
+      decide_price_batch: {
+        Args: { p_batch_id: string; p_comment?: string; p_decision: string };
+        Returns: Json;
+      };
+      effective_recipe: { Args: { p_recipe_id: string; p_restaurant_id: string }; Returns: string };
+      item_channel_margins: {
+        Args: { p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          channel_fallback: boolean;
+          channel_id: string;
+          channel_name: string;
+          food_cost_rate: number;
+          gross_margin: number;
+          is_base: boolean;
+          list_value: number;
+          missing: string[];
+          net_margin: number;
+          net_value: number;
+          suggested_list_value: number;
+          suggestion_conflict: string;
+          variable_costs: number;
+        }[];
+      };
+      item_cost: {
+        Args: { p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          cost_value: number;
+          effective_recipe_id: string;
+          missing: string;
+          reliability: Database["costing"]["Enums"]["cost_reliability"];
+          snapshot_id: string;
+        }[];
+      };
+      item_economics: {
+        Args: {
+          p_as_of: string;
+          p_base_channel_id?: string;
+          p_channel_id: string;
+          p_context_known?: boolean;
+          p_menu_item_id: string;
+          p_restaurant_id: string;
+          p_terms?: Omit<
+            Database["menu"]["Tables"]["channel_terms"]["Row"],
+            Database["menu"]["Tables"]["channel_terms"]["ComputedFields"]
+          >;
+          p_vat?: Database["org"]["Enums"]["vat_condition"];
+        };
+        Returns: {
+          channel_fallback: boolean;
+          cost_at_set: number;
+          cost_value: number;
+          drift_rate: number;
+          food_cost_rate: number;
+          gross_margin: number;
+          has_policy: boolean;
+          list_value: number;
+          markup: number;
+          max_drift_rate: number;
+          max_food_cost_rate: number;
+          min_margin_amount: number;
+          missing: string[];
+          net_margin: number;
+          net_value: number;
+          price_level: string;
+          price_valid_from: string;
+          reliability: Database["costing"]["Enums"]["cost_reliability"];
+          sale_price_id: string;
+          suggested_by_food_cost: number;
+          suggested_by_margin: number;
+          suggested_list_value: number;
+          suggested_to_recover: number;
+          suggestion_conflict: string;
+          target_food_cost_rate: number;
+          variable_costs: number;
+          vat_rate: number;
+        }[];
+      };
+      item_margins: {
+        Args: {
+          p_category_id?: string;
+          p_channel_id?: string;
+          p_restaurant_id: string;
+          p_search?: string;
+        };
+        Returns: {
+          category_id: string;
+          category_name: string;
+          channel_fallback: boolean;
+          code: string;
+          cost_value: number;
+          display_name: string;
+          drift_rate: number;
+          food_cost_rate: number;
+          gross_margin: number;
+          has_policy: boolean;
+          list_value: number;
+          markup: number;
+          max_drift_rate: number;
+          max_food_cost_rate: number;
+          menu_item_id: string;
+          min_margin_amount: number;
+          missing: string[];
+          net_margin: number;
+          net_value: number;
+          next_list_value: number;
+          next_valid_from: string;
+          pending_request: boolean;
+          price_level: string;
+          price_valid_from: string;
+          recipe_id: string;
+          recipe_name: string;
+          reliability: Database["costing"]["Enums"]["cost_reliability"];
+          status: Database["menu"]["Enums"]["menu_item_status"];
+          suggested_by_food_cost: number;
+          suggested_by_margin: number;
+          suggested_list_value: number;
+          suggested_to_recover: number;
+          suggestion_conflict: string;
+          target_food_cost_rate: number;
+          variable_costs: number;
+          vat_rate: number;
+        }[];
+      };
+      item_price_history: {
+        Args: { p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          approved_at: string;
+          approved_by_name: string;
+          channel_name: string;
+          cost_at_set: number;
+          list_value: number;
+          price_level: string;
+          proposed_by_name: string;
+          reason: string;
+          sale_price_id: string;
+          valid_from: string;
+          vat_rate: number;
+        }[];
+      };
+      margin_math: {
+        Args: {
+          p_channel_rate: number;
+          p_cost: number;
+          p_iibb_rate: number;
+          p_list_value: number;
+          p_packaging: number;
+          p_payment_rate: number;
+          p_vat_condition: Database["org"]["Enums"]["vat_condition"];
+          p_vat_rate: number;
+        };
+        Returns: {
+          food_cost_rate: number;
+          gross_margin: number;
+          markup: number;
+          net_margin: number;
+          net_value: number;
+          variable_costs: number;
+        }[];
+      };
+      next_sale_price: {
+        Args: {
+          p_as_of: string;
+          p_base_channel_id: string;
+          p_channel_id: string;
+          p_menu_item_id: string;
+          p_restaurant_id: string;
+        };
+        Returns: {
+          list_value: number;
+          valid_from: string;
+        }[];
+      };
+      propose_prices: { Args: { p_items: Json; p_reason: string }; Returns: Json };
+      resolve_policy: {
+        Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          grace_days: number;
+          max_drift_rate: number;
+          max_food_cost_rate: number;
+          max_list_value: number;
+          min_list_value: number;
+          min_margin_amount: number;
+          rounding: string;
+          target_food_cost_rate: number;
+        }[];
+      };
+      resolve_sale_price: {
+        Args: {
+          p_as_of: string;
+          p_base_channel_id?: string;
+          p_channel_id: string;
+          p_menu_item_id: string;
+          p_restaurant_id: string;
+        };
+        Returns: {
+          channel_fallback: boolean;
+          list_value: number;
+          price_level: string;
+          sale_price_id: string;
+          valid_from: string;
+          vat_rate: number;
+        }[];
+      };
+      resolve_terms: {
+        Args: { p_as_of: string; p_channel_id: string; p_restaurant_id: string };
+        Returns: {
+          channel_fee_rate: number;
+          channel_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          entry_number: number;
+          group_id: string;
+          id: string;
+          iibb_rate: number;
+          packaging_amount: number;
+          payment_fee_rate: number;
+          restaurant_id: string;
+          valid_from: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "channel_terms";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      restaurant_vat: {
+        Args: { p_restaurant_id: string };
+        Returns: Database["org"]["Enums"]["vat_condition"];
+      };
+      round_list_value: { Args: { p_rounding: string; p_value: number }; Returns: number };
+      save_menu_item: { Args: { p_changes: Json; p_id: string; p_reason: string }; Returns: Json };
+      save_policy: { Args: { p_policy: Json; p_reason: string }; Returns: Json };
+      set_channel_terms: {
+        Args: {
+          p_channel_fee_rate: number;
+          p_channel_id: string;
+          p_iibb_rate: number;
+          p_packaging_amount: number;
+          p_payment_fee_rate: number;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_valid_from: string;
+        };
+        Returns: Json;
+      };
+      set_menu_item_components: {
+        Args: { p_components: Json; p_id: string; p_reason: string };
+        Returns: Json;
+      };
+      set_menu_item_tag: {
+        Args: {
+          p_id: string;
+          p_on: boolean;
+          p_reason: string;
+          p_tag: Database["menu"]["Enums"]["menu_tag"];
+        };
+        Returns: Json;
+      };
+      sold_in: { Args: { p_recipe_id: string; p_restaurant_id: string }; Returns: boolean };
+      suggested_list_values: {
+        Args: {
+          p_cost: number;
+          p_cost_at_set: number;
+          p_max_list_value: number;
+          p_min_list_value: number;
+          p_min_margin: number;
+          p_net_at_set: number;
+          p_packaging: number;
+          p_rounding: string;
+          p_target_fc: number;
+          p_variable_rate: number;
+          p_vat_condition: Database["org"]["Enums"]["vat_condition"];
+          p_vat_rate: number;
+        };
+        Returns: {
+          by_food_cost: number;
+          by_margin: number;
+          conflict: string;
+          recommended: number;
+          to_recover: number;
+        }[];
+      };
+      visible_brand_ids: { Args: { p_permission: string }; Returns: string[] };
+      weighted_food_cost: { Args: { p_rows: Json }; Returns: number };
+    };
+    Enums: {
+      component_kind: "base" | "variant" | "side" | "modifier";
+      menu_item_status: "active" | "seasonal" | "trial" | "retired";
+      menu_tag:
+        | "flagship"
+        | "traffic_builder"
+        | "margin_maker"
+        | "complement"
+        | "starter"
+        | "seasonal"
+        | "experimental"
+        | "retire_candidate";
+      policy_level: "group" | "brand" | "restaurant" | "category" | "item";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   org: {
     Tables: {
       areas: {
@@ -5873,6 +6689,73 @@ export type Database = {
           },
         ];
       };
+      restaurant_month_targets: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          expected_covers: number;
+          fixed_costs_amount: number;
+          group_id: string;
+          id: string;
+          month: string;
+          restaurant_id: string;
+          target_profit_amount: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          expected_covers: number;
+          fixed_costs_amount: number;
+          group_id: string;
+          id?: string;
+          month: string;
+          restaurant_id: string;
+          target_profit_amount: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          expected_covers?: number;
+          fixed_costs_amount?: number;
+          group_id?: string;
+          id?: string;
+          month?: string;
+          restaurant_id?: string;
+          target_profit_amount?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_month_targets_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "restaurant_month_targets_restaurant_fkey";
+            columns: ["restaurant_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
       restaurants: {
         Row: {
           address: string | null;
@@ -6144,6 +7027,17 @@ export type Database = {
       set_deleted: {
         Args: { p_deleted: boolean; p_id: string; p_reason: string; p_table: string };
         Returns: undefined;
+      };
+      set_month_targets: {
+        Args: {
+          p_expected_covers: number;
+          p_fixed_costs_amount: number;
+          p_month: string;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_target_profit_amount: number;
+        };
+        Returns: Json;
       };
       set_restaurant_legal_entity: {
         Args: { p_legal_entity_id: string; p_reason: string; p_restaurant_id: string };
@@ -10712,6 +11606,23 @@ export const Constants = {
   inventory: {
     Enums: {
       movement_kind: ["purchase_receipt", "sale", "adjustment", "count"],
+    },
+  },
+  menu: {
+    Enums: {
+      component_kind: ["base", "variant", "side", "modifier"],
+      menu_item_status: ["active", "seasonal", "trial", "retired"],
+      menu_tag: [
+        "flagship",
+        "traffic_builder",
+        "margin_maker",
+        "complement",
+        "starter",
+        "seasonal",
+        "experimental",
+        "retire_candidate",
+      ],
+      policy_level: ["group", "brand", "restaurant", "category", "item"],
     },
   },
   org: {
