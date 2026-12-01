@@ -27,11 +27,15 @@ import { first } from "@/lib/data";
 import {
   ITEM_STATUS_BADGE,
   ITEM_STATUS_LABELS,
+  ROW_STATE,
   money,
   percent,
+  rowState,
   signedPercent,
   type MenuTag,
 } from "@/lib/menu";
+import { MissingValue } from "@/components/costs/missing-value";
+import { Tooltip } from "@/components/ui/tooltip";
 import { getItemChannels, getItemHistory, getItemMargins, getItemSheet } from "@/lib/menu-data";
 
 // Ficha del plato (Fase 4, ADR-0075), tipo B sin scroll del boceto aprobado: una línea de encabezado, 4 indicadores
@@ -121,10 +125,15 @@ async function Meta(props: Props) {
       ? `porción ${Math.round(s.recipe.portion_grams * s.portion_factor)} g`
       : null,
   ].filter(Boolean);
+  // Además del estado del plato, cómo está en la carta (como en el boceto: «Fuera de política»), salvo que esté al día.
+  const state = data?.row ? rowState(data.row, s.can_see_margins) : null;
   return (
     <>
       <span className="text-sm text-ink-muted tabular-nums">{parts.join(" · ")}</span>
       <Badge status={ITEM_STATUS_BADGE[s.status]}>{ITEM_STATUS_LABELS[s.status]}</Badge>
+      {state && state !== "ok" && state !== "no_data" ? (
+        <Badge status={ROW_STATE[state].status}>{ROW_STATE[state].label}</Badge>
+      ) : null}
     </>
   );
 }
@@ -245,7 +254,7 @@ async function Sheet(props: Props) {
             missingReason={
               m
                 ? r?.missing.find((x) => x.startsWith("Costo") || x.startsWith("Sin costo"))
-                : undefined
+                : "No ves costos con tu rol"
             }
             status={
               r?.reliability === "stale"
@@ -276,19 +285,19 @@ async function Sheet(props: Props) {
                 : null
             }
             emptyLabel={m ? "Sin contribución" : "No ves márgenes"}
-            missingReason={m ? r?.missing[0] : undefined}
+            missingReason={m ? r?.missing[0] : "No ves márgenes con tu rol"}
             status={
               r?.min_margin_amount === null || r?.min_margin_amount === undefined
                 ? "none"
                 : (r.net_margin ?? 0) < r.min_margin_amount
-                  ? "warn"
+                  ? "bad"
                   : "ok"
             }
             statusLabel={
               r?.min_margin_amount === null || r?.min_margin_amount === undefined
                 ? "Sin política"
                 : (r.net_margin ?? 0) < r.min_margin_amount
-                  ? "Atención"
+                  ? "Crítico"
                   : "Al día"
             }
             comparison={
@@ -304,7 +313,7 @@ async function Sheet(props: Props) {
                 : null
             }
             emptyLabel={m ? "Sin food cost" : "No ves márgenes"}
-            missingReason={m ? r?.missing[0] : undefined}
+            missingReason={m ? r?.missing[0] : "No ves márgenes con tu rol"}
             status={
               r?.max_food_cost_rate === null || r?.max_food_cost_rate === undefined
                 ? "none"
@@ -352,10 +361,24 @@ async function Sheet(props: Props) {
                         Variables
                       </th>
                       <th scope="col" className="py-1 text-right font-medium">
-                        MC1
+                        <Tooltip content="Contribución gastronómica: precio neto menos el costo del plato.">
+                          <span
+                            tabIndex={0}
+                            className="underline decoration-dotted underline-offset-4"
+                          >
+                            MC1
+                          </span>
+                        </Tooltip>
                       </th>
                       <th scope="col" className="py-1 text-right font-medium">
-                        MC2
+                        <Tooltip content="Contribución neta: además resta IIBB, comisiones y packaging. Es la que decide.">
+                          <span
+                            tabIndex={0}
+                            className="underline decoration-dotted underline-offset-4"
+                          >
+                            MC2
+                          </span>
+                        </Tooltip>
                       </th>
                     </>
                   ) : null}
@@ -378,7 +401,7 @@ async function Sheet(props: Props) {
                         <td className="py-1 text-right tabular-nums">{money(c.gross_margin)}</td>
                         <td className="py-1 text-right tabular-nums">
                           {c.net_margin === null ? (
-                            <span title={c.missing.join(" · ")}>—</span>
+                            <MissingValue why={c.missing.join(" · ") || "Falta el dato"} />
                           ) : (
                             money(c.net_margin)
                           )}
@@ -407,7 +430,11 @@ async function Sheet(props: Props) {
 
           <Tile title="Lo que viene de la receta" scroll>
             <div className="flex flex-col gap-2 text-sm">
-              {s.allergens.length === 0 ? (
+              {s.allergens === null ? (
+                <p className="text-ink-muted">
+                  Alérgenos sin verificar: no ves la receta con tu rol.
+                </p>
+              ) : s.allergens.length === 0 ? (
                 <p className="text-ink-muted">Sin alérgenos declarados en la receta.</p>
               ) : (
                 <ul className="flex flex-wrap gap-1.5" aria-label="Alérgenos">
@@ -486,6 +513,16 @@ async function Sheet(props: Props) {
                   side
                 >
                   <ul className="flex flex-col gap-2 text-sm">
+                    {/* Las propuestas pendientes también: «Ver los N» cuenta lo que muestra el panel. */}
+                    {pendingHere.map((x) => (
+                      <li key={x.request_id} className="border-b border-line pb-2">
+                        <span className="tabular-nums">
+                          {x.follow_brand ? "Volver al precio de la marca" : money(x.list_value)}
+                        </span>{" "}
+                        <Badge status="review">En revisión</Badge>
+                        <span className="block text-ink-muted">{`Propuso ${x.requested_by_name ?? "—"}`}</span>
+                      </li>
+                    ))}
                     {history.map((h) => (
                       <li key={h.sale_price_id} className="border-b border-line pb-2">
                         <span className="tabular-nums">

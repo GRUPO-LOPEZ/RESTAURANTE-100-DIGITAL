@@ -78,6 +78,8 @@ async function Inbox() {
     getRecipeNotices(),
   ]);
   const roleNames = Object.fromEntries(roles.map((r) => [r.code, r.name]));
+  // Los precios de carta que van en un lote de más de uno: se deciden en la tarjeta del lote (no aparecen dos veces).
+  const batched = new Set(menuBatches(pending).flatMap(([, list]) => list.map((r) => r.id)));
   // Los precios que, aprobados por el Controller, pasaron a Dirección General (ADR-0029).
   const toDirection = new Set(
     [...pending, ...resolved]
@@ -105,7 +107,11 @@ async function Inbox() {
             ) : (
               <>
                 <MenuPriceBatches rows={pending} />
-                <RequestList rows={pending} roleNames={roleNames} toDirection={toDirection} />
+                <RequestList
+                  rows={pending.filter((r) => !batched.has(r.id))}
+                  roleNames={roleNames}
+                  toDirection={toDirection}
+                />
               </>
             )}
           </section>
@@ -420,21 +426,24 @@ function MenuPriceSummary({ row }: { row: InboxRow }) {
             variation === null
               ? ""
               : ` (${variation > 0 ? "+" : ""}${pct.format(variation * 100)} %)`
-          } · ${row.place_name ? `solo en ${row.place_name}` : "precio de la marca"}`}
+          } · ${after.restaurant_id ? `solo en ${row.place_name ?? "el local"}` : `precio de la marca${row.place_name ? ` ${row.place_name}` : ""}`}`}
     </p>
   );
 }
 
 // Los lotes de precios de carta pendientes (repreciación en planilla): «Aprobar todo» en una sola transacción. La
 // decisión de a uno sigue en cada tarjeta, abajo.
-function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
+function menuBatches(rows: InboxRow[]): [string, InboxRow[]][] {
   const batches = new Map<string, InboxRow[]>();
   for (const r of rows) {
     if (r.workflow_code !== "menu.approve_price" || !r.can_decide) continue;
     const id = (r.proposed_changes as Record<string, unknown> | null)?.batch_id;
     if (typeof id === "string") batches.set(id, [...(batches.get(id) ?? []), r]);
   }
-  const many = [...batches.entries()].filter(([, list]) => list.length > 1);
+  return [...batches.entries()].filter(([, list]) => list.length > 1);
+}
+function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
+  const many = menuBatches(rows);
   if (many.length === 0) return null;
   return (
     <ul className="flex flex-col gap-4" aria-label="Lotes de precios de carta">
@@ -454,6 +463,19 @@ function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
               ))}
             </ul>
             <PriceBatchForm batchId={id} count={list.length} />
+            <details className="text-sm">
+              <summary className="inline-flex min-h-touch cursor-pointer items-center text-primary desk:min-h-8">
+                Decidir de a uno
+              </summary>
+              <ul className="mt-2 flex flex-col gap-3">
+                {list.map((r) => (
+                  <li key={r.id} className="flex flex-col gap-2 border-t border-line pt-2">
+                    <MenuPriceSummary row={r} />
+                    <DecisionForm action={decideAction} requestId={r.id} />
+                  </li>
+                ))}
+              </ul>
+            </details>
           </Card>
         </li>
       ))}

@@ -8,7 +8,7 @@ import { Notice } from "@/components/ui/notice";
 import { getMySession, requireMenu } from "@/lib/auth/session";
 import { resolveMenuPlace } from "@/lib/costs";
 import { first } from "@/lib/data";
-import { getNewItemCandidates } from "@/lib/menu-data";
+import { getNewItemCandidates, getPlaceInfo, proposeScope } from "@/lib/menu-data";
 
 // Alta de un plato sin JavaScript (con JavaScript se abre en el modal de la pestaña Platos, CreateModal).
 export default function NuevoPlatoPage({
@@ -47,7 +47,11 @@ async function NewItem({
         question="¿En qué local se va a vender?"
       />
     );
-  const candidates = await getNewItemCandidates(place.id);
+  const [candidates, info] = await Promise.all([
+    getNewItemCandidates(place.id),
+    getPlaceInfo(place.id),
+  ]);
+  const canPropose = info ? (await proposeScope(place.id, info.brandId)) !== null : false;
   if (candidates.length === 0)
     return (
       <Notice status="info">
@@ -56,7 +60,7 @@ async function NewItem({
     );
   return (
     <div className="max-w-xl">
-      <NewItemForm restaurantId={place.id} candidates={candidates} />
+      <NewItemForm restaurantId={place.id} candidates={candidates} canPropose={canPropose} />
     </div>
   );
 }

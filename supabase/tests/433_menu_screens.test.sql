@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(24);
+select plan(33);
 
 create function pg_temp.q(p_user uuid, p_sql text)
 returns text
@@ -140,7 +140,53 @@ select is(pg_temp.q(pg_temp.u(403), format($s$select (menu.create_menu_item_with
 select is(pg_temp.q(pg_temp.u(402), format($s$select (menu.create_menu_item_with_price(%L, %L, 'Ravioles al pesto', 15000,
             'Prueba') ->> 'result')$s$, pg_temp.u(201), pg_temp.u(1108)))
             || '/' || (select count(*) from menu.menu_items where display_name = 'Ravioles al pesto'),
-          'ERROR 42501/0', 'Dirección no propone precios: el alta con precio no deja nada a medias');
+          'denied/0', 'Dirección no propone precios: el alta con precio no deja nada a medias');
+
+-- ---------------------------------------------------------------------------
+-- 5. Correcciones de la revisión (20261223120100)
+-- ---------------------------------------------------------------------------
+-- Norte ya volvió a la marca (sección 1): volver otra vez no tiene sentido.
+select is(pg_temp.q(pg_temp.u(411), format($s$select menu.propose_prices(jsonb_build_array(jsonb_build_object(
+            'menu_item_id', %L::uuid, 'restaurant_id', %L::uuid, 'follow_brand', true)), 'Otra vez') ->> 'result'$s$,
+            pg_temp.u(2002), pg_temp.u(202))),
+          'ERROR 23514', 'no se vuelve a la marca dos veces');
+select throws_ok(format($s$insert into menu.sale_prices (group_id, menu_item_id, brand_id, restaurant_id, channel_id,
+                    list_value, vat_rate, valid_from, follows_brand)
+                  values (%L, %L, %L, %L, menu.base_channel(%L), 100, 0.21, recipes.today(), true)$s$,
+                 pg_temp.u(1), pg_temp.u(2002), pg_temp.u(101), pg_temp.u(202), pg_temp.u(1)),
+                 '23514', null, 'una vuelta a la marca no lleva precio');
+-- Una vuelta con fecha futura: el próximo precio dice la fecha del cambio, no la vieja de la marca.
+select core.set_change_context('Prueba', 'maintenance');
+insert into menu.sale_prices (group_id, menu_item_id, brand_id, restaurant_id, channel_id, list_value, vat_rate,
+                              valid_from)
+values (pg_temp.u(1), pg_temp.u(2008), pg_temp.u(102), pg_temp.u(203), menu.base_channel(pg_temp.u(1)), 9900, 0.21,
+        recipes.today() - 1);
+insert into menu.sale_prices (group_id, menu_item_id, brand_id, restaurant_id, channel_id, vat_rate, valid_from,
+                              follows_brand)
+values (pg_temp.u(1), pg_temp.u(2008), pg_temp.u(102), pg_temp.u(203), menu.base_channel(pg_temp.u(1)), 0.21,
+        recipes.today() + 5, true);
+select is(pg_temp.m(402, 2008, 'next_list_value || ''/'' || next_valid_from', 203),
+          '8900.0000/' || (recipes.today() + 5)::text, 'el próximo precio: el de la marca, desde la fecha de la vuelta');
+select is(pg_temp.q(pg_temp.u(408), format('select menu.settings(%L, %L)::text', pg_temp.u(1), pg_temp.u(201))),
+          null, 'Compras no ve la configuración');
+select is(pg_temp.q(pg_temp.u(407), format($s$select menu.save_settings(%L, %L, jsonb_build_object('channels',
+            jsonb_build_array(jsonb_build_object('channel_id', menu.base_channel(%L), 'in_use', false))), 'Prueba')
+            ->> 'result'$s$, pg_temp.u(1), pg_temp.u(201), pg_temp.u(1))),
+          'ERROR 42501', 'salón no se apaga');
+select is(pg_temp.q(pg_temp.u(402), format($s$select menu.create_menu_item_with_price(%L, %L, 'Ravioles de Dirección',
+            15000, 'Prueba') ->> 'result'$s$, pg_temp.u(201), pg_temp.u(1108)))
+            || '/' || (select count(*) from menu.menu_items where display_name = 'Ravioles de Dirección'),
+          'denied/0', 'Dirección no propone precios: se rechaza con registro, sin crear nada');
+select is(pg_temp.q(pg_temp.u(402), format($s$select menu.create_menu_item_with_price(%L, %L, 'Ravioles de Dirección',
+            null, 'Prueba') ->> 'result'$s$, pg_temp.u(201), pg_temp.u(1108))),
+          'applied', 'sin precio, Dirección sí lo da de alta');
+select is(pg_temp.q(pg_temp.u(404), format($s$select menu.create_menu_item_with_price(%L, %L, 'X', null, 'Prueba')
+            ->> 'result'$s$, pg_temp.u(203), pg_temp.u(1113))),
+          'denied', 'el Gerente, en un local ajeno: no se le dice nada de la receta');
+select ok(pg_temp.q(pg_temp.u(408), format($s$select jsonb_array_length(menu.item_sheet(%L, %L) -> 'pending')
+            || '/' || (menu.item_sheet(%L, %L) ->> 'pending_count')$s$,
+            pg_temp.u(2005), pg_temp.u(201), pg_temp.u(2005), pg_temp.u(201))) like '0/%',
+          'Compras no ve el detalle de lo pendiente (quién y cuánto), solo si hay algo');
 
 select * from finish();
 rollback;

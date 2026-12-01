@@ -139,7 +139,9 @@ const itemSheet = z.object({
   tags: z.array(
     z.object({ tag: z.string(), reason: z.string().nullable(), valid_from: z.string() }),
   ),
-  allergens: z.array(z.object({ name: z.string(), status: z.string() })),
+  // Nulo: no se pudo verificar (la sesión no ve la receta). Nunca se toma como «sin alérgenos».
+  allergens: z.array(z.object({ name: z.string(), status: z.string() })).nullable(),
+  pending_count: z.coerce.number().optional(),
   gluten_free: z.boolean().nullable(),
   gluten_marked: z.boolean(),
   photo_path: z.string().nullable(),

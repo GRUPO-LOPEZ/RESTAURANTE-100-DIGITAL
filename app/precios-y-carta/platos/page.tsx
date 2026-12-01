@@ -10,7 +10,7 @@ import { PickPlace } from "@/components/menu/pick-place";
 import { RepricingTable, type RepricingRow } from "@/components/menu/repricing-table";
 import { Field, Input } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
-import { GroupLayout, GroupPanel } from "@/components/ui/group-panel";
+import { GroupPanel } from "@/components/ui/group-panel";
 import { Metric } from "@/components/ui/metric";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
@@ -48,6 +48,11 @@ export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta
       title="Platos"
       heading="¿Qué platos ganan poco y a cuánto hay que venderlos?"
       fill
+      meta={
+        <Suspense fallback={null}>
+          <Meta searchParams={searchParams} />
+        </Suspense>
+      }
       actions={
         <Suspense fallback={null}>
           <Actions searchParams={searchParams} />
@@ -64,6 +69,24 @@ export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta
   );
 }
 
+// Cuántos platos tiene la carta del local, y de cuál (como el boceto).
+async function Meta({
+  searchParams,
+}: {
+  searchParams: PageProps<"/precios-y-carta/platos">["searchParams"];
+}) {
+  const raw = await searchParams;
+  const { place } = await placeOf(first(raw.local));
+  if (!place) return null;
+  const counts = await getCategoryCounts(place.id);
+  const total = counts.reduce((a, c) => a + c.item_count, 0);
+  return (
+    <span className="text-sm text-ink-muted">
+      {`${total === 1 ? "1 plato" : `${total} platos`} en la carta de ${place.name} · costos del Recetario de hoy`}
+    </span>
+  );
+}
+
 async function Actions({
   searchParams,
 }: {
@@ -74,7 +97,11 @@ async function Actions({
   const raw = await searchParams;
   const { place } = await placeOf(first(raw.local));
   if (!place) return null;
-  const candidates = await getNewItemCandidates(place.id);
+  const [candidates, info] = await Promise.all([
+    getNewItemCandidates(place.id),
+    getPlaceInfo(place.id),
+  ]);
+  const canPropose = info ? (await proposeScope(place.id, info.brandId)) !== null : false;
   if (candidates.length === 0) return null;
   return (
     <CreateModal
@@ -83,7 +110,7 @@ async function Actions({
       title="Nuevo plato en la carta"
       description={`Para ${place.name}. El código se pone solo.`}
     >
-      <NewItemForm restaurantId={place.id} candidates={candidates} />
+      <NewItemForm restaurantId={place.id} candidates={candidates} canPropose={canPropose} />
     </CreateModal>
   );
 }
@@ -228,7 +255,7 @@ async function Plates({
           action={
             m.outOfPolicy > 0 ? (
               <a
-                className="text-sm text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-touch items-center text-sm text-primary underline-offset-4 hover:underline desk:min-h-8"
                 href={listHref(PATH, params, { estado: "fuera" })}
               >
                 Ver cuáles
@@ -260,7 +287,7 @@ async function Plates({
           action={
             m.missing > 0 ? (
               <a
-                className="text-sm text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-touch items-center text-sm text-primary underline-offset-4 hover:underline desk:min-h-8"
                 href={listHref(PATH, params, { estado: "sin-datos" })}
               >
                 Ver cuáles
@@ -269,7 +296,17 @@ async function Plates({
           }
         />
       </div>
-      <GroupLayout
+      <RepricingTable
+        rows={rows}
+        caption={`Platos ${rubroLabel} en ${place.name}${channel ? `, canal ${channel.name}` : ""}`}
+        canSeeMargins={margins}
+        canEdit={scope !== null}
+        scope={scope ?? "local"}
+        restaurantId={place.id}
+        channelId={channel?.channel_id ?? null}
+        vatCondition={vatCondition}
+        terms={channelTerms}
+        detailQuery={`?local=${place.id}&volver=${encodeURIComponent(here)}`}
         panel={
           <GroupPanel
             label="Rubros de menú"
@@ -282,66 +319,57 @@ async function Plates({
             unit={{ one: "plato", many: "platos" }}
           />
         }
-      >
-        <FilterBar label="Filtros de platos" active={active}>
-          <form method="get" action={PATH} className="flex flex-wrap items-end gap-3">
-            {Object.entries(keep("q")).map(([k, v]) => (
-              <input key={k} type="hidden" name={k} value={v} />
-            ))}
-            <Field label="Buscar plato" id="carta-q">
-              <Input type="search" name="q" defaultValue={search} className="w-56" />
-            </Field>
-          </form>
-          {channels.length > 1 ? (
-            <ReliabilityFilter
-              path={PATH}
-              name="canal"
-              label="Canal"
-              keep={keep("canal")}
-              options={channels.map((c) => ({
-                value: c.is_base ? "" : c.channel_id,
-                label: c.name,
-                href: listHref(PATH, params, { canal: c.is_base ? undefined : c.channel_id }),
-                current: c.is_base ? !channel : channel?.channel_id === c.channel_id,
-              }))}
-            />
-          ) : null}
-          {margins ? (
-            <ReliabilityFilter
-              path={PATH}
-              name="estado"
-              label="Estado"
-              keep={keep("estado")}
-              options={STATES.map((s) => ({
-                value: s.value,
-                label: s.label,
-                href: listHref(PATH, params, { estado: s.value || undefined }),
-                current: stateFilter === s.value,
-              }))}
-            />
-          ) : null}
-        </FilterBar>
-        {rows.length === 0 ? (
+        filters={
+          <>
+            <FilterBar label="Filtros de platos" active={active}>
+              <form method="get" action={PATH} className="flex flex-wrap items-end gap-3">
+                {Object.entries(keep("q")).map(([k, v]) => (
+                  <input key={k} type="hidden" name={k} value={v} />
+                ))}
+                <Field label="Buscar plato" id="carta-q">
+                  <Input type="search" name="q" defaultValue={search} className="w-56" />
+                </Field>
+              </form>
+              {channels.length > 1 ? (
+                <ReliabilityFilter
+                  path={PATH}
+                  name="canal"
+                  label="Canal"
+                  keep={keep("canal")}
+                  options={channels.map((c) => ({
+                    value: c.is_base ? "" : c.channel_id,
+                    label: c.name,
+                    href: listHref(PATH, params, { canal: c.is_base ? undefined : c.channel_id }),
+                    current: c.is_base ? !channel : channel?.channel_id === c.channel_id,
+                  }))}
+                />
+              ) : null}
+              {margins ? (
+                <ReliabilityFilter
+                  path={PATH}
+                  name="estado"
+                  label="Estado"
+                  keep={keep("estado")}
+                  options={STATES.map((s) => ({
+                    value: s.value,
+                    label: s.label,
+                    href: listHref(PATH, params, { estado: s.value || undefined }),
+                    current: stateFilter === s.value,
+                  }))}
+                />
+              ) : null}
+            </FilterBar>
+            <p className="text-xs text-ink-muted">Montos sin IVA salvo «Precio de carta».</p>
+          </>
+        }
+        empty={
           <EmptyState title="No hay platos con estos filtros">
             {all.length === 0
               ? "La carta de este local todavía no tiene platos."
               : "Probá con otro rubro o estado."}
           </EmptyState>
-        ) : (
-          <RepricingTable
-            rows={rows}
-            caption={`Platos ${rubroLabel} en ${place.name}${channel ? `, canal ${channel.name}` : ""}`}
-            canSeeMargins={margins}
-            canEdit={scope !== null}
-            scope={scope ?? "local"}
-            restaurantId={place.id}
-            channelId={channel?.channel_id ?? null}
-            vatCondition={vatCondition}
-            terms={channelTerms}
-            detailQuery={`?local=${place.id}&volver=${encodeURIComponent(here)}`}
-          />
-        )}
-      </GroupLayout>
+        }
+      />
     </div>
   );
 }

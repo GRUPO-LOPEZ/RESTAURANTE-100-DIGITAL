@@ -18,6 +18,23 @@ const reason = z
   .min(3, "Escribí el motivo (al menos 3 letras).")
   .max(500, "El motivo puede tener hasta 500 caracteres.");
 
+// Un monto de pantalla: positivo y con el mismo tope que los precios.
+const MAX_AMOUNT = 99_999_999;
+const amount = (raw: string | undefined): number | null => {
+  const v = parseListValue(raw ?? "");
+  return v !== null && v <= MAX_AMOUNT ? v : null;
+};
+const TAG = z.enum([
+  "flagship",
+  "traffic_builder",
+  "margin_maker",
+  "complement",
+  "starter",
+  "seasonal",
+  "experimental",
+  "retire_candidate",
+]);
+
 type DbResult = { result?: string; message?: string; decided?: number; skipped?: number } | null;
 
 const revalidateMenu = (itemId?: string) => {
@@ -75,8 +92,8 @@ const sheetSchema = z.object({
       .max(600, "La descripción puede tener hasta 600 caracteres.")
       .optional(),
     status: z.enum(["active", "seasonal", "trial", "retired"]).optional(),
-    tags_on: z.array(z.string()).optional(),
-    tags_off: z.array(z.string()).optional(),
+    tags_on: z.array(TAG).max(8).optional(),
+    tags_off: z.array(TAG).max(8).optional(),
   }),
   reason,
 });
@@ -139,7 +156,7 @@ export async function createMenuItemAction(
   if (name.length === 0) errors.displayName = "Falta el nombre de fantasía.";
   if (name.length > 120) errors.displayName = "Hasta 120 caracteres.";
   const raw = (v.listValue ?? "").trim();
-  const listValue = raw ? parseListValue(raw) : null;
+  const listValue = raw ? amount(raw) : null;
   if (raw && listValue === null)
     errors.listValue = "Escribí un precio en pesos, por ejemplo 12.100.";
   if (!restaurant.success) return { status: "bad", message: "Elegí el local arriba." };
@@ -170,7 +187,7 @@ export async function proposeLocalPriceAction(
   const restaurant = uuid.safeParse(v.restaurantId);
   const why = reason.safeParse(v.reason);
   const follow = v.followBrand === "true";
-  const listValue = follow ? null : parseListValue(v.listValue ?? "");
+  const listValue = follow ? null : amount(v.listValue);
   const errors: Record<string, string> = {};
   if (!follow && listValue === null)
     errors.listValue = "Escribí un precio en pesos, por ejemplo 12.100.";
@@ -200,10 +217,59 @@ export async function proposeLocalPriceAction(
 }
 
 // Configuración en una transacción: políticas, condiciones de los canales del local y emblemas.
+// Lo mismo que valida la base, también acá (mismo esquema en el navegador y en el servidor): tasas entre 0 y 1,
+// montos con tope.
+const rate = z.number().min(0).lt(1).nullable();
+const money = z.number().min(0).max(MAX_AMOUNT).nullable();
 const settingsSchema = z.object({
   groupId: uuid,
   restaurantId: uuid.nullable(),
-  changes: z.record(z.string(), z.unknown()),
+  changes: z
+    .object({
+      group: z
+        .object({ rounding: z.enum(["00", "50"]).nullable() })
+        .strict()
+        .optional(),
+      categories: z
+        .array(
+          z
+            .object({
+              category_id: uuid,
+              target_food_cost_rate: rate.optional(),
+              max_food_cost_rate: rate.optional(),
+              min_margin_amount: money.optional(),
+              max_drift_rate: rate.optional(),
+            })
+            .strict(),
+        )
+        .max(50)
+        .optional(),
+      local: z
+        .object({
+          iibb_rate: z.number().min(0).lt(1).optional(),
+          payment_fee_rate: z.number().min(0).lt(1).optional(),
+        })
+        .strict()
+        .optional(),
+      channels: z
+        .array(
+          z
+            .object({
+              channel_id: uuid,
+              in_use: z.boolean(),
+              channel_fee_rate: z.number().min(0).lt(1),
+              packaging_amount: z.number().min(0).max(MAX_AMOUNT),
+            })
+            .strict(),
+        )
+        .max(30)
+        .optional(),
+      flagships: z
+        .object({ on: z.array(uuid).max(200), off: z.array(uuid).max(200) })
+        .strict()
+        .optional(),
+    })
+    .strict(),
   reason,
 });
 export async function saveSettingsAction(
@@ -217,7 +283,7 @@ export async function saveSettingsAction(
     p_group_id: parsed.data.groupId,
     // Sin local, solo se guardan las políticas del grupo (la base acepta null).
     p_restaurant_id: parsed.data.restaurantId as string,
-    p_changes: parsed.data.changes as never,
+    p_changes: parsed.data.changes,
     p_reason: parsed.data.reason,
   });
   revalidatePath("/precios-y-carta/configuracion");
@@ -313,16 +379,16 @@ export async function saveMonthTargetsAction(
 ): Promise<ActionState> {
   const v = formValues(formData);
   const restaurant = uuid.safeParse(v.restaurantId);
-  const month = /^\d{4}-\d{2}$/.test(v.month ?? "") ? `${v.month}-01` : null;
-  const fixed = parseListValue(v.fixedCosts ?? "");
-  const profit = parseListValue(v.targetProfit ?? "");
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(v.month ?? "") ? `${v.month}-01` : null;
+  const fixed = amount(v.fixedCosts);
+  const profit = amount(v.targetProfit);
   const covers = Number((v.expectedCovers ?? "").replace(/\./g, ""));
   const why = reason.safeParse(v.reason);
   const errors: Record<string, string> = {};
   if (!month) errors.month = "Elegí el mes.";
   if (fixed === null) errors.fixedCosts = "Escribí los costos fijos en pesos.";
   if (profit === null) errors.targetProfit = "Escribí la utilidad objetivo en pesos.";
-  if (!Number.isInteger(covers) || covers <= 0)
+  if (!Number.isInteger(covers) || covers <= 0 || covers > 10_000_000)
     errors.expectedCovers = "Escribí cuántos cubiertos esperan.";
   if (!why.success) errors.reason = why.error.issues[0]?.message ?? "Escribí el motivo.";
   if (!restaurant.success) return { status: "bad", message: "No encontramos el local." };

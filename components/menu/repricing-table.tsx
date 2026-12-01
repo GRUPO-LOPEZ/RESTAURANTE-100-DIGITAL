@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 
 import { FormNotice } from "@/components/form-notice";
 import { proposePricesAction } from "@/app/precios-y-carta/actions";
+import { MissingValue } from "@/components/costs/missing-value";
 import { Badge } from "@/components/ui/badge";
+import { GroupLayout } from "@/components/ui/group-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
@@ -45,7 +47,14 @@ export function RepricingTable({
   vatCondition,
   terms,
   detailQuery,
+  panel,
+  filters,
+  empty,
 }: {
+  // El panel de rubros (a la izquierda), los filtros y lo que se muestra sin filas: los arma la página.
+  panel: React.ReactNode;
+  filters: React.ReactNode;
+  empty: React.ReactNode;
   rows: RepricingRow[];
   caption: string;
   canSeeMargins: boolean;
@@ -122,178 +131,192 @@ export function RepricingTable({
         : "registered"
       : vatCondition;
 
+  // La barra va después del panel y la tabla, a todo el ancho (como en las fichas), no dentro de la columna derecha.
   return (
-    <div className="flex flex-col gap-3 desk:min-h-0 desk:flex-[1_1_0px]">
-      {/* Celular: tarjetas de consulta (computadora para operar, celular para supervisar; ADR-0036). */}
-      <ul className="flex flex-col gap-2 desk:hidden" aria-label={caption}>
-        {rows.map((r) => {
-          const st = ROW_STATE[rowState(r, canSeeMargins)];
-          return (
-            <li
-              key={r.menu_item_id}
-              className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <Link
-                  href={`/precios-y-carta/platos/${r.menu_item_id}${detailQuery}`}
-                  className="inline-flex min-h-touch items-center font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {r.display_name}
-                </Link>
-                <Badge status={st.status}>{st.label}</Badge>
-              </div>
-              <dl className="flex flex-col gap-1 text-sm">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-ink-muted">Precio de carta</dt>
-                  <dd className="tabular-nums">{money(r.list_value)}</dd>
-                </div>
-                {canSeeMargins ? (
-                  <>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-ink-muted">Contribución</dt>
-                      <dd className="tabular-nums">{money(r.net_margin)}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-ink-muted">Food cost</dt>
-                      <dd className="tabular-nums">{percent(r.food_cost_rate)}</dd>
-                    </div>
-                  </>
-                ) : null}
-              </dl>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div
-        role="region"
-        aria-label={`${caption} (tabla)`}
-        tabIndex={0}
-        className="relative hidden overflow-x-auto rounded-md border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary desk:block desk:h-0 desk:min-h-0 desk:flex-[1_1_0px] desk:overflow-auto"
-      >
-        <table className="w-full border-collapse text-left">
-          <caption className="sr-only">{caption}</caption>
-          <thead className="sticky top-0 z-10 bg-app shadow-[inset_0_-1px_0_var(--color-line)]">
-            <tr className="border-b border-line">
-              <Th>Plato (nombre de fantasía)</Th>
-              <Th right>Precio de carta</Th>
-              {canSeeMargins ? (
-                <>
-                  <Th right>Sugerido</Th>
-                  <Th right>Costo</Th>
-                  <Th right>Contribución</Th>
-                  <Th right>Food cost</Th>
-                  <Th right>Deriva</Th>
-                </>
-              ) : null}
-              <Th>Estado</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const raw = draft.get(r.menu_item_id);
-              const changed = changes.get(r.menu_item_id);
-              const bad = raw !== undefined && raw.trim() !== "" && parseListValue(raw) === null;
-              // Con el precio nuevo, la contribución y el food cost de la fila se recalculan acá.
-              const after =
-                changed !== undefined
-                  ? marginMath(changed, r.vat_rate ?? 0.21, vatOf(r), r.cost_value, terms)
-                  : null;
-              const st = changed !== undefined ? null : ROW_STATE[rowState(r, canSeeMargins)];
-              return (
-                <tr
-                  key={r.menu_item_id}
-                  className="border-b border-line last:border-0 hover:bg-app"
-                >
-                  <td className="min-w-40 px-2 py-1.5 align-middle [overflow-wrap:break-word]">
-                    <span className="flex flex-wrap items-center gap-1.5">
+    <>
+      <GroupLayout panel={panel}>
+        {filters}
+        {rows.length === 0 ? (
+          empty
+        ) : (
+          <div className="flex flex-col gap-3 desk:min-h-0 desk:flex-[1_1_0px]">
+            {/* Celular: tarjetas de consulta (computadora para operar, celular para supervisar; ADR-0036). */}
+            <ul className="flex flex-col gap-2 desk:hidden" aria-label={caption}>
+              {rows.map((r) => {
+                const st = ROW_STATE[rowState(r, canSeeMargins)];
+                return (
+                  <li
+                    key={r.menu_item_id}
+                    className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <Link
                         href={`/precios-y-carta/platos/${r.menu_item_id}${detailQuery}`}
-                        className="font-medium text-primary underline-offset-4 hover:underline"
+                        className="inline-flex min-h-touch items-center font-medium text-primary underline-offset-4 hover:underline"
                       >
                         {r.display_name}
                       </Link>
-                      {r.tags.includes("flagship") ? (
-                        <Badge status="info">{TAG_LABELS.flagship}</Badge>
-                      ) : null}
-                      {r.status === "trial" ? <Badge status="draft">En prueba</Badge> : null}
-                    </span>
-                  </td>
-                  <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
-                    {canEdit && !r.pending_request ? (
-                      <span className="inline-flex flex-col items-end">
-                        <label htmlFor={`precio-${r.menu_item_id}`} className="sr-only">
-                          {`Precio de carta de ${r.display_name}`}
-                          {changed !== undefined ? " (cambio sin enviar)" : ""}
-                        </label>
-                        <Input
-                          id={`precio-${r.menu_item_id}`}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          placeholder={r.list_value === null ? "Sin precio" : undefined}
-                          value={
-                            raw ?? (r.list_value === null ? "" : String(Math.round(r.list_value)))
-                          }
-                          aria-invalid={bad || undefined}
-                          onChange={(e) => {
-                            const next = new Map(draft);
-                            next.set(r.menu_item_id, e.target.value);
-                            setDraft(next);
-                          }}
-                          className={cn(
-                            "h-8 w-28 text-right tabular-nums",
-                            changed !== undefined && "border-2 border-dashed border-ink",
-                            bad && "border-bad-ink",
-                          )}
-                        />
-                        {changed !== undefined ? (
-                          <span className="text-xs text-ink-muted">
-                            antes {money(r.list_value)}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      money(r.list_value)
-                    )}
-                  </td>
-                  {canSeeMargins ? (
-                    <>
-                      <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
-                        {money(r.suggested_list_value)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
-                        {r.cost_value === null ? (
-                          <span title={r.missing.join(" · ")}>—</span>
-                        ) : (
-                          money(r.cost_value)
-                        )}
-                      </td>
-                      <Cell
-                        value={money(after ? after.netMargin : r.net_margin)}
-                        before={after ? money(r.net_margin) : null}
-                      />
-                      <Cell
-                        value={percent(after ? after.foodCostRate : r.food_cost_rate)}
-                        before={after ? percent(r.food_cost_rate) : null}
-                      />
-                      <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
-                        {signedPercent(r.drift_rate)}
-                      </td>
-                    </>
-                  ) : null}
-                  <td className="px-2 py-1.5 align-middle whitespace-nowrap">
-                    {st ? (
                       <Badge status={st.status}>{st.label}</Badge>
-                    ) : (
-                      <Badge status="review">Cambio sin enviar</Badge>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    </div>
+                    <dl className="flex flex-col gap-1 text-sm">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-ink-muted">Precio de carta</dt>
+                        <dd className="tabular-nums">{money(r.list_value)}</dd>
+                      </div>
+                      {canSeeMargins ? (
+                        <>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-ink-muted">Contribución</dt>
+                            <dd className="tabular-nums">{money(r.net_margin)}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-ink-muted">Food cost</dt>
+                            <dd className="tabular-nums">{percent(r.food_cost_rate)}</dd>
+                          </div>
+                        </>
+                      ) : null}
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div
+              role="region"
+              aria-label={`${caption} (tabla)`}
+              tabIndex={0}
+              className="relative hidden overflow-x-auto rounded-md border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary desk:block desk:h-0 desk:min-h-0 desk:flex-[1_1_0px] desk:overflow-auto"
+            >
+              <table className="w-full border-collapse text-left">
+                <caption className="sr-only">{caption}</caption>
+                <thead className="sticky top-0 z-10 bg-app shadow-[inset_0_-1px_0_var(--color-line)]">
+                  <tr className="border-b border-line">
+                    <Th>Plato (nombre de fantasía)</Th>
+                    <Th right>Precio de carta</Th>
+                    {canSeeMargins ? (
+                      <>
+                        <Th right>Sugerido</Th>
+                        <Th right>Costo</Th>
+                        <Th right>Contribución</Th>
+                        <Th right>Food cost</Th>
+                        <Th right>Deriva</Th>
+                      </>
+                    ) : null}
+                    <Th>Estado</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const raw = draft.get(r.menu_item_id);
+                    const changed = changes.get(r.menu_item_id);
+                    const bad =
+                      raw !== undefined && raw.trim() !== "" && parseListValue(raw) === null;
+                    // Con el precio nuevo, la contribución y el food cost de la fila se recalculan acá.
+                    const after =
+                      changed !== undefined
+                        ? marginMath(changed, r.vat_rate ?? 0.21, vatOf(r), r.cost_value, terms)
+                        : null;
+                    const st = changed !== undefined ? null : ROW_STATE[rowState(r, canSeeMargins)];
+                    return (
+                      <tr
+                        key={r.menu_item_id}
+                        className="border-b border-line last:border-0 hover:bg-app"
+                      >
+                        <td className="min-w-40 px-2 py-1.5 align-middle [overflow-wrap:break-word]">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <Link
+                              href={`/precios-y-carta/platos/${r.menu_item_id}${detailQuery}`}
+                              className="font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                              {r.display_name}
+                            </Link>
+                            {r.tags.includes("flagship") ? (
+                              <Badge status="info">{TAG_LABELS.flagship}</Badge>
+                            ) : null}
+                            {r.status === "trial" ? <Badge status="draft">En prueba</Badge> : null}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
+                          {canEdit && !r.pending_request ? (
+                            <span className="inline-flex flex-col items-end">
+                              <label htmlFor={`precio-${r.menu_item_id}`} className="sr-only">
+                                {`Precio de carta de ${r.display_name}`}
+                                {changed !== undefined ? " (cambio sin enviar)" : ""}
+                              </label>
+                              <Input
+                                id={`precio-${r.menu_item_id}`}
+                                inputMode="decimal"
+                                autoComplete="off"
+                                placeholder={r.list_value === null ? "Sin precio" : undefined}
+                                value={
+                                  raw ??
+                                  (r.list_value === null ? "" : String(Math.round(r.list_value)))
+                                }
+                                aria-invalid={bad || undefined}
+                                onChange={(e) => {
+                                  const next = new Map(draft);
+                                  next.set(r.menu_item_id, e.target.value);
+                                  setDraft(next);
+                                }}
+                                className={cn(
+                                  "w-28 text-right tabular-nums",
+                                  changed !== undefined && "border-2 border-dashed border-ink",
+                                  bad && "border-bad-ink",
+                                )}
+                              />
+                              {bad ? (
+                                <span className="text-xs text-bad-ink">No es un precio</span>
+                              ) : changed !== undefined ? (
+                                <span className="text-xs text-ink-muted">
+                                  antes {money(r.list_value)}
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : (
+                            money(r.list_value)
+                          )}
+                        </td>
+                        {canSeeMargins ? (
+                          <>
+                            <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
+                              {money(r.suggested_list_value)}
+                            </td>
+                            <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
+                              {r.cost_value === null ? (
+                                <MissingValue why={r.missing.join(" · ") || "Falta el dato"} />
+                              ) : (
+                                money(r.cost_value)
+                              )}
+                            </td>
+                            <Cell
+                              value={money(after ? after.netMargin : r.net_margin)}
+                              before={after ? money(r.net_margin) : null}
+                            />
+                            <Cell
+                              value={percent(after ? after.foodCostRate : r.food_cost_rate)}
+                              before={after ? percent(r.food_cost_rate) : null}
+                            />
+                            <td className="px-2 py-1.5 text-right align-middle whitespace-nowrap tabular-nums">
+                              {signedPercent(r.drift_rate)}
+                            </td>
+                          </>
+                        ) : null}
+                        <td className="px-2 py-1.5 align-middle whitespace-nowrap">
+                          {st ? (
+                            <Badge status={st.status}>{st.label}</Badge>
+                          ) : (
+                            <Badge status="review">Cambio sin enviar</Badge>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </GroupLayout>
 
       {canEdit ? (
         <div className="sticky bottom-0 z-10 -mx-gutter hidden flex-col gap-2 border-t border-line bg-surface px-gutter py-2 desk:flex wide:-mx-gutter-wide wide:px-gutter-wide">
@@ -343,7 +366,7 @@ export function RepricingTable({
           </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 

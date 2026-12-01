@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 
 import { saveSettingsAction } from "@/app/precios-y-carta/actions";
 import { FormNotice } from "@/components/form-notice";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Tile } from "@/components/ui/tile";
@@ -320,7 +319,9 @@ export function SettingsEditor({
               ))}
             </div>
             <span className="text-ink-muted">
-              {`Gracia de un plato nuevo: ${settings.group_policy?.grace_days ?? 35} días`}
+              {settings.group_policy?.grace_days
+                ? `Gracia de un plato nuevo: ${settings.group_policy.grace_days} días`
+                : "Gracia de un plato nuevo: sin cargar"}
             </span>
           </div>
         </Tile>
@@ -352,8 +353,8 @@ export function SettingsEditor({
                         {b.can_edit ? (
                           <button
                             type="button"
-                            className="inline-flex min-h-touch min-w-6 items-center justify-center desk:min-h-6"
-                            aria-label={`Quitar ${i.name} de los emblema`}
+                            className="inline-flex min-h-touch min-w-8 items-center justify-center desk:min-h-8"
+                            aria-label={`Quitar ${i.name} de los emblemas`}
                             onClick={() =>
                               setDraft((d) => ({
                                 ...d,
@@ -443,7 +444,7 @@ export function SettingsEditor({
                             onClick={() => setChan(c.id, { inUse: !d.inUse })}
                             className={cn(
                               "inline-flex min-h-touch min-w-11 items-center justify-center rounded-sm text-sm font-medium desk:min-h-8",
-                              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60",
                               d.inUse ? "bg-ok text-ok-ink" : "bg-bad text-bad-ink",
                               d.inUse !== s0.inUse && "border-2 border-dashed border-ink",
                             )}
@@ -579,6 +580,7 @@ function Cell({
   disabled: boolean;
   onChange: (v: string) => void;
 }) {
+  const invalid = (unit === "%" ? parsePct(value) : parseMoney(value)) === undefined;
   return (
     <span className="inline-flex items-center gap-1">
       {unit === "$" ? (
@@ -587,7 +589,8 @@ function Cell({
         </span>
       ) : null}
       <Input
-        aria-label={`${label}${changed ? " (cambio sin guardar)" : ""}`}
+        aria-label={`${label}${value.trim() === "" ? " (sin cargar)" : ""}${changed ? " (cambio sin guardar)" : ""}`}
+        aria-invalid={invalid || undefined}
         inputMode="decimal"
         autoComplete="off"
         disabled={disabled}
@@ -595,20 +598,17 @@ function Cell({
         placeholder={unit === "%" ? "__" : "____"}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "h-8 w-20 text-right tabular-nums",
-          value.trim() === "" && "border-dashed border-warn-ink bg-warn",
+          "w-20 text-right tabular-nums",
+          value.trim() === "" && "border-dashed border-warn-ink bg-warn placeholder:text-warn-ink",
           changed && "border-2 border-dashed border-ink",
+          invalid && "border-2 border-bad-ink",
         )}
       />
+      {invalid ? <span className="text-xs text-bad-ink">No es válido</span> : null}
       {unit === "%" ? (
         <span aria-hidden="true" className="text-ink-muted">
           %
         </span>
-      ) : null}
-      {value.trim() === "" ? (
-        <Badge status="warn" className="sr-only">
-          Sin cargar
-        </Badge>
       ) : null}
     </span>
   );

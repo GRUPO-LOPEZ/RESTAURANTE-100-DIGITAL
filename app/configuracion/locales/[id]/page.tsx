@@ -114,18 +114,18 @@ async function Meta({ params }: { params: PageProps<"/configuracion/locales/[id]
 // Datos del local por mes (Fase 4, P6): costos fijos, cubiertos esperados y utilidad objetivo, para la contribución
 // objetivo por cubierto de Precios y Carta. Los cargan el Controller y quien administra el local (la base lo valida).
 const MONTHS = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
 ];
 async function MonthTargetsAction({
   params,

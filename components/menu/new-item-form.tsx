@@ -25,9 +25,12 @@ const RELIABILITY: Record<string, { label: string; status: "ok" | "info" | "warn
 export function NewItemForm({
   restaurantId,
   candidates,
+  canPropose,
 }: {
   restaurantId: string;
   candidates: NewItemCandidate[];
+  // Si la sesión puede proponer precios: si no (Dirección, que los aprueba), el plato se crea sin precio.
+  canPropose: boolean;
 }) {
   const [state, action, pending] = React.useActionState<ActionState, FormData>(
     createMenuItemAction,
@@ -103,27 +106,34 @@ export function NewItemForm({
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field
-        id="plato-precio"
-        label="Precio de carta en salón, con IVA"
-        error={errors.listValue}
-        hint={
-          recipe?.suggested_list_value
-            ? `Sugerido ${money(recipe.suggested_list_value)} según la política del rubro. Va a aprobación de Dirección General.`
-            : "Va a aprobación de Dirección General. Si lo dejás vacío, el plato queda sin precio."
-        }
-      >
-        <Input
-          name="listValue"
-          inputMode="decimal"
-          autoComplete="off"
-          className="w-44 text-right tabular-nums"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-        />
-      </Field>
+      {canPropose ? (
+        <Field
+          id="plato-precio"
+          label="Precio de carta en salón, con IVA"
+          error={errors.listValue}
+          hint={
+            recipe?.suggested_list_value
+              ? `Sugerido ${money(recipe.suggested_list_value)} según la política del rubro. Va a aprobación de Dirección General.`
+              : "Va a aprobación de Dirección General. Si lo dejás vacío, el plato queda sin precio."
+          }
+        >
+          <Input
+            name="listValue"
+            inputMode="decimal"
+            autoComplete="off"
+            className="w-44 text-right tabular-nums"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </Field>
+      ) : (
+        <p className="text-sm text-ink-muted">
+          El precio lo propone el Director de Marca o el Controller desde la planilla.
+        </p>
+      )}
       <p className="text-sm text-ink-muted">
-        Entra «En prueba» (35 días de gracia). La descripción de la carta se escribe en la ficha.
+        Entra «En prueba», con el período de gracia de la política. La descripción de la carta se
+        escribe en la ficha.
       </p>
       <div className="flex justify-end gap-2">
         <Button type="submit" disabled={pending}>

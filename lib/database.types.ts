@@ -5861,6 +5861,10 @@ export type Database = {
     Functions: {
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       base_channel: { Args: { p_group_id: string }; Returns: string };
+      can_follow_brand: {
+        Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
+        Returns: boolean;
+      };
       can_see_margins: { Args: { p_restaurant_id: string }; Returns: boolean };
       category_counts: {
         Args: { p_restaurant_id: string };

@@ -8,6 +8,7 @@ import { PickPlace } from "@/components/menu/pick-place";
 import { SettingsEditor } from "@/components/menu/settings-editor";
 import { Badge } from "@/components/ui/badge";
 import { FormInput } from "@/components/ui/form";
+import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
 import { createChannelAction } from "@/app/precios-y-carta/actions";
 import { getMySession, requireMenu } from "@/lib/auth/session";
@@ -88,16 +89,24 @@ async function Settings({
         Pedile acceso a Dirección.
       </EmptyState>
     );
+  // En el celular, de consulta (ADR-0036): la configuración se carga en la computadora.
   return (
-    <SettingsEditor
-      settings={settings}
-      restaurantId={place?.id ?? null}
-      placeName={place?.name ?? null}
-      pickPlace={
-        place ? undefined : (
-          <PickPlace places={places} path={PATH} question="¿De qué local son los canales?" />
-        )
-      }
-    />
+    <>
+      <Notice status="info" className="desk:hidden">
+        La configuración se carga en la computadora.
+      </Notice>
+      <div className="hidden desk:contents">
+        <SettingsEditor
+          settings={settings}
+          restaurantId={place?.id ?? null}
+          placeName={place?.name ?? null}
+          pickPlace={
+            place ? undefined : (
+              <PickPlace places={places} path={PATH} question="¿De qué local son los canales?" />
+            )
+          }
+        />
+      </div>
+    </>
   );
 }

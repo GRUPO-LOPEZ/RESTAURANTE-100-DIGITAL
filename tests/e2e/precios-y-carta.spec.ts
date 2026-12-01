@@ -49,7 +49,9 @@ test.describe("en la computadora", () => {
     await expect(
       page.getByText("Se enviaron 3 precios a aprobación de Dirección General."),
     ).toBeVisible();
-    await expect(page.getByText("Pendiente de aprobación").first()).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: /tabla/ }).getByText("Pendiente de aprobación").first(),
+    ).toBeVisible();
     await logout(page);
 
     await login(page, "direccion@ejemplo.test", { mfa: true });
@@ -58,6 +60,7 @@ test.describe("en la computadora", () => {
       .getByRole("listitem")
       .filter({ hasText: "3 precios de carta para decidir juntos" });
     await expect(batch).toContainText("Spaghetti al fileto: $ 12.100 → $ 13.300");
+    await expect(batch).toContainText("precio de la marca");
     await batch.getByRole("button", { name: "Aprobar los 3" }).click();
     await expect(page.getByText("Aprobados los 3 precios del lote.")).toBeVisible();
     await page.goto(PLATOS);
@@ -92,7 +95,8 @@ test.describe("en la computadora", () => {
       .filter({ hasText: "Lasaña bolognesa" })
       .filter({ has: page.getByRole("button", { name: "Aprobar" }) });
     await request.getByRole("button", { name: "Aprobar" }).click();
-    await expect(page.getByText(/Aprobado/).first()).toBeVisible();
+    // El aviso de la decisión no queda a la vista (la tarjeta pasa a «Resueltas»): se mira que ya no espere.
+    await expect(request).toHaveCount(0);
     await logout(page);
 
     await login(page, "gerente@ejemplo.test", { mfa: true });
@@ -159,14 +163,14 @@ test.describe("en la computadora", () => {
     await page
       .getByLabel("Descripción")
       .fill("Spaghetti con salsa de tomates perita, albahaca y aceite de oliva.");
-    await page.getByRole("button", { name: "Tractor" }).click();
+    await page.getByLabel("Agregar una etiqueta").selectOption({ label: "Tractor" });
     await expect(
       page.getByRole("status").filter({ hasText: "2 cambios sin guardar" }),
     ).toBeVisible();
     await page.getByLabel(/^Motivo/).fill("Descripción para la carta de verano");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Cambios guardados.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Tractor", pressed: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Quitar la etiqueta Tractor" })).toBeVisible();
     await axe(page);
   });
 
