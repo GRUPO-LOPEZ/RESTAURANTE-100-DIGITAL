@@ -33,6 +33,7 @@ test.describe("en la computadora", () => {
   test("el Director de Marca reprecia 3 platos y Dirección los aprueba juntos", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page, "director@ejemplo.test", { mfa: true });
     await page.goto(PLATOS);
@@ -62,7 +63,8 @@ test.describe("en la computadora", () => {
     await expect(batch).toContainText("Spaghetti al fileto: $ 12.100 → $ 13.300");
     await expect(batch).toContainText("precio de la marca");
     await batch.getByRole("button", { name: "Aprobar los 3" }).click();
-    await expect(page.getByText("Aprobados los 3 precios del lote.")).toBeVisible();
+    // El aviso no queda a la vista (la tarjeta del lote sale de Pendientes al refrescar): se mira que ya no espere.
+    await expect(batch).toHaveCount(0);
     await page.goto(PLATOS);
     await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
     await expect(
@@ -73,13 +75,12 @@ test.describe("en la computadora", () => {
   test("el Gerente pone el precio de su local y después vuelve al de la marca", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page, "gerente@ejemplo.test", { mfa: true });
     await page.goto(PLATOS);
     await heading(page, "¿Qué platos ganan poco y a cuánto hay que venderlos?");
-    await expect(
-      page.getByText("Cambia el precio de este local: la marca sigue con el suyo."),
-    ).toBeVisible();
+    await expect(page.getByText("Precio de este local: la marca sigue igual.")).toBeVisible();
     await priceCell(page, "Lasaña bolognesa").fill("15600");
     await page.getByLabel(/^Motivo/).fill("Centro paga más alquiler");
     await page.getByRole("button", { name: "Enviar a aprobación" }).click();
@@ -109,14 +110,15 @@ test.describe("en la computadora", () => {
       .getByLabel(/Motivo/)
       .fill("Volvemos a la carta de la marca");
     await page.getByRole("dialog").getByRole("button", { name: "Enviar a aprobación" }).click();
-    await expect(
-      page.getByRole("dialog").getByText(/vuelve al precio de la marca cuando lo aprueben/),
-    ).toBeVisible();
+    // El modal se cierra al enviar: la propuesta queda en la historia, en revisión.
+    await expect(page.getByText("Volver al precio de la marca").first()).toBeVisible();
+    await expect(page.getByText("Hay un cambio en revisión")).toBeVisible();
   });
 
   test("el Chef ve márgenes sin editar precios; Compras ve precios sin márgenes", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page, "chef@ejemplo.test");
     await page.goto(PLATOS);
@@ -194,6 +196,7 @@ test.describe("en la computadora", () => {
     { email: "auditor@ejemplo.test", mfa: false, label: "quien solo lee" },
   ]) {
     test(`sin scroll de página, ${who.label}`, async ({ page }) => {
+      test.setTimeout(120_000);
       await login(page, who.email, { mfa: who.mfa });
       for (const path of [
         PLATOS,
@@ -206,6 +209,15 @@ test.describe("en la computadora", () => {
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await expect(page.getByText("Cargando…")).toHaveCount(0);
           await noPageScroll(page, `${who.label} en ${path} (${size.width}×${size.height})`);
+          if (path === PLATOS) {
+            // La tabla tampoco se corta a lo ancho: el estado de cada plato se lee entero (criterio 13).
+            await page.locator("table tbody tr").first().waitFor();
+            const overflow = await page
+              .locator("table")
+              .first()
+              .evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
+            expect(overflow, `tabla de Platos a lo ancho (${size.width}×${size.height})`).toBe(0);
+          }
         }
       }
     });

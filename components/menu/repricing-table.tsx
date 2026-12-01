@@ -9,6 +9,7 @@ import { proposePricesAction } from "@/app/precios-y-carta/actions";
 import { MissingValue } from "@/components/costs/missing-value";
 import { Badge } from "@/components/ui/badge";
 import { GroupLayout } from "@/components/ui/group-panel";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
@@ -133,7 +134,7 @@ export function RepricingTable({
 
   // La barra va después del panel y la tabla, a todo el ancho (como en las fichas), no dentro de la columna derecha.
   return (
-    <>
+    <TooltipProvider>
       <GroupLayout panel={panel}>
         {filters}
         {rows.length === 0 ? (
@@ -247,7 +248,7 @@ export function RepricingTable({
                                 id={`precio-${r.menu_item_id}`}
                                 inputMode="decimal"
                                 autoComplete="off"
-                                placeholder={r.list_value === null ? "Sin precio" : undefined}
+                                placeholder={r.list_value === null ? "—" : undefined}
                                 value={
                                   raw ??
                                   (r.list_value === null ? "" : String(Math.round(r.list_value)))
@@ -259,7 +260,7 @@ export function RepricingTable({
                                   setDraft(next);
                                 }}
                                 className={cn(
-                                  "w-28 text-right tabular-nums",
+                                  "w-24 text-right tabular-nums",
                                   changed !== undefined && "border-2 border-dashed border-ink",
                                   bad && "border-bad-ink",
                                 )}
@@ -329,8 +330,8 @@ export function RepricingTable({
               {invalid.length > 0
                 ? `${invalid.length === 1 ? "Un precio no es válido" : `${invalid.length} precios no son válidos`}: escribilos en pesos, por ejemplo 12.100.`
                 : scope === "brand"
-                  ? "Cambia el precio de la marca: vale en todos sus locales."
-                  : "Cambia el precio de este local: la marca sigue con el suyo."}
+                  ? "Precio de la marca: vale en sus locales."
+                  : "Precio de este local: la marca sigue igual."}
             </span>
             <label htmlFor="carta-motivo" className="text-sm font-medium text-ink">
               Motivo<span className="sr-only"> de los precios</span>
@@ -343,7 +344,7 @@ export function RepricingTable({
               id="carta-motivo"
               placeholder="Obligatorio: por qué cambian"
               aria-required="true"
-              className="w-80"
+              className="w-64"
               maxLength={500}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -366,7 +367,7 @@ export function RepricingTable({
           </div>
         </div>
       ) : null}
-    </>
+    </TooltipProvider>
   );
 }
 
