@@ -1,7 +1,7 @@
 # Plan de la Fase 4 — Precios y Carta (Módulo 3, órbita Rentabilidad)
 
 - **Fecha:** 2026-12-01
-- **Estado:** propuesto. Falta la aprobación de Joaco, que también responde las preguntas P1 a P12 (o las pasa a Soy).
+- **Estado:** aprobado por Joaco el 2026-12-01, con las recomendaciones de P1 a P12 aceptadas (punto 11, «Respuestas de Joaco»).
 - **Fuentes:**
   - el documento de Soy, [fase-4-precios-y-carta.md](fase-4-precios-y-carta.md);
   - la API de TapTapChef, [fase-4-taptapchef-api.md](fase-4-taptapchef-api.md);
@@ -47,7 +47,7 @@ Se construye en **tres etapas**. Cada una deja algo usable y termina con una pru
 - **Simulador:** qué pasa si subo este precio o doy de baja este plato.
 - **Decisiones con un objetivo medible:** a los 30 días el sistema compara lo esperado con lo que pasó.
 
-**Qué falta para arrancar:** que Joaco apruebe este plan y responda **12 preguntas nuevas** (punto 11). Salen de comparar los documentos con la base.
+**Para arrancar:** Joaco aprobó el plan y las 12 recomendaciones el 2026-12-01 (punto 11). Lo próximo es el Prompt 1.
 
 ---
 
@@ -670,6 +670,23 @@ Y las **10 mejoras aprobadas:**
 **P12. El precio por canal.**
 
 - **Recomiendo:** el precio de salón es la base. Un canal sin precio propio usa el de salón con sus costos (regla 7.4). Así, cargar un plato no obliga a cargar 5 precios.
+
+### Respuestas de Joaco (2026-12-01)
+
+Joaco aceptó las 12 recomendaciones:
+
+- **P1:** el precio de carta es `list_value`, sin `price` ni `amount` en el nombre. `core.hide_costs` no se toca.
+- **P2:** una solicitud por plato, unidas por `batch_id`. Se aprueban todas juntas o una por una.
+- **P3:** se marca una vez en el catálogo cuál alérgeno es el TACC. «Sin TACC» = ese alérgeno verificado como libre en la versión publicada.
+- **P4:** la foto del plato es la primera de tipo «producto final» de la versión publicada.
+- **P5:** las alarmas y los informes van por la misma cola de mails y el mismo despacho de ADR-0072.
+- **P6:** `org.restaurant_month_targets`, en la ficha del local. La cargan el Controller y quien tiene `org.manage`.
+- **P7:** sin segunda aprobación por variación en el precio de carta.
+- **P8:** la excepción de precio del Gerente también la aprueba Dirección General.
+- **P9:** «Precios y Carta» va en el grupo «Gestión y análisis».
+- **P10:** el informe semanal sale los lunes a las 8:00 de la Argentina, con la semana cerrada.
+- **P11:** un plato de carta pertenece a una marca, y una marca puede tener dos platos sobre la misma receta, con su factor de porción.
+- **P12:** el precio de salón es la base. Un canal sin precio propio usa el de salón con sus costos.
 
 ### Las que siguen abiertas (del archivo de prompts)
 

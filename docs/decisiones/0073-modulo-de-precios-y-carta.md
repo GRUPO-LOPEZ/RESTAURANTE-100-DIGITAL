@@ -1,7 +1,7 @@
 # ADR-0073: Módulo de precios y carta: alcance y reutilización
 
 - **Fecha:** 2026-12-01
-- **Estado:** propuesto. Falta la aprobación de Joaco y sus respuestas a las preguntas P1 a P12 del plan.
+- **Estado:** aprobado por Joaco el 2026-12-01, con las recomendaciones P1 a P12 del plan.
 - **Pedido:** Soy, `docs/fases/fase-4-precios-y-carta.md` y `docs/prompts/2026-11-23-precios-y-carta-modulo-3.md` (Prompt 0).
 - **Plan:** `docs/fases/fase-4-plan.md`.
 - **Sigue a:**
@@ -42,7 +42,7 @@ Las ventas llegan de TapTapChef. Su API es de solo lectura y tiene una clave por
 1. **Crear las tablas del documento tal cual** y sincronizarlas con las que ya existen.
 2. **Completar lo que existe** y agregar solo lo comercial y las ventas, en dos esquemas nuevos.
 
-## Decisión (propuesta)
+## Decisión
 
 Opción 2.
 
@@ -76,8 +76,8 @@ Opción 2.
 ## Consecuencias
 
 - El módulo no recalcula costos. Si el costo de una receta está incompleto, el plato no muestra margen hasta que el Recetario lo resuelva.
-- **El precio de carta se nombra sin `price` ni `amount`** (pregunta P1), porque `core.hide_costs` oculta toda clave que contenga esas palabras y Compras tiene que ver el precio de carta.
-- La cola de mails de ADR-0072 pasa a servir también a los avisos del módulo (pregunta P5).
+- **El precio de carta se nombra sin `price` ni `amount`** (P1, aprobada), porque `core.hide_costs` oculta toda clave que contenga esas palabras y Compras tiene que ver el precio de carta.
+- La cola de mails de ADR-0072 pasa a servir también a los avisos del módulo (P5, aprobada).
 - El menú lateral suma una entrada en un lugar que ya está al límite. Se mide antes de agregarla (ADR-0057).
 - La cantidad de locales que entran en la sincronización nocturna depende del rate limit (cuenta en el plan, punto 8).
 - Se construye en 9 PRs y 3 etapas. La 4.1 no necesita ventas.
