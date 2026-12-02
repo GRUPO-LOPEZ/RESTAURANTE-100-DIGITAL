@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-02._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 y 2 fusionados (#114 y #119). Prompt 3 (Inicio, alarmas, aviso por factura e informe semanal; ADR-0076) en su PR, para que lo fusione Joaco. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-02._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 y 2 fusionados (#114 y #119). Prompt 3 (Inicio, alarmas, aviso por factura e informe semanal; ADR-0076) en el PR #120, para que lo fusione Joaco. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -19,7 +19,7 @@ _Última actualización: 2026-12-02._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
-  - **Prompt 3 (rama `feat/carta-inicio-y-alarmas`, ADR-0076): en su PR.**
+  - **Prompt 3 (rama `feat/carta-inicio-y-alarmas`, ADR-0076): PR #120.**
     - **decisiones de Joaco (2026-12-02):** plata por plato vendido (sin $ por mes hasta tener ventas); control cada noche y con cada cambio, campana en el momento y mail a las 8:00 con tope de 5 rojas; Dirección = Dirección General + Director de Marca; «Diferencia máxima entre canales» en la política;
     - **hecho:** migraciones `20261224110000_menu_alert_kinds.sql` y `20261224120000_menu_alerts.sql` (alarmas, cola de reevaluación, aviso por factura, mails de la carta en el despacho de ADR-0072, informe semanal de los lunes, permiso `menu.manage_alerts`); el Inicio del módulo; la pestaña Alarmas con «Gestionar»; Platos filtrada desde el aviso (`?factura=`); la columna nueva en Configuración;
     - **pruebas:** pgTAP 434, 435 y 436 (y 432 con el control de alarmas; la 382 cuenta la factura 4568 que suma el seed para el aviso en Pastas Centro), Vitest `menu.test.ts`, Playwright `precios-y-carta-inicio.spec.ts`;
