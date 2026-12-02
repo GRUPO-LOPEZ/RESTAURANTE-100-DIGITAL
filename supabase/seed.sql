@@ -416,6 +416,8 @@ insert into catalog.allergens (id, group_id, code, name) values
   ('00000000-0000-4000-8000-000000000956', '00000000-0000-4000-8000-000000000001', 'DEMO-MANI', 'Maní'),
   ('00000000-0000-4000-8000-000000000957', '00000000-0000-4000-8000-000000000001', 'DEMO-FRUTOS-SECOS', 'Frutos secos'),
   ('00000000-0000-4000-8000-000000000958', '00000000-0000-4000-8000-000000000001', 'DEMO-CRUSTACEOS', 'Crustáceos');
+-- El gluten (TACC): «Sin TACC» en la carta sale de este alérgeno verificado como libre (ADR-0075).
+update catalog.allergens set is_gluten = true where id = '00000000-0000-4000-8000-000000000951';
 
 -- Algunos estados de prueba. El resto queda "sin dato", a propósito.
 insert into catalog.ingredient_allergens (group_id, ingredient_id, allergen_id, status, source)
@@ -1313,9 +1315,22 @@ begin
      '00000000-0000-4000-8000-000000001117', 'CAR-CAR-004', 'Pollo grillado al limón', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002010', v_group, '00000000-0000-4000-8000-000000000103',
      '00000000-0000-4000-8000-000000001119', 'CAR-ENS-001', 'Ensalada de atún', null, 'active', recipes.today() - 120);
+  -- 10 platos más de Pastas sobre las mismas recetas (P11: porciones y nombres distintos), para probar la pantalla
+  -- de Platos con 15 platos en un rubro.
+  insert into menu.menu_items (id, group_id, brand_id, recipe_id, code, display_name, status, listed_on, portion_factor)
+  select format('00000000-0000-4000-8000-%s', lpad((2010 + g)::text, 12, '0'))::uuid, v_group,
+         '00000000-0000-4000-8000-000000000101',
+         (array['00000000-0000-4000-8000-000000001107', '00000000-0000-4000-8000-000000001108',
+                '00000000-0000-4000-8000-000000001110']::uuid[])[1 + g % 3],
+         'CAR-PAS-' || lpad((5 + g)::text, 3, '0'),
+         (array['Spaghetti para compartir', 'Ravioles de espinaca', 'Lasaña individual', 'Spaghetti al pesto',
+                'Ravioles con crema', 'Lasaña de verduras', 'Spaghetti a la puttanesca', 'Ravioles al fileto',
+                'Lasaña para dos', 'Spaghetti con albóndigas'])[g],
+         'active', recipes.today() - 90, (array[1.5, 1, 0.7, 1, 1, 1, 1, 1, 2, 1.2])[g]
+    from generate_series(1, 10) g;
   -- La serie de códigos sigue después de los del seed.
   insert into catalog.code_series (group_id, prefix, last_number)
-  values (v_group, 'CAR-PAS-', 5), (v_group, 'CAR-CAR-', 4), (v_group, 'CAR-ENS-', 1)
+  values (v_group, 'CAR-PAS-', 15), (v_group, 'CAR-CAR-', 4), (v_group, 'CAR-ENS-', 1)
   on conflict do nothing;
   insert into menu.menu_item_tags (group_id, menu_item_id, tag, reason, valid_from)
   values (v_group, '00000000-0000-4000-8000-000000002003', 'flagship', 'El plato de la casa desde la apertura.',
@@ -1353,6 +1368,11 @@ begin
     (v_group, '00000000-0000-4000-8000-000000002008', '00000000-0000-4000-8000-000000000102', null, v_salon, 8900, 0.21, recipes.today() - 20),
     (v_group, '00000000-0000-4000-8000-000000002009', '00000000-0000-4000-8000-000000000102', null, v_salon, 15400, 0.21, recipes.today() - 20),
     (v_group, '00000000-0000-4000-8000-000000002010', '00000000-0000-4000-8000-000000000103', null, v_salon, 9600, 0.21, recipes.today() - 20);
+  insert into menu.sale_prices (group_id, menu_item_id, brand_id, restaurant_id, channel_id, list_value, vat_rate,
+                                valid_from)
+  select v_group, format('00000000-0000-4000-8000-%s', lpad((2010 + g)::text, 12, '0'))::uuid,
+         '00000000-0000-4000-8000-000000000101', null, v_salon, 11000 + g * 500, 0.21, recipes.today() - 20
+    from generate_series(1, 10) g;
   -- El costo al fijar cada precio, en cada local donde vale (como lo hace menu.apply_price).
   for v_p in select p.id, p.menu_item_id, p.restaurant_id, i.brand_id, i.recipe_id
                from menu.sale_prices p join menu.menu_items i on i.id = p.menu_item_id loop

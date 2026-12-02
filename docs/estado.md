@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompt 1 (base de carta y precios, y el motor; rama `feat/carta-base`, ADR-0074): PR abierto. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompt 1 fusionado (#114). Prompt 2 (pantallas: Platos, ficha del plato y Configuración; ADR-0075) en el PR #119, para que lo fusione Joaco. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -19,7 +19,14 @@ _Última actualización: 2026-12-01._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
-  - **Prompt 1 (rama `feat/carta-base`, ADR-0074):**
+  - **Prompt 2 (rama `feat/carta-pantallas`, ADR-0075): PR #119.**
+    - **hecho:** migración `20261223120000_menu_screens.sql` (volver al precio de la marca, canal en uso, sin TACC, lecturas y escrituras de pantalla); las pestañas Platos (repreciación en planilla) y Configuración; la ficha del plato; el alta en modal; el lote en Aprobaciones; «Precio y margen» en la ficha de receta; «Datos del mes» en la ficha del local;
+    - **pruebas:** pgTAP 433, Vitest `menu.test.ts` y Playwright `precios-y-carta.spec.ts`;
+    - **revisiones de base, seguridad y diseño:** corregidas en `20261223120100_menu_screens_fixes.sql` y en las pantallas;
+    - **corrido en local:** pgTAP completo (88 archivos, 4208), Vitest (734), lint, tipos, formato y el Playwright del módulo (8 pruebas, sin scroll en las 4 medidas y sin desborde a lo ancho de la tabla); capturas en `docs/capturas/precios-y-carta/`;
+    - **después de fusionar:** marcar «Cereales con gluten» como gluten en staging y producción (hoy solo lo hace el seed); volver a correr el superadmin de prueba en staging, por las dudas (no hay permisos nuevos);
+    - **sigue:** el Prompt 3.
+  - **Prompt 1 (rama `feat/carta-base`, ADR-0074): fusionado (#114).**
     - **hecho:** migración `20261222120000_menu_base.sql`, motor de márgenes, aprobación en lote, seed y pgTAP 430, 431 y 432;
     - **rendimiento:** 80 platos en 167 ms;
     - **revisiones de base y seguridad:** corregidas en `20261222120100`; queda para decidir cómo vuelve un local al precio de la marca (ADR-0074);

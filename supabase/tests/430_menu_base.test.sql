@@ -69,18 +69,18 @@ select ok(exists (select 1 from menu.sales_channels c where c.group_id = pg_temp
 -- ---------------------------------------------------------------------------
 -- 2. Lectura por rol
 -- ---------------------------------------------------------------------------
-select is(pg_temp.n(402, 'menu_items'), 10, 'Dirección ve los 10 platos del grupo');
-select is(pg_temp.n(403, 'menu_items'), 5, 'el Director de Marca ve los 5 de Pastas');
-select is(pg_temp.n(404, 'menu_items'), 5, 'el Gerente de Pastas Centro ve la carta de su marca');
-select is(pg_temp.n(408, 'menu_items') || '/' || pg_temp.n(408, 'sale_prices'), '10/12',
+select is(pg_temp.n(402, 'menu_items'), 20, 'Dirección ve los 20 platos del grupo');
+select is(pg_temp.n(403, 'menu_items'), 15, 'el Director de Marca ve los 15 de Pastas');
+select is(pg_temp.n(404, 'menu_items'), 15, 'el Gerente de Pastas Centro ve la carta de su marca');
+select is(pg_temp.n(408, 'menu_items') || '/' || pg_temp.n(408, 'sale_prices'), '20/22',
           'Compras ve los platos y los precios de carta');
 select is(pg_temp.n(408, 'sale_price_costs') || '/' || pg_temp.n(408, 'pricing_policies'), '0/0',
           'pero no el costo al fijarlos ni las políticas');
 select ok(pg_temp.n(402, 'sale_price_costs') > 0 and pg_temp.n(407, 'pricing_policies') = 2,
           'Dirección ve los costos al fijar y el Controller, las políticas');
 select is(pg_temp.n(409, 'menu_items') || '/' || pg_temp.n(409, 'sale_prices'), '0/0', 'el Cocinero no ve nada del módulo');
-select is(pg_temp.n(404, 'sale_prices'), 6, 'el Gerente de Centro ve los precios de la marca, no la excepción de Norte');
-select is(pg_temp.n(410, 'menu_items') || '/' || pg_temp.n(405, 'menu_items'), '10/5',
+select is(pg_temp.n(404, 'sale_prices'), 16, 'el Gerente de Centro ve los precios de la marca, no la excepción de Norte');
+select is(pg_temp.n(410, 'menu_items') || '/' || pg_temp.n(405, 'menu_items'), '20/15',
           'el Auditor lee todo; el Chef Ejecutivo de Pastas, su marca');
 select is(pg_temp.n(408, 'channel_terms') || '/' || pg_temp.n(404, 'channel_terms'), '0/2',
           'las condiciones del canal (costos variables) no las ve Compras; el Gerente, las de su local');
@@ -119,7 +119,7 @@ select throws_ok('update menu.sale_price_costs set cost_at_set_amount = 1', '425
 insert into ids select 'nuevo', (pg_temp.q(pg_temp.u(403), format(
   $s$select menu.create_menu_item(%L, %L, 'Spaghetti a la carbonara', 'Con panceta y yema.') ->> 'id'$s$,
   pg_temp.u(101), pg_temp.u(1107))))::uuid;
-select is((select code from menu.menu_items where id = pg_temp.k('nuevo')), 'CAR-PAS-006',
+select is((select code from menu.menu_items where id = pg_temp.k('nuevo')), 'CAR-PAS-016',
           'el Director de Marca da de alta un plato: código automático después de los del seed');
 select ok((select status = 'trial' and listed_on = recipes.today() from menu.menu_items where id = pg_temp.k('nuevo')),
           'entra «en prueba» desde hoy (corre el período de gracia)');

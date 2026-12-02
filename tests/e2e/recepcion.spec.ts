@@ -12,6 +12,8 @@ const GERENTE = "gerente@ejemplo.test";
 const COMPRAS = "compras@ejemplo.test";
 const CONTROLLER = "controller@ejemplo.test";
 const PCE = "00000000-0000-4000-8000-000000000201";
+// El lote L-2611-A del seed entró en Demo Parrilla Centro.
+const PAR = "00000000-0000-4000-8000-000000000203";
 
 async function axe(page: Page) {
   await expect(page).toHaveTitle(/\S/);
@@ -222,7 +224,8 @@ test.describe("en la computadora", () => {
       { width: 1920, height: 1080 },
     ]) {
       await page.setViewportSize(size);
-      await page.goto("/inventario?lote=l-2611");
+      // Con el local en la dirección: el que quedó elegido depende de las pruebas que corrieron antes.
+      await page.goto(`/inventario?lote=l-2611&local=${PAR}`);
       const table = page.getByRole("table", { name: "Movimientos de stock" });
       await expect(table).toContainText("L-2611-A");
       await expect(table).toContainText("Leche entera");

@@ -1,0 +1,410 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { toActionState, type ActionState } from "@/lib/auth/results";
+import { formValues } from "@/lib/forms/schemas";
+import { parseListValue } from "@/lib/menu";
+import { createClient } from "@/lib/supabase/server";
+
+// Acciones de Precios y Carta (Fase 4, ADR-0075). Cada una llama a una función de la base que valida el permiso, pide
+// el motivo y deja la auditoría (en una sola transacción): la pantalla solo valida la forma y traduce la respuesta.
+const uuid = z.string().uuid();
+const reason = z
+  .string()
+  .trim()
+  .min(3, "Escribí el motivo (al menos 3 letras).")
+  .max(500, "El motivo puede tener hasta 500 caracteres.");
+
+// Un monto de pantalla: positivo y con el mismo tope que los precios.
+const MAX_AMOUNT = 99_999_999;
+const amount = (raw: string | undefined): number | null => {
+  const v = parseListValue(raw ?? "");
+  return v !== null && v <= MAX_AMOUNT ? v : null;
+};
+const TAG = z.enum([
+  "flagship",
+  "traffic_builder",
+  "margin_maker",
+  "complement",
+  "starter",
+  "seasonal",
+  "experimental",
+  "retire_candidate",
+]);
+
+type DbResult = { result?: string; message?: string; decided?: number; skipped?: number } | null;
+
+const revalidateMenu = (itemId?: string) => {
+  revalidatePath("/precios-y-carta/platos");
+  if (itemId) revalidatePath(`/precios-y-carta/platos/${itemId}`);
+  revalidatePath("/aprobaciones");
+};
+
+// Repreciación en planilla (mejora 1): los precios cambiados van juntos a aprobación de Dirección General.
+const proposeSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        menu_item_id: uuid,
+        restaurant_id: uuid.nullable(),
+        channel_id: uuid.nullable(),
+        list_value: z.number().positive().max(99_999_999),
+      }),
+    )
+    .min(1, "No hay precios cambiados.")
+    .max(200, "Hasta 200 precios por envío."),
+  reason,
+});
+export async function proposePricesAction(
+  payload: z.input<typeof proposeSchema>,
+): Promise<ActionState> {
+  const parsed = proposeSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los precios." };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("propose_prices", {
+    p_items: parsed.data.items,
+    p_reason: parsed.data.reason,
+  });
+  revalidateMenu();
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  const n = parsed.data.items.length;
+  return {
+    status: "ok",
+    message:
+      n === 1
+        ? "Se envió el precio a aprobación de Dirección General."
+        : `Se enviaron ${n} precios a aprobación de Dirección General.`,
+  };
+}
+
+// La ficha del plato, todo junto: nombre de fantasía, descripción, estado y etiquetas.
+const sheetSchema = z.object({
+  id: uuid,
+  changes: z.object({
+    display_name: z.string().trim().min(1, "Falta el nombre de fantasía.").max(120).optional(),
+    menu_description: z
+      .string()
+      .max(600, "La descripción puede tener hasta 600 caracteres.")
+      .optional(),
+    status: z.enum(["active", "seasonal", "trial", "retired"]).optional(),
+    tags_on: z.array(TAG).max(8).optional(),
+    tags_off: z.array(TAG).max(8).optional(),
+  }),
+  reason,
+});
+export async function saveItemSheetAction(
+  payload: z.input<typeof sheetSchema>,
+): Promise<ActionState> {
+  const parsed = sheetSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("save_item_sheet", {
+    p_id: parsed.data.id,
+    p_changes: parsed.data.changes,
+    p_reason: parsed.data.reason,
+  });
+  revalidateMenu(parsed.data.id);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Cambios guardados." };
+}
+
+// Dar de baja un plato (con motivo): no se borra, deja de estar en la carta.
+export async function retireItemAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const id = uuid.safeParse(v.id);
+  const why = reason.safeParse(v.reason);
+  if (!id.success) return { status: "bad", message: "No encontramos el plato." };
+  if (!why.success)
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { reason: why.error.issues[0]?.message ?? "Escribí el motivo." },
+    };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("save_item_sheet", {
+    p_id: id.data,
+    p_changes: { status: "retired" },
+    p_reason: why.data,
+  });
+  revalidateMenu(id.data);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  redirect(`/precios-y-carta/platos?aviso=baja`);
+}
+
+// Alta en el modal: crea el plato y, si viene precio, lo propone a Dirección en el mismo paso; abre la ficha.
+export async function createMenuItemAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const errors: Record<string, string> = {};
+  const restaurant = uuid.safeParse(v.restaurantId);
+  const recipe = uuid.safeParse(v.recipeId);
+  const name = (v.displayName ?? "").trim();
+  if (!recipe.success) errors.recipeId = "Elegí la receta.";
+  if (name.length === 0) errors.displayName = "Falta el nombre de fantasía.";
+  if (name.length > 120) errors.displayName = "Hasta 120 caracteres.";
+  const raw = (v.listValue ?? "").trim();
+  const listValue = raw ? amount(raw) : null;
+  if (raw && listValue === null)
+    errors.listValue = "Escribí un precio en pesos, por ejemplo 12.100.";
+  if (!restaurant.success) return { status: "bad", message: "Elegí el local arriba." };
+  if (Object.keys(errors).length > 0)
+    return { status: "bad", message: "Revisá los campos marcados.", fieldErrors: errors };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("create_menu_item_with_price", {
+    p_restaurant_id: restaurant.data,
+    p_recipe_id: recipe.data!,
+    p_display_name: name,
+    // Sin precio, el plato se crea sin proponer nada (la base acepta null).
+    p_list_value: listValue as number,
+    p_reason: `Precio del plato nuevo «${name}»`,
+  });
+  const result = data as (DbResult & { id?: string }) | null;
+  if (error || result?.result !== "applied" || !result.id) return toActionState(result, error);
+  revalidateMenu();
+  redirect(`/precios-y-carta/platos/${result.id}?local=${restaurant.data}&aviso=creado`);
+}
+
+// Precio propio de un local, o volver al precio de la marca: una propuesta a Dirección.
+export async function proposeLocalPriceAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const item = uuid.safeParse(v.itemId);
+  const restaurant = uuid.safeParse(v.restaurantId);
+  const why = reason.safeParse(v.reason);
+  const follow = v.followBrand === "true";
+  const listValue = follow ? null : amount(v.listValue);
+  const errors: Record<string, string> = {};
+  if (!follow && listValue === null)
+    errors.listValue = "Escribí un precio en pesos, por ejemplo 12.100.";
+  if (!why.success) errors.reason = why.error.issues[0]?.message ?? "Escribí el motivo.";
+  if (!item.success || !restaurant.success)
+    return { status: "bad", message: "Elegí el local arriba." };
+  if (Object.keys(errors).length > 0)
+    return { status: "bad", message: "Revisá los campos marcados.", fieldErrors: errors };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("propose_prices", {
+    p_items: [
+      follow
+        ? { menu_item_id: item.data, restaurant_id: restaurant.data, follow_brand: true }
+        : { menu_item_id: item.data, restaurant_id: restaurant.data, list_value: listValue },
+    ],
+    p_reason: why.data!,
+  });
+  revalidateMenu(item.data);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return {
+    status: "ok",
+    message: follow
+      ? "Se envió a Dirección: el local vuelve al precio de la marca cuando lo aprueben."
+      : "Se envió el precio del local a aprobación de Dirección General.",
+  };
+}
+
+// Configuración en una transacción: políticas, condiciones de los canales del local y emblemas.
+// Lo mismo que valida la base, también acá (mismo esquema en el navegador y en el servidor): tasas entre 0 y 1,
+// montos con tope.
+const rate = z.number().min(0).lt(1).nullable();
+const money = z.number().min(0).max(MAX_AMOUNT).nullable();
+const settingsSchema = z.object({
+  groupId: uuid,
+  restaurantId: uuid.nullable(),
+  changes: z
+    .object({
+      group: z
+        .object({ rounding: z.enum(["00", "50"]).nullable() })
+        .strict()
+        .optional(),
+      categories: z
+        .array(
+          z
+            .object({
+              category_id: uuid,
+              target_food_cost_rate: rate.optional(),
+              max_food_cost_rate: rate.optional(),
+              min_margin_amount: money.optional(),
+              max_drift_rate: rate.optional(),
+            })
+            .strict(),
+        )
+        .max(50)
+        .optional(),
+      local: z
+        .object({
+          iibb_rate: z.number().min(0).lt(1).optional(),
+          payment_fee_rate: z.number().min(0).lt(1).optional(),
+        })
+        .strict()
+        .optional(),
+      channels: z
+        .array(
+          z
+            .object({
+              channel_id: uuid,
+              in_use: z.boolean(),
+              channel_fee_rate: z.number().min(0).lt(1),
+              packaging_amount: z.number().min(0).max(MAX_AMOUNT),
+            })
+            .strict(),
+        )
+        .max(30)
+        .optional(),
+      flagships: z
+        .object({ on: z.array(uuid).max(200), off: z.array(uuid).max(200) })
+        .strict()
+        .optional(),
+    })
+    .strict(),
+  reason,
+});
+export async function saveSettingsAction(
+  payload: z.input<typeof settingsSchema>,
+): Promise<ActionState> {
+  const parsed = settingsSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("save_settings", {
+    p_group_id: parsed.data.groupId,
+    // Sin local, solo se guardan las políticas del grupo (la base acepta null).
+    p_restaurant_id: parsed.data.restaurantId as string,
+    p_changes: parsed.data.changes,
+    p_reason: parsed.data.reason,
+  });
+  revalidatePath("/precios-y-carta/configuracion");
+  revalidateMenu();
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Cambios guardados." };
+}
+
+// Un canal de venta nuevo del grupo (criterio 9: la lista sale del catálogo, con «+ Agregar»).
+export async function createChannelAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const group = uuid.safeParse(v.groupId);
+  const name = (v.name ?? "").trim();
+  if (!group.success) return { status: "bad", message: "No encontramos el grupo." };
+  if (name.length === 0 || name.length > 60)
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { name: "Escribí el nombre del canal (hasta 60 caracteres)." },
+    };
+  // El código sale del nombre, sin acentos ni espacios («Take away» → TAKE_AWAY).
+  const code = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 20);
+  if (!/^[A-Z][A-Z0-9_]{1,19}$/.test(code))
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { name: "El nombre tiene que empezar con una letra." },
+    };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("create_channel", {
+    p_group_id: group.data,
+    p_code: code,
+    p_name: name,
+  });
+  revalidatePath("/precios-y-carta/configuracion");
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: `Se agregó el canal «${name}».` };
+}
+
+// «Aprobar todo» o «Rechazar todo» un lote de precios de carta (en /aprobaciones).
+export async function decidePriceBatchAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const batch = uuid.safeParse(v.batchId);
+  const decision = z.enum(["approved", "rejected"]).safeParse(v.decision);
+  const comment = (v.comment ?? "").trim();
+  if (!batch.success || !decision.success)
+    return { status: "bad", message: "No encontramos el lote." };
+  if (decision.data === "rejected" && comment.length < 3)
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { comment: "Para rechazar, escribí por qué." },
+    };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("decide_price_batch", {
+    p_batch_id: batch.data,
+    p_decision: decision.data,
+    p_comment: comment || undefined,
+  });
+  revalidateMenu();
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  const decided = result.decided ?? 0;
+  const skipped = result.skipped ?? 0;
+  const verb = decision.data === "approved" ? "Aprobados" : "Rechazados";
+  return {
+    status: skipped > 0 ? "warn" : "ok",
+    message:
+      skipped > 0
+        ? `${verb}: ${decided}. Quedaron ${skipped} que tiene que decidir otra persona.`
+        : `${verb} los ${decided} precios del lote.`,
+  };
+}
+
+// Datos del local por mes (Panel de control, P6): costos fijos, cubiertos esperados y utilidad objetivo.
+export async function saveMonthTargetsAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const restaurant = uuid.safeParse(v.restaurantId);
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(v.month ?? "") ? `${v.month}-01` : null;
+  const fixed = amount(v.fixedCosts);
+  const profit = amount(v.targetProfit);
+  const covers = Number((v.expectedCovers ?? "").replace(/\./g, ""));
+  const why = reason.safeParse(v.reason);
+  const errors: Record<string, string> = {};
+  if (!month) errors.month = "Elegí el mes.";
+  if (fixed === null) errors.fixedCosts = "Escribí los costos fijos en pesos.";
+  if (profit === null) errors.targetProfit = "Escribí la utilidad objetivo en pesos.";
+  if (!Number.isInteger(covers) || covers <= 0 || covers > 10_000_000)
+    errors.expectedCovers = "Escribí cuántos cubiertos esperan.";
+  if (!why.success) errors.reason = why.error.issues[0]?.message ?? "Escribí el motivo.";
+  if (!restaurant.success) return { status: "bad", message: "No encontramos el local." };
+  if (Object.keys(errors).length > 0)
+    return { status: "bad", message: "Revisá los campos marcados.", fieldErrors: errors };
+  const client = await createClient();
+  const { data, error } = await client.schema("org").rpc("set_month_targets", {
+    p_restaurant_id: restaurant.data,
+    p_month: month!,
+    p_fixed_costs_amount: fixed!,
+    p_expected_covers: covers,
+    p_target_profit_amount: profit!,
+    p_reason: why.data!,
+  });
+  revalidatePath(`/configuracion/locales/${restaurant.data}`);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Datos del mes guardados." };
+}

@@ -1,0 +1,615 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+
+import { saveSettingsAction } from "@/app/precios-y-carta/actions";
+import { FormNotice } from "@/components/form-notice";
+import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
+import { Tile } from "@/components/ui/tile";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
+import type { ActionState } from "@/lib/auth/results";
+import { parseListValue } from "@/lib/menu";
+import type { MenuSettings } from "@/lib/menu-data";
+import { cn } from "@/lib/utils";
+
+// Configuración de Precios y Carta (Fase 4, ADR-0075), tipo B sin scroll del boceto aprobado: políticas por rubro,
+// redondeo, platos emblema y canales del local. Las casillas vacías van en amarillo: las completa Soy (mejora 6) y,
+// hasta que estén, el sistema no inventa valores. Todo se guarda junto, con motivo, en una transacción
+// (menu.save_settings). Los porcentajes se escriben como «28» (28 %) y se guardan como fracción.
+
+type CatDraft = { target: string; max: string; minMargin: string; drift: string };
+type ChanDraft = { inUse: boolean; fee: string; packaging: string };
+type Draft = {
+  rounding: "00" | "50" | "";
+  cats: Record<string, CatDraft>;
+  iibb: string;
+  payment: string;
+  chans: Record<string, ChanDraft>;
+  flagships: Record<string, boolean>;
+};
+
+const pctText = (v: number | null | undefined) =>
+  v === null || v === undefined ? "" : String(Math.round(v * 10000) / 100).replace(".", ",");
+const moneyText = (v: number | null | undefined) =>
+  v === null || v === undefined ? "" : String(Math.round(v));
+// «28», «28,5», «28 %» → 0,28. Vacío → null. Otra cosa → undefined (inválido).
+function parsePct(raw: string): number | null | undefined {
+  const t = raw.replace("%", "").trim().replace(",", ".");
+  if (t === "") return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return undefined;
+  const n = Number(t) / 100;
+  return n >= 0 && n < 1 ? n : undefined;
+}
+function parseMoney(raw: string): number | null | undefined {
+  if (raw.trim() === "") return null;
+  if (raw.trim() === "0") return 0;
+  const v = parseListValue(raw);
+  return v === null ? undefined : v;
+}
+
+function initialDraft(s: MenuSettings): Draft {
+  const base = s.channels?.find((c) => c.is_base);
+  return {
+    rounding: s.group_policy?.rounding ?? "",
+    cats: Object.fromEntries(
+      s.categories.map((c) => [
+        c.id,
+        {
+          target: pctText(c.target_food_cost_rate),
+          max: pctText(c.max_food_cost_rate),
+          minMargin: moneyText(c.min_margin_amount),
+          drift: pctText(c.max_drift_rate),
+        },
+      ]),
+    ),
+    iibb: pctText(base?.iibb_rate),
+    payment: pctText(base?.payment_fee_rate),
+    chans: Object.fromEntries(
+      (s.channels ?? []).map((c) => [
+        c.id,
+        {
+          inUse: c.is_base ? true : (c.in_use ?? false),
+          fee: pctText(c.channel_fee_rate),
+          packaging: moneyText(c.packaging_amount),
+        },
+      ]),
+    ),
+    flagships: Object.fromEntries(s.brands.flatMap((b) => b.items.map((i) => [i.id, i.flagship]))),
+  };
+}
+
+export function SettingsEditor({
+  settings,
+  restaurantId,
+  placeName,
+  pickPlace,
+}: {
+  settings: MenuSettings;
+  restaurantId: string | null;
+  placeName: string | null;
+  // Con «Todos mis locales» arriba: el pedido del local, en la tarjeta de canales.
+  pickPlace?: React.ReactNode;
+}) {
+  const router = useRouter();
+  const saved = React.useMemo(() => initialDraft(settings), [settings]);
+  const [draft, setDraft] = React.useState<Draft>(saved);
+  const key = JSON.stringify(saved);
+  const [seen, setSeen] = React.useState(key);
+  if (seen !== key) {
+    setSeen(key);
+    setDraft(saved);
+  }
+  const [reason, setReason] = React.useState("");
+  const [state, setState] = React.useState<ActionState>({});
+  const [pending, startTransition] = React.useTransition();
+  const canEdit = settings.can_edit;
+  const canEditLocal = settings.can_edit_local && restaurantId !== null;
+
+  // Lo cambiado y lo inválido.
+  const errors: string[] = [];
+  const changes: Record<string, unknown> = {};
+  if (draft.rounding !== saved.rounding) changes.group = { rounding: draft.rounding || null };
+  const cats: Record<string, unknown>[] = [];
+  for (const c of settings.categories) {
+    const d = draft.cats[c.id]!;
+    const s0 = saved.cats[c.id]!;
+    const row: Record<string, unknown> = {};
+    const fields: [keyof CatDraft, string, (r: string) => number | null | undefined][] = [
+      ["target", "target_food_cost_rate", parsePct],
+      ["max", "max_food_cost_rate", parsePct],
+      ["minMargin", "min_margin_amount", parseMoney],
+      ["drift", "max_drift_rate", parsePct],
+    ];
+    for (const [k, col, parse] of fields) {
+      if (d[k] === s0[k]) continue;
+      const v = parse(d[k]);
+      if (v === undefined) errors.push(`${c.name}: un valor no es válido`);
+      else row[col] = v;
+    }
+    const target = parsePct(d.target);
+    const max = parsePct(d.max);
+    if (typeof target === "number" && typeof max === "number" && max < target)
+      errors.push(`${c.name}: el food cost máximo es menor que el objetivo`);
+    if (Object.keys(row).length > 0) cats.push({ category_id: c.id, ...row });
+  }
+  if (cats.length > 0) changes.categories = cats;
+  const local: Record<string, unknown> = {};
+  if (draft.iibb !== saved.iibb) {
+    const v = parsePct(draft.iibb);
+    if (v === undefined || v === null) errors.push("El IIBB no es válido");
+    else local.iibb_rate = v;
+  }
+  if (draft.payment !== saved.payment) {
+    const v = parsePct(draft.payment);
+    if (v === undefined || v === null) errors.push("El medio de pago no es válido");
+    else local.payment_fee_rate = v;
+  }
+  if (Object.keys(local).length > 0) changes.local = local;
+  const chans: Record<string, unknown>[] = [];
+  for (const c of settings.channels ?? []) {
+    const d = draft.chans[c.id]!;
+    const s0 = saved.chans[c.id]!;
+    if (d.inUse === s0.inUse && d.fee === s0.fee && d.packaging === s0.packaging) continue;
+    const fee = parsePct(d.fee);
+    const pack = parseMoney(d.packaging);
+    if (fee === undefined || pack === undefined) {
+      errors.push(`${c.name}: un valor no es válido`);
+      continue;
+    }
+    chans.push({
+      channel_id: c.id,
+      in_use: d.inUse,
+      channel_fee_rate: fee ?? 0,
+      packaging_amount: pack ?? 0,
+    });
+  }
+  if (chans.length > 0) changes.channels = chans;
+  const on = Object.keys(draft.flagships).filter(
+    (id) => draft.flagships[id] && !saved.flagships[id],
+  );
+  const off = Object.keys(draft.flagships).filter(
+    (id) => !draft.flagships[id] && saved.flagships[id],
+  );
+  if (on.length > 0 || off.length > 0) changes.flagships = { on, off };
+  const count =
+    (changes.group ? 1 : 0) +
+    cats.length +
+    Object.keys(local).length +
+    chans.length +
+    on.length +
+    off.length;
+  useUnsavedWarning(count > 0);
+
+  const save = () => {
+    if (count === 0) return;
+    if (errors.length > 0) {
+      setState({ status: "bad", message: errors[0] });
+      return;
+    }
+    if (reason.trim().length < 3) {
+      setState({ status: "bad", message: "Escribí por qué cambia la regla (al menos 3 letras)." });
+      document.getElementById("config-motivo")?.focus();
+      return;
+    }
+    startTransition(async () => {
+      const result = await saveSettingsAction({
+        groupId: settings.group_id,
+        restaurantId,
+        changes,
+        reason: reason.trim(),
+      });
+      setState(result);
+      if (result.status === "ok") {
+        setReason("");
+        router.refresh();
+      }
+    });
+  };
+
+  const setCat = (id: string, patch: Partial<CatDraft>) =>
+    setDraft((d) => ({ ...d, cats: { ...d.cats, [id]: { ...d.cats[id]!, ...patch } } }));
+  const setChan = (id: string, patch: Partial<ChanDraft>) =>
+    setDraft((d) => ({ ...d, chans: { ...d.chans, [id]: { ...d.chans[id]!, ...patch } } }));
+
+  return (
+    <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
+      <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-[3fr_2fr] desk:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Tile
+          title="Políticas por rubro de menú"
+          aside={
+            <span className="text-xs text-ink-muted">
+              food cost sobre precio neto · contribución en pesos
+            </span>
+          }
+          scroll
+          className="desk:row-span-2"
+        >
+          <table className="w-full border-collapse text-sm">
+            <caption className="sr-only">Políticas por rubro de menú</caption>
+            <thead>
+              <tr className="border-b border-line text-ink-muted">
+                <th scope="col" className="py-1 text-left font-medium">
+                  Rubro
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  Food cost objetivo
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  Food cost máximo
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  Contribución mínima
+                </th>
+                <th scope="col" className="py-1 text-right font-medium">
+                  Deriva máxima
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {settings.categories.map((c) => {
+                const d = draft.cats[c.id]!;
+                const s0 = saved.cats[c.id]!;
+                const t = parsePct(d.target);
+                const mx = parsePct(d.max);
+                const clash = typeof t === "number" && typeof mx === "number" && mx < t;
+                return (
+                  <tr key={c.id} className="border-b border-line last:border-0">
+                    <th scope="row" className="py-1 text-left font-normal">
+                      {c.name}
+                      {clash ? (
+                        <span className="block text-xs text-bad-ink">
+                          El máximo es menor que el objetivo
+                        </span>
+                      ) : null}
+                    </th>
+                    {(
+                      [
+                        ["target", "%", `Food cost objetivo de ${c.name}`],
+                        ["max", "%", `Food cost máximo de ${c.name}`],
+                        ["minMargin", "$", `Contribución mínima de ${c.name}`],
+                        ["drift", "%", `Deriva máxima de ${c.name}`],
+                      ] as const
+                    ).map(([k, unit, label]) => (
+                      <td key={k} className="py-1 text-right">
+                        <Cell
+                          label={label}
+                          unit={unit}
+                          value={d[k]}
+                          changed={d[k] !== s0[k]}
+                          disabled={!canEdit}
+                          onChange={(v) => setCat(c.id, { [k]: v })}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <span id="config-redondeo" className="font-medium text-ink">
+              Redondeo del precio
+            </span>
+            <div role="group" aria-labelledby="config-redondeo" className="flex gap-1.5">
+              {(
+                [
+                  ["00", "A $ 100 («00»)"],
+                  ["50", "A $ 50 («50»)"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  disabled={!canEdit}
+                  aria-pressed={draft.rounding === v}
+                  onClick={() => setDraft((d) => ({ ...d, rounding: d.rounding === v ? "" : v }))}
+                  className={cn(
+                    "inline-flex min-h-touch items-center rounded-sm border px-3 text-sm desk:min-h-control-sm",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60",
+                    draft.rounding === v
+                      ? "border-primary bg-nav-active font-medium text-nav-active-ink"
+                      : "border-line bg-surface text-ink hover:bg-line/50",
+                    draft.rounding !== saved.rounding && "border-dashed border-ink",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="text-ink-muted">
+              {settings.group_policy?.grace_days
+                ? `Gracia de un plato nuevo: ${settings.group_policy.grace_days} días`
+                : "Gracia de un plato nuevo: sin cargar"}
+            </span>
+          </div>
+        </Tile>
+
+        <Tile title="Platos emblema de cada marca" scroll>
+          <p className="mb-2 text-xs text-ink-muted">
+            Nunca se sugiere su baja, aunque vendan poco.
+          </p>
+          <ul className="flex flex-col gap-2">
+            {settings.brands.map((b) => {
+              const chosen = b.items.filter((i) => draft.flagships[i.id]);
+              const rest = b.items.filter((i) => !draft.flagships[i.id]);
+              return (
+                <li key={b.id} className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-ink">{b.name}</span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {chosen.length === 0 ? (
+                      <span className="text-ink-muted">Sin platos emblema.</span>
+                    ) : null}
+                    {chosen.map((i) => (
+                      <span
+                        key={i.id}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-sm bg-info px-2 text-info-ink",
+                          !saved.flagships[i.id] && "border border-dashed border-ink",
+                        )}
+                      >
+                        {i.name}
+                        {b.can_edit ? (
+                          <button
+                            type="button"
+                            className="inline-flex min-h-touch min-w-8 items-center justify-center desk:min-h-8"
+                            aria-label={`Quitar ${i.name} de los emblemas`}
+                            onClick={() =>
+                              setDraft((d) => ({
+                                ...d,
+                                flagships: { ...d.flagships, [i.id]: false },
+                              }))
+                            }
+                          >
+                            ✕
+                          </button>
+                        ) : null}
+                      </span>
+                    ))}
+                    {b.can_edit && rest.length > 0 ? (
+                      <Select
+                        aria-label={`Agregar un plato emblema de ${b.name}`}
+                        value=""
+                        className="h-8 w-auto"
+                        onChange={(e) =>
+                          e.target.value &&
+                          setDraft((d) => ({
+                            ...d,
+                            flagships: { ...d.flagships, [e.target.value]: true },
+                          }))
+                        }
+                      >
+                        <option value="">+ Agregar</option>
+                        {rest.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.name}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Tile>
+
+        <Tile
+          title="Canales y costos de venta del local"
+          aside={
+            placeName ? <span className="text-xs text-ink-muted">{placeName}</span> : undefined
+          }
+          scroll
+        >
+          {restaurantId === null || settings.channels === null ? (
+            (pickPlace ?? (
+              <p className="text-sm text-ink-muted">Elegí el local arriba para ver sus canales.</p>
+            ))
+          ) : (
+            <div className="flex flex-col gap-2">
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">Canales del local</caption>
+                <thead>
+                  <tr className="border-b border-line text-ink-muted">
+                    <th scope="col" className="py-1 text-left font-medium">
+                      Canal
+                    </th>
+                    <th scope="col" className="py-1 text-left font-medium">
+                      Lo usa
+                    </th>
+                    <th scope="col" className="py-1 text-right font-medium">
+                      Comisión
+                    </th>
+                    <th scope="col" className="py-1 text-right font-medium">
+                      Packaging
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {settings.channels.map((c) => {
+                    const d = draft.chans[c.id]!;
+                    const s0 = saved.chans[c.id]!;
+                    return (
+                      <tr key={c.id} className="border-b border-line last:border-0">
+                        <th scope="row" className="py-1 text-left font-normal">
+                          {c.name}
+                        </th>
+                        <td className="py-1">
+                          <button
+                            type="button"
+                            disabled={!canEditLocal || c.is_base}
+                            aria-pressed={d.inUse}
+                            aria-label={`${c.name}: ${d.inUse ? "lo usa" : "no lo usa"}${d.inUse !== s0.inUse ? " (cambio sin guardar)" : ""}`}
+                            onClick={() => setChan(c.id, { inUse: !d.inUse })}
+                            className={cn(
+                              "inline-flex min-h-touch min-w-11 items-center justify-center rounded-sm text-sm font-medium desk:min-h-8",
+                              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60",
+                              d.inUse ? "bg-ok text-ok-ink" : "bg-bad text-bad-ink",
+                              d.inUse !== s0.inUse && "border-2 border-dashed border-ink",
+                            )}
+                          >
+                            {d.inUse ? "✓" : "✕"}
+                          </button>
+                        </td>
+                        <td className="py-1 text-right">
+                          {c.is_base ? (
+                            "—"
+                          ) : (
+                            <Cell
+                              label={`Comisión de ${c.name}`}
+                              unit="%"
+                              value={d.fee}
+                              changed={d.fee !== s0.fee}
+                              disabled={!canEditLocal || !d.inUse}
+                              onChange={(v) => setChan(c.id, { fee: v })}
+                            />
+                          )}
+                        </td>
+                        <td className="py-1 text-right">
+                          {c.is_base ? (
+                            "—"
+                          ) : (
+                            <Cell
+                              label={`Packaging de ${c.name}`}
+                              unit="$"
+                              value={d.packaging}
+                              changed={d.packaging !== s0.packaging}
+                              disabled={!canEditLocal || !d.inUse}
+                              onChange={(v) => setChan(c.id, { packaging: v })}
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="flex items-center gap-1.5">
+                  IIBB
+                  <Cell
+                    label="IIBB del local"
+                    unit="%"
+                    value={draft.iibb}
+                    changed={draft.iibb !== saved.iibb}
+                    disabled={!canEditLocal}
+                    onChange={(v) => setDraft((d) => ({ ...d, iibb: v }))}
+                  />
+                </span>
+                <span className="flex items-center gap-1.5">
+                  Medio de pago
+                  <Cell
+                    label="Comisión del medio de pago del local"
+                    unit="%"
+                    value={draft.payment}
+                    changed={draft.payment !== saved.payment}
+                    disabled={!canEditLocal}
+                    onChange={(v) => setDraft((d) => ({ ...d, payment: v }))}
+                  />
+                </span>
+              </div>
+              <p className="text-xs text-ink-muted">
+                El IIBB y el medio de pago valen para todos los canales del local.
+              </p>
+            </div>
+          )}
+        </Tile>
+      </div>
+
+      {canEdit || canEditLocal ? (
+        <div className="sticky bottom-0 z-10 -mx-gutter hidden flex-col gap-2 border-t border-line bg-surface px-gutter py-2 desk:flex wide:-mx-gutter-wide wide:px-gutter-wide">
+          <FormNotice state={state} />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-auto text-base font-semibold text-ink" role="status">
+              {count === 0
+                ? "Sin cambios"
+                : count === 1
+                  ? "1 cambio sin guardar"
+                  : `${count} cambios sin guardar`}
+            </span>
+            <label htmlFor="config-motivo" className="text-sm font-medium text-ink">
+              Motivo<span className="sr-only"> de los cambios</span>
+            </label>
+            <span aria-hidden="true" className="-ml-1 text-sm font-medium text-ink">
+              *
+            </span>
+            <Input
+              id="config-motivo"
+              placeholder="Por qué cambia la regla"
+              aria-required="true"
+              className="w-80"
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending || count === 0}
+              onClick={() => {
+                setDraft(saved);
+                setState({});
+              }}
+            >
+              Descartar
+            </Button>
+            <Button type="button" disabled={pending || count === 0} onClick={save}>
+              {pending ? "Guardando…" : "Guardar cambios"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// Una casilla de la planilla: vacía va en amarillo (la completa Soy); cambiada, con borde punteado.
+function Cell({
+  label,
+  unit,
+  value,
+  changed,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  unit: "%" | "$";
+  value: string;
+  changed: boolean;
+  disabled: boolean;
+  onChange: (v: string) => void;
+}) {
+  const invalid = (unit === "%" ? parsePct(value) : parseMoney(value)) === undefined;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {unit === "$" ? (
+        <span aria-hidden="true" className="text-ink-muted">
+          $
+        </span>
+      ) : null}
+      <Input
+        aria-label={`${label}${value.trim() === "" ? " (sin cargar)" : ""}${changed ? " (cambio sin guardar)" : ""}`}
+        aria-invalid={invalid || undefined}
+        inputMode="decimal"
+        autoComplete="off"
+        disabled={disabled}
+        value={value}
+        placeholder={unit === "%" ? "__" : "____"}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          "w-20 text-right tabular-nums",
+          value.trim() === "" && "border-dashed border-warn-ink bg-warn placeholder:text-warn-ink",
+          changed && "border-2 border-dashed border-ink",
+          invalid && "border-2 border-bad-ink",
+        )}
+      />
+      {invalid ? <span className="text-xs text-bad-ink">No es válido</span> : null}
+      {unit === "%" ? (
+        <span aria-hidden="true" className="text-ink-muted">
+          %
+        </span>
+      ) : null}
+    </span>
+  );
+}

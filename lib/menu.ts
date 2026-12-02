@@ -1,0 +1,167 @@
+// Reglas de pantalla de Precios y Carta (Fase 4, ADR-0075), sin acceso a la base: el estado de cada plato, los
+// indicadores de la pestaña Platos y los nombres. Las cuentas son las del motor (la base) y su copia en
+// lib/menu-math.ts. Se prueban con Vitest (tests/unit/menu.test.ts).
+import type { BadgeStatus } from "@/components/ui/badge";
+
+export type MenuItemStatus = "active" | "seasonal" | "trial" | "retired";
+export type MenuTag =
+  | "flagship"
+  | "traffic_builder"
+  | "margin_maker"
+  | "complement"
+  | "starter"
+  | "seasonal"
+  | "experimental"
+  | "retire_candidate";
+
+export const ITEM_STATUS_LABELS: Record<MenuItemStatus, string> = {
+  active: "Activo",
+  seasonal: "Estacional",
+  trial: "En prueba",
+  retired: "De baja",
+};
+export const ITEM_STATUS_BADGE: Record<MenuItemStatus, BadgeStatus> = {
+  active: "ok",
+  seasonal: "info",
+  trial: "draft",
+  retired: "none",
+};
+
+export const TAG_LABELS: Record<MenuTag, string> = {
+  flagship: "Emblema",
+  traffic_builder: "Tractor",
+  margin_maker: "Contribución",
+  complement: "Complementario",
+  starter: "Entrada",
+  seasonal: "Estacional",
+  experimental: "Experimental",
+  retire_candidate: "Candidato a retiro",
+};
+export const TAGS = Object.keys(TAG_LABELS) as MenuTag[];
+
+// Lo que la pantalla necesita de una fila de menu.item_margins.
+export type MarginRow = {
+  list_value: number | null;
+  cost_value: number | null;
+  reliability: "verified" | "estimated" | "stale" | "incomplete" | null;
+  net_margin: number | null;
+  food_cost_rate: number | null;
+  drift_rate: number | null;
+  max_food_cost_rate: number | null;
+  min_margin_amount: number | null;
+  max_drift_rate: number | null;
+  pending_request: boolean;
+  missing: string[];
+};
+
+export type RowState =
+  "pending" | "no_price" | "incomplete" | "out_of_policy" | "drift" | "stale" | "ok" | "no_data";
+
+export const ROW_STATE: Record<RowState, { label: string; status: BadgeStatus }> = {
+  pending: { label: "Pendiente de aprobación", status: "review" },
+  no_price: { label: "Sin precio", status: "bad" },
+  incomplete: { label: "Costo incompleto", status: "none" },
+  out_of_policy: { label: "Fuera de política", status: "bad" },
+  drift: { label: "Perdió margen", status: "warn" },
+  stale: { label: "Costo desactualizado", status: "warn" },
+  ok: { label: "Al día", status: "ok" },
+  // Quien no ve márgenes: el plato tiene precio, y nada más que decir.
+  no_data: { label: "Con precio", status: "info" },
+};
+
+// Fuera de política: food cost por encima del máximo o contribución por debajo de la mínima (solo si hay política).
+export function outOfPolicy(r: MarginRow): boolean {
+  return (
+    (r.max_food_cost_rate !== null &&
+      r.food_cost_rate !== null &&
+      r.food_cost_rate > r.max_food_cost_rate) ||
+    (r.min_margin_amount !== null && r.net_margin !== null && r.net_margin < r.min_margin_amount)
+  );
+}
+
+// Perdió margen: el costo subió más que la deriva máxima desde que se fijó el precio.
+export function lostMargin(r: MarginRow): boolean {
+  return r.max_drift_rate !== null && r.drift_rate !== null && r.drift_rate > r.max_drift_rate;
+}
+
+// El estado de una fila, con palabra. El orden decide cuál se ve cuando pasan varias cosas.
+export function rowState(r: MarginRow, canSeeMargins: boolean): RowState {
+  if (r.pending_request) return "pending";
+  if (r.list_value === null) return "no_price";
+  if (!canSeeMargins) return "no_data";
+  if (r.cost_value === null || r.reliability === "incomplete") return "incomplete";
+  if (outOfPolicy(r)) return "out_of_policy";
+  if (lostMargin(r)) return "drift";
+  if (r.reliability === "stale") return "stale";
+  return "ok";
+}
+
+// Los 4 indicadores de Platos. Sin platos con datos no hay número (nunca 0 % ni «todos al día»).
+export type PlatesMetrics = {
+  // Food cost teórico: Σ costo / Σ neto de los platos con los dos datos (sin ventas: cada plato pesa igual).
+  foodCost: number | null;
+  foodCostBase: number;
+  maxFoodCost: number | null;
+  outOfPolicy: number;
+  withPolicy: number;
+  lostMargin: number;
+  withDrift: number;
+  missing: number;
+  total: number;
+};
+
+export function platesMetrics(
+  rows: (MarginRow & { net_value: number | null })[],
+  canSeeMargins: boolean,
+): PlatesMetrics {
+  const priced = rows.filter(
+    (r) =>
+      r.cost_value !== null &&
+      r.net_value !== null &&
+      r.net_value > 0 &&
+      r.reliability !== "incomplete",
+  );
+  const sumCost = priced.reduce((a, r) => a + (r.cost_value ?? 0), 0);
+  const sumNet = priced.reduce((a, r) => a + (r.net_value ?? 0), 0);
+  const maxes = new Set(
+    rows.map((r) => r.max_food_cost_rate).filter((x): x is number => x !== null),
+  );
+  return {
+    foodCost: canSeeMargins && sumNet > 0 ? sumCost / sumNet : null,
+    foodCostBase: priced.length,
+    maxFoodCost: maxes.size === 1 ? [...maxes][0]! : null,
+    outOfPolicy: rows.filter((r) => outOfPolicy(r)).length,
+    withPolicy: rows.filter((r) => r.max_food_cost_rate !== null || r.min_margin_amount !== null)
+      .length,
+    lostMargin: rows.filter((r) => lostMargin(r)).length,
+    withDrift: rows.filter((r) => r.max_drift_rate !== null && r.drift_rate !== null).length,
+    missing: rows.filter(
+      (r) =>
+        r.list_value === null ||
+        (canSeeMargins && (r.cost_value === null || r.reliability === "incomplete")),
+    ).length,
+    total: rows.length,
+  };
+}
+
+// Pesos sin decimales («$ 12.100») y porcentajes con un decimal («30,0 %»), como el boceto.
+const pesos = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const pct = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const money = (v: number | null | undefined) =>
+  v === null || v === undefined ? "—" : `$ ${pesos.format(Math.round(v))}`;
+export const percent = (v: number | null | undefined) =>
+  v === null || v === undefined ? "—" : `${pct.format(v * 100)} %`;
+export const signedPercent = (v: number | null | undefined) =>
+  v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${pct.format(v * 100)} %`;
+
+// Un precio tipeado en la celda: «12.100», «12100», «$ 12.100,50». Null si no es un número positivo.
+export function parseListValue(raw: string): number | null {
+  const clean = raw.replace(/\$/g, "").replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+  const n = Number(clean);
+  return n > 0 ? n : null;
+}
+
+// «1 precio cambiado» / «3 precios cambiados».
+export const changedPricesLabel = (n: number) =>
+  n === 0 ? "Sin cambios" : n === 1 ? "1 precio cambiado" : `${n} precios cambiados`;
