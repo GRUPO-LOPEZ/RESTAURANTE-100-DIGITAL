@@ -162,6 +162,81 @@ export function parseListValue(raw: string): number | null {
   return n > 0 ? n : null;
 }
 
+// ---------------------------------------------------------------------------
+// Alarmas (Prompt 3, ADR-0076)
+// ---------------------------------------------------------------------------
+export const ALERT_KINDS = [
+  "mapping_missing",
+  "no_recipe",
+  "no_price",
+  "cost_drift",
+  "food_cost_high",
+  "margin_below_floor",
+  "channel_unprofitable",
+  "price_inconsistent",
+  "discount_leak",
+  "popularity_drop",
+  "puzzle_low_exposure",
+  "quadrant_change",
+  "cover_margin_low",
+  "theoretical_vs_actual",
+  "stale_data",
+  "pos_name_changed",
+] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+export type AlertSeverity = "red" | "yellow" | "info";
+export type AlertStatus = "open" | "seen" | "assigned" | "snoozed" | "resolved";
+
+// La severidad, con palabra (nunca solo color).
+export const SEVERITY: Record<AlertSeverity, { label: string; status: BadgeStatus }> = {
+  red: { label: "Crítico", status: "bad" },
+  yellow: { label: "Atención", status: "warn" },
+  info: { label: "Información", status: "info" },
+};
+export const ALERT_STATUS_LABELS: Record<AlertStatus, string> = {
+  open: "Abierta",
+  seen: "Vista",
+  assigned: "Asignada",
+  snoozed: "Pospuesta",
+  resolved: "Resuelta",
+};
+
+// Las pestañas de estado de la bandeja: abiertas (abiertas y vistas), asignadas, pospuestas y resueltas.
+export const ALERT_TABS = [
+  { value: "", label: "Abiertas", statuses: ["open", "seen"] },
+  { value: "asignadas", label: "Asignadas", statuses: ["assigned"] },
+  { value: "pospuestas", label: "Pospuestas", statuses: ["snoozed"] },
+  { value: "resueltas", label: "Resueltas", statuses: ["resolved"] },
+] as const satisfies readonly { value: string; label: string; statuses: readonly AlertStatus[] }[];
+export type AlertTab = (typeof ALERT_TABS)[number];
+export function alertTab(raw: string | undefined): AlertTab {
+  return ALERT_TABS.find((t) => t.value === (raw ?? "")) ?? ALERT_TABS[0];
+}
+export function inTab(status: AlertStatus, tab: AlertTab): boolean {
+  return (tab.statuses as readonly AlertStatus[]).includes(status);
+}
+
+// «$ 820 menos por plato» (decisión 1 de Joaco: sin ventas, la plata es por plato vendido).
+export function perPlate(v: number | null): string {
+  return v === null || v <= 0 ? "—" : `${money(v)} por plato`;
+}
+
+// Las alarmas por tipo, para el panel de la izquierda (con su nombre y cantidad), en el orden en que aparecen.
+export function countByKind<T extends { kind: AlertKind; kind_label: string }>(
+  rows: T[],
+): { id: AlertKind; name: string; count: number }[] {
+  const out = new Map<AlertKind, { id: AlertKind; name: string; count: number }>();
+  for (const r of rows) {
+    const g = out.get(r.kind) ?? { id: r.kind, name: r.kind_label, count: 0 };
+    g.count += 1;
+    out.set(r.kind, g);
+  }
+  return [...out.values()].sort((a, b) => ALERT_KINDS.indexOf(a.id) - ALERT_KINDS.indexOf(b.id));
+}
+
+// «1 alarma» / «3 alarmas».
+export const alertsLabel = (n: number) => (n === 1 ? "1 alarma" : `${n} alarmas`);
+
 // «1 precio cambiado» / «3 precios cambiados».
 export const changedPricesLabel = (n: number) =>
   n === 0 ? "Sin cambios" : n === 1 ? "1 precio cambiado" : `${n} precios cambiados`;

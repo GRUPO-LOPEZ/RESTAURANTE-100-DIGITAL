@@ -3320,7 +3320,10 @@ export type Database = {
         | "price_variation"
         | "payment_due"
         | "account_changed"
-        | "ingredient_created";
+        | "ingredient_created"
+        | "menu_alert"
+        | "menu_invoice_drift"
+        | "menu_weekly_report";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -5361,6 +5364,275 @@ export type Database = {
   };
   menu: {
     Tables: {
+      alert_deliveries: {
+        Row: {
+          alert_id: string;
+          created_at: string;
+          created_by: string | null;
+          digest_id: string;
+          group_id: string;
+          id: string;
+          observed_margin_value: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          digest_id: string;
+          group_id: string;
+          id?: string;
+          observed_margin_value?: number | null;
+          user_id: string;
+        };
+        Update: {
+          alert_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          digest_id?: string;
+          group_id?: string;
+          id?: string;
+          observed_margin_value?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alert_deliveries_alert_fkey";
+            columns: ["alert_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "alerts";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      alert_events: {
+        Row: {
+          alert_id: string;
+          created_at: string;
+          created_by: string | null;
+          entry_number: number;
+          group_id: string;
+          id: string;
+          observed_margin_value: number | null;
+          reason: string;
+          severity: Database["menu"]["Enums"]["alert_severity"];
+          status: Database["menu"]["Enums"]["alert_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          entry_number?: never;
+          group_id: string;
+          id?: string;
+          observed_margin_value?: number | null;
+          reason: string;
+          severity: Database["menu"]["Enums"]["alert_severity"];
+          status: Database["menu"]["Enums"]["alert_status"];
+        };
+        Update: {
+          alert_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          entry_number?: never;
+          group_id?: string;
+          id?: string;
+          observed_margin_value?: number | null;
+          reason?: string;
+          severity?: Database["menu"]["Enums"]["alert_severity"];
+          status?: Database["menu"]["Enums"]["alert_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alert_events_alert_fkey";
+            columns: ["alert_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "alerts";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      alert_queue: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          entry_number: number;
+          error: string | null;
+          group_id: string;
+          id: string;
+          invoice_id: string | null;
+          menu_item_ids: string[] | null;
+          processed_at: string | null;
+          reason: string;
+          recipe_ids: string[] | null;
+          restaurant_ids: string[] | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          entry_number?: never;
+          error?: string | null;
+          group_id: string;
+          id?: string;
+          invoice_id?: string | null;
+          menu_item_ids?: string[] | null;
+          processed_at?: string | null;
+          reason: string;
+          recipe_ids?: string[] | null;
+          restaurant_ids?: string[] | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          entry_number?: never;
+          error?: string | null;
+          group_id?: string;
+          id?: string;
+          invoice_id?: string | null;
+          menu_item_ids?: string[] | null;
+          processed_at?: string | null;
+          reason?: string;
+          recipe_ids?: string[] | null;
+          restaurant_ids?: string[] | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      alerts: {
+        Row: {
+          assignee_id: string | null;
+          brand_id: string;
+          channel_id: string | null;
+          cost_reliability: Database["costing"]["Enums"]["cost_reliability"] | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          kind: Database["menu"]["Enums"]["alert_kind"];
+          menu_item_id: string;
+          monthly_impact_amount: number | null;
+          observed_margin_value: number | null;
+          opened_at: string;
+          per_unit_amount: number | null;
+          priority: number;
+          resolution: string | null;
+          resolved_at: string | null;
+          restaurant_id: string;
+          severity: Database["menu"]["Enums"]["alert_severity"];
+          snoozed_until: string | null;
+          status: Database["menu"]["Enums"]["alert_status"];
+          status_reason: string | null;
+          suggested_action: string | null;
+          suggested_list_value: number | null;
+          summary: string;
+          threshold_margin_value: number | null;
+          updated_at: string;
+          updated_by: string | null;
+          value_unit: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignee_id?: string | null;
+          brand_id: string;
+          channel_id?: string | null;
+          cost_reliability?: Database["costing"]["Enums"]["cost_reliability"] | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          kind: Database["menu"]["Enums"]["alert_kind"];
+          menu_item_id: string;
+          monthly_impact_amount?: number | null;
+          observed_margin_value?: number | null;
+          opened_at?: string;
+          per_unit_amount?: number | null;
+          priority?: number;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          restaurant_id: string;
+          severity: Database["menu"]["Enums"]["alert_severity"];
+          snoozed_until?: string | null;
+          status?: Database["menu"]["Enums"]["alert_status"];
+          status_reason?: string | null;
+          suggested_action?: string | null;
+          suggested_list_value?: number | null;
+          summary: string;
+          threshold_margin_value?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value_unit?: string | null;
+        };
+        Update: {
+          assignee_id?: string | null;
+          brand_id?: string;
+          channel_id?: string | null;
+          cost_reliability?: Database["costing"]["Enums"]["cost_reliability"] | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          kind?: Database["menu"]["Enums"]["alert_kind"];
+          menu_item_id?: string;
+          monthly_impact_amount?: number | null;
+          observed_margin_value?: number | null;
+          opened_at?: string;
+          per_unit_amount?: number | null;
+          priority?: number;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          restaurant_id?: string;
+          severity?: Database["menu"]["Enums"]["alert_severity"];
+          snoozed_until?: string | null;
+          status?: Database["menu"]["Enums"]["alert_status"];
+          status_reason?: string | null;
+          suggested_action?: string | null;
+          suggested_list_value?: number | null;
+          summary?: string;
+          threshold_margin_value?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value_unit?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alerts_channel_fkey";
+            columns: ["channel_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_channels";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "alerts_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
       channel_terms: {
         Row: {
           channel_fee_rate: number;
@@ -5420,6 +5692,43 @@ export type Database = {
             referencedColumns: ["id", "group_id"];
           },
         ];
+      };
+      invoice_drift_notices: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          detail: NonNullable<Json>;
+          group_id: string;
+          id: string;
+          invoice_id: string;
+          item_ids: string[];
+          restaurant_id: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          detail?: NonNullable<Json>;
+          group_id: string;
+          id?: string;
+          invoice_id: string;
+          item_ids: string[];
+          restaurant_id: string;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          detail?: NonNullable<Json>;
+          group_id?: string;
+          id?: string;
+          invoice_id?: string;
+          item_ids?: string[];
+          restaurant_id?: string;
+          title?: string;
+        };
+        Relationships: [];
       };
       menu_item_components: {
         Row: {
@@ -5607,6 +5916,7 @@ export type Database = {
           group_id: string;
           id: string;
           level: Database["menu"]["Enums"]["policy_level"];
+          max_channel_spread_rate: number | null;
           max_drift_rate: number | null;
           max_food_cost_rate: number | null;
           max_list_value: number | null;
@@ -5633,6 +5943,7 @@ export type Database = {
           group_id: string;
           id?: string;
           level: Database["menu"]["Enums"]["policy_level"];
+          max_channel_spread_rate?: number | null;
           max_drift_rate?: number | null;
           max_food_cost_rate?: number | null;
           max_list_value?: number | null;
@@ -5658,6 +5969,7 @@ export type Database = {
           group_id?: string;
           id?: string;
           level?: Database["menu"]["Enums"]["policy_level"];
+          max_channel_spread_rate?: number | null;
           max_drift_rate?: number | null;
           max_food_cost_rate?: number | null;
           max_list_value?: number | null;
@@ -5854,11 +6166,109 @@ export type Database = {
         };
         Relationships: [];
       };
+      weekly_report_deliveries: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          group_id: string;
+          id: string;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          group_id: string;
+          id?: string;
+          user_id: string;
+          week_start: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          group_id?: string;
+          id?: string;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      alert_assignees: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          name: string;
+          user_id: string;
+        }[];
+      };
+      alert_audience: {
+        Args: { p_kind: Database["menu"]["Enums"]["alert_kind"] };
+        Returns: string[];
+      };
+      alert_findings: {
+        Args: { p_as_of?: string; p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          channel_id: string;
+          kind: Database["menu"]["Enums"]["alert_kind"];
+          observed: number;
+          per_unit: number;
+          reliability: Database["costing"]["Enums"]["cost_reliability"];
+          severity: Database["menu"]["Enums"]["alert_severity"];
+          suggested_action: string;
+          suggested_list_value: number;
+          summary: string;
+          threshold: number;
+          value_unit: string;
+        }[];
+      };
+      alert_kind_label: {
+        Args: { p_kind: Database["menu"]["Enums"]["alert_kind"] };
+        Returns: string;
+      };
+      alert_recipients: { Args: { p_restaurant_id: string; p_roles: string[] }; Returns: string[] };
+      alert_value_moved: {
+        Args: { p_before: number; p_now: number; p_threshold: number; p_unit: string };
+        Returns: boolean;
+      };
+      alerts_list: {
+        Args: { p_include_resolved?: boolean; p_restaurant_id?: string };
+        Returns: {
+          assignee_id: string;
+          assignee_name: string;
+          audience: string;
+          can_manage: boolean;
+          channel_id: string;
+          channel_name: string;
+          cost_reliability: Database["costing"]["Enums"]["cost_reliability"];
+          id: string;
+          item_name: string;
+          kind: Database["menu"]["Enums"]["alert_kind"];
+          kind_label: string;
+          menu_item_id: string;
+          monthly_impact_amount: number;
+          observed_margin_value: number;
+          opened_at: string;
+          per_unit_amount: number;
+          priority: number;
+          resolved_at: string;
+          restaurant_id: string;
+          restaurant_name: string;
+          severity: Database["menu"]["Enums"]["alert_severity"];
+          snoozed_until: string;
+          status: Database["menu"]["Enums"]["alert_status"];
+          status_reason: string;
+          suggested_action: string;
+          suggested_list_value: number;
+          summary: string;
+          threshold_margin_value: number;
+          value_unit: string;
+        }[];
+      };
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       base_channel: { Args: { p_group_id: string }; Returns: string };
       can_follow_brand: {
@@ -5903,7 +6313,25 @@ export type Database = {
         Args: { p_batch_id: string; p_comment?: string; p_decision: string };
         Returns: Json;
       };
+      deliver_alerts: { Args: Record<PropertyKey, never>; Returns: number };
       effective_recipe: { Args: { p_recipe_id: string; p_restaurant_id: string }; Returns: string };
+      enqueue_alert_check: {
+        Args: {
+          p_group_id: string;
+          p_invoice_id?: string;
+          p_menu_item_ids?: string[];
+          p_reason: string;
+          p_recipe_ids?: string[];
+          p_restaurant_ids?: string[];
+        };
+        Returns: undefined;
+      };
+      evaluate_alerts: {
+        Args: { p_group_id: string; p_menu_item_ids?: string[]; p_restaurant_ids?: string[] };
+        Returns: number;
+      };
+      evaluate_all_alerts: { Args: Record<PropertyKey, never>; Returns: number };
+      home_panel: { Args: { p_restaurant_id: string }; Returns: Json };
       item_channel_margins: {
         Args: { p_menu_item_id: string; p_restaurant_id: string };
         Returns: {
@@ -6040,6 +6468,7 @@ export type Database = {
         }[];
       };
       item_sheet: { Args: { p_menu_item_id: string; p_restaurant_id: string }; Returns: Json };
+      items_for_recipes: { Args: { p_recipe_ids: string[] }; Returns: string[] };
       margin_math: {
         Args: {
           p_channel_rate: number;
@@ -6060,6 +6489,7 @@ export type Database = {
           variable_costs: number;
         }[];
       };
+      money_text: { Args: { p_value: number }; Returns: string };
       new_item_candidates: {
         Args: { p_restaurant_id: string };
         Returns: {
@@ -6087,11 +6517,19 @@ export type Database = {
           valid_from: string;
         }[];
       };
+      notify_invoice_drift: {
+        Args: { p_invoice_id: string; p_recipe_ids: string[]; p_restaurant_ids: string[] };
+        Returns: boolean;
+      };
+      notify_new_red: { Args: { p_alert_id: string }; Returns: undefined };
+      process_alert_queue: { Args: { p_limit?: number }; Returns: number };
       propose_prices: { Args: { p_items: Json; p_reason: string }; Returns: Json };
+      rate_text: { Args: { p_value: number }; Returns: string };
       resolve_policy: {
         Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
         Returns: {
           grace_days: number;
+          max_channel_spread_rate: number;
           max_drift_rate: number;
           max_food_cost_rate: number;
           max_list_value: number;
@@ -6112,6 +6550,7 @@ export type Database = {
         };
         Returns: {
           grace_days: number;
+          max_channel_spread_rate: number;
           max_drift_rate: number;
           max_food_cost_rate: number;
           max_list_value: number;
@@ -6184,6 +6623,17 @@ export type Database = {
         Args: { p_changes: Json; p_group_id: string; p_reason: string; p_restaurant_id: string };
         Returns: Json;
       };
+      send_weekly_reports: { Args: { p_week_start?: string }; Returns: number };
+      set_alert_status: {
+        Args: {
+          p_alert_id: string;
+          p_assignee_id?: string;
+          p_reason: string;
+          p_snoozed_until?: string;
+          p_status: Database["menu"]["Enums"]["alert_status"];
+        };
+        Returns: Json;
+      };
       set_channel_terms: {
         Args: {
           p_channel_fee_rate: number;
@@ -6245,9 +6695,29 @@ export type Database = {
         Returns: undefined;
       };
       visible_brand_ids: { Args: { p_permission: string }; Returns: string[] };
+      weekly_report_text: { Args: { p_user_id: string; p_week_start: string }; Returns: string };
       weighted_food_cost: { Args: { p_rows: Json }; Returns: number };
     };
     Enums: {
+      alert_kind:
+        | "mapping_missing"
+        | "no_recipe"
+        | "no_price"
+        | "cost_drift"
+        | "food_cost_high"
+        | "margin_below_floor"
+        | "channel_unprofitable"
+        | "price_inconsistent"
+        | "discount_leak"
+        | "popularity_drop"
+        | "puzzle_low_exposure"
+        | "quadrant_change"
+        | "cover_margin_low"
+        | "theoretical_vs_actual"
+        | "stale_data"
+        | "pos_name_changed";
+      alert_severity: "red" | "yellow" | "info";
+      alert_status: "open" | "seen" | "assigned" | "snoozed" | "resolved";
       component_kind: "base" | "variant" | "side" | "modifier";
       menu_item_status: "active" | "seasonal" | "trial" | "retired";
       menu_tag:
@@ -9213,6 +9683,10 @@ export type Database = {
       };
       days_from: { Args: { p_value: Json }; Returns: number[] };
       discard_article: { Args: { p_id: string; p_reason: string }; Returns: Json };
+      dispatchable: {
+        Args: { p_channel: Database["purchasing"]["Enums"]["channel"]; p_source_table: string };
+        Returns: boolean;
+      };
       distinct_billing_modes: {
         Args: { p_modes: Database["purchasing"]["Enums"]["billing_mode"][] };
         Returns: boolean;
@@ -11657,6 +12131,9 @@ export const Constants = {
         "payment_due",
         "account_changed",
         "ingredient_created",
+        "menu_alert",
+        "menu_invoice_drift",
+        "menu_weekly_report",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],
@@ -11703,6 +12180,26 @@ export const Constants = {
   },
   menu: {
     Enums: {
+      alert_kind: [
+        "mapping_missing",
+        "no_recipe",
+        "no_price",
+        "cost_drift",
+        "food_cost_high",
+        "margin_below_floor",
+        "channel_unprofitable",
+        "price_inconsistent",
+        "discount_leak",
+        "popularity_drop",
+        "puzzle_low_exposure",
+        "quadrant_change",
+        "cover_margin_low",
+        "theoretical_vs_actual",
+        "stale_data",
+        "pos_name_changed",
+      ],
+      alert_severity: ["red", "yellow", "info"],
+      alert_status: ["open", "seen", "assigned", "snoozed", "resolved"],
       component_kind: ["base", "variant", "side", "modifier"],
       menu_item_status: ["active", "seasonal", "trial", "retired"],
       menu_tag: [

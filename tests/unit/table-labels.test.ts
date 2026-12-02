@@ -17,6 +17,8 @@ const UNAUDITED = new Set<string>([
   "costing.recipe_cost_current",
   "costing.recipe_cost_snapshot_lines",
   "costing.recipe_cost_snapshots",
+  // La cola de reevaluación de alarmas, como la de costos (ADR-0076).
+  "menu.alert_queue",
   "org.provinces",
   "org.time_zones",
 ]);
