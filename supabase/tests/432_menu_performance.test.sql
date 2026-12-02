@@ -1,10 +1,11 @@
 -- Fase 4, Prompt 1 (ADR-0074): la lectura de márgenes de un local con 80 platos, con precio y condiciones, por
 -- debajo de 300 ms (regla del proyecto para lo que leen las pantallas). Datos generados en la transacción.
+-- Prompt 3 (ADR-0076): el control de alarmas de ese local y la bandeja de Alarmas, con los mismos 80 platos.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(2);
+select plan(4);
 
 create function pg_temp.u(p_n int) returns uuid language sql as $$
   select format('00000000-0000-4000-8000-%s', lpad(p_n::text, 12, '0'))::uuid
@@ -49,6 +50,35 @@ select is((select count(*)::int from menu.item_margins(pg_temp.u(201))), 0,
           'sin sesión, nada (la lectura pide permiso)');
 select ok(pg_temp.ms(402, format('select count(*) from menu.item_margins(%L)', pg_temp.u(201))) < 300,
           'los márgenes de un local con 80 platos, en menos de 300 ms');
+
+-- El primer control abre todas las alarmas (con su historia, su auditoría y la campana): es un trabajo de fondo y se
+-- informa. El de todas las noches y el de cada minuto, sin cambios, tiene que entrar en 300 ms.
+create temporary table started as select clock_timestamp() as at;
+select menu.evaluate_alerts(pg_temp.u(1), array[pg_temp.u(201)]);
+create temporary table first_ms as
+  select (extract(epoch from clock_timestamp() - (select at from started)) * 1000)::numeric(10,0) as ms;
+-- Sin cambios: la mediana de 3 controles (uno solo puede salir alto por la máquina, no por la función).
+create function pg_temp.control_ms() returns numeric language plpgsql as $$
+declare
+  v_start timestamptz;
+  v_times numeric[] := '{}';
+begin
+  for i in 1..3 loop
+    v_start := clock_timestamp();
+    perform menu.evaluate_alerts(pg_temp.u(1), array[pg_temp.u(201)]);
+    v_times := v_times || (extract(epoch from clock_timestamp() - v_start) * 1000)::numeric;
+  end loop;
+  return (select x from unnest(v_times) x order by x offset 1 limit 1);
+end
+$$;
+create temporary table control_ms as select pg_temp.control_ms()::numeric(10,0) as ms;
+select diag('Control de alarmas de un local con 80 platos: el primero (abre ' ||
+            (select count(*) from menu.alerts where restaurant_id = pg_temp.u(201)) || ' alarmas) ' ||
+            (select ms from first_ms) || ' ms; sin cambios ' || (select ms from control_ms) || ' ms');
+select ok((select ms from control_ms) < 300,
+          'el control de alarmas de un local con 80 platos, sin cambios, en menos de 300 ms');
+select ok(pg_temp.ms(402, format('select count(*) from menu.alerts_list(%L)', pg_temp.u(201))) < 300,
+          'la bandeja de Alarmas del local, en menos de 300 ms');
 
 select * from finish();
 rollback;

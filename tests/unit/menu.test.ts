@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ALERT_TABS,
+  SEVERITY,
+  alertTab,
+  alertsLabel,
   changedPricesLabel,
+  countByKind,
+  inTab,
+  perPlate,
   money,
   parseListValue,
   percent,
@@ -96,5 +103,55 @@ describe("formatos y celdas", () => {
     expect(changedPricesLabel(0)).toBe("Sin cambios");
     expect(changedPricesLabel(1)).toBe("1 precio cambiado");
     expect(changedPricesLabel(3)).toBe("3 precios cambiados");
+  });
+});
+
+// Alarmas (Prompt 3, ADR-0076): las pestañas de estado, la plata por plato y el panel de tipos.
+describe("alarmas", () => {
+  it("la severidad siempre va con palabra", () => {
+    expect(SEVERITY.red).toEqual({ label: "Crítico", status: "bad" });
+    expect(SEVERITY.yellow).toEqual({ label: "Atención", status: "warn" });
+    expect(SEVERITY.info).toEqual({ label: "Información", status: "info" });
+  });
+
+  it("las abiertas juntan las abiertas y las vistas; un estado desconocido va a Abiertas", () => {
+    const abiertas = alertTab(undefined);
+    expect(abiertas.label).toBe("Abiertas");
+    expect(alertTab("cualquiera")).toBe(abiertas);
+    expect(inTab("open", abiertas)).toBe(true);
+    expect(inTab("seen", abiertas)).toBe(true);
+    expect(inTab("snoozed", abiertas)).toBe(false);
+    expect(inTab("snoozed", alertTab("pospuestas"))).toBe(true);
+    expect(inTab("resolved", alertTab("resueltas"))).toBe(true);
+    // Cada estado está en una sola pestaña.
+    for (const s of ["open", "seen", "assigned", "snoozed", "resolved"] as const)
+      expect(ALERT_TABS.filter((t) => inTab(s, t))).toHaveLength(1);
+  });
+
+  it("la plata por plato: sin dato o sin pérdida, raya (nunca $ 0)", () => {
+    expect(perPlate(820)).toBe("$ 820 por plato");
+    expect(perPlate(0)).toBe("—");
+    expect(perPlate(null)).toBe("—");
+  });
+
+  it("el panel de tipos cuenta por tipo, en el orden del catálogo", () => {
+    const a = (kind: "no_recipe" | "cost_drift", kind_label: string) => ({ kind, kind_label });
+    expect(
+      countByKind([
+        a("no_recipe", "Sin costo confiable"),
+        a("cost_drift", "Perdió margen"),
+        a("no_recipe", "Sin costo confiable"),
+      ]),
+    ).toEqual([
+      { id: "no_recipe", name: "Sin costo confiable", count: 2 },
+      { id: "cost_drift", name: "Perdió margen", count: 1 },
+    ]);
+    expect(countByKind([])).toEqual([]);
+  });
+
+  it("cuenta las alarmas con su palabra", () => {
+    expect(alertsLabel(1)).toBe("1 alarma");
+    expect(alertsLabel(0)).toBe("0 alarmas");
+    expect(alertsLabel(3)).toBe("3 alarmas");
   });
 });

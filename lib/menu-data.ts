@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { z } from "zod";
 
+import { ALERT_KINDS } from "@/lib/menu";
 import { createClient } from "@/lib/supabase/server";
 
 // Lecturas de Precios y Carta (Fase 4, ADR-0074 y ADR-0075). Todo pasa por la base con la sesión de la persona: el
@@ -274,6 +276,7 @@ const settingsSchema = z.object({
       max_food_cost_rate: numOrNull,
       min_margin_amount: numOrNull,
       max_drift_rate: numOrNull,
+      max_channel_spread_rate: numOrNull,
     }),
   ),
   channels: z
@@ -374,4 +377,119 @@ export async function getPlaceInfo(
     .maybeSingle();
   if (error) failed("el local");
   return data ? { brandId: data.brand_id, groupId: data.group_id, name: data.name } : null;
+}
+
+// ---------------------------------------------------------------------------
+// Alarmas e Inicio (Prompt 3, ADR-0076)
+// ---------------------------------------------------------------------------
+const alertRow = z.object({
+  id: z.string(),
+  restaurant_id: z.string(),
+  restaurant_name: z.string(),
+  menu_item_id: z.string(),
+  item_name: z.string(),
+  channel_id: z.string().nullable(),
+  channel_name: z.string().nullable(),
+  kind: z.enum(ALERT_KINDS),
+  kind_label: z.string(),
+  severity: z.enum(["red", "yellow", "info"]),
+  status: z.enum(["open", "seen", "assigned", "snoozed", "resolved"]),
+  value_unit: z.enum(["rate", "amount"]).nullable(),
+  observed_margin_value: numOrNull,
+  threshold_margin_value: numOrNull,
+  per_unit_amount: numOrNull,
+  monthly_impact_amount: numOrNull,
+  priority: num,
+  cost_reliability: z.enum(["verified", "estimated", "stale", "incomplete"]).nullable(),
+  summary: z.string(),
+  suggested_action: z.string().nullable(),
+  suggested_list_value: numOrNull,
+  audience: z.string(),
+  assignee_id: z.string().nullable(),
+  assignee_name: z.string().nullable(),
+  snoozed_until: z.string().nullable(),
+  status_reason: z.string().nullable(),
+  opened_at: z.string(),
+  resolved_at: z.string().nullable(),
+  can_manage: z.boolean(),
+});
+export type AlertRow = z.infer<typeof alertRow>;
+
+// Las alarmas del local (las resueltas, de los últimos 30 días), priorizadas. Solo a quien ve márgenes y costos. Una
+// sola lectura por pedido: la usan las pestañas (el número de Alarmas) y la pantalla.
+export const getAlerts = cache(async (restaurantId: string): Promise<AlertRow[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("menu")
+    .rpc("alerts_list", { p_restaurant_id: restaurantId });
+  if (error) failed("las alarmas");
+  return z.array(alertRow).parse(data ?? []);
+});
+
+// A quién se le puede asignar una alarma del local (quienes las gestionan ahí).
+export async function getAlertAssignees(
+  restaurantId: string,
+): Promise<{ user_id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("menu")
+    .rpc("alert_assignees", { p_restaurant_id: restaurantId });
+  if (error) failed("a quién asignar");
+  return z.array(z.object({ user_id: z.string(), name: z.string() })).parse(data ?? []);
+}
+
+const homePanel = z.object({
+  can_see_margins: z.boolean(),
+  can_manage_alerts: z.boolean(),
+  invoice_notice: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      created_at: z.string(),
+      item_ids: z.array(z.string()),
+    })
+    .nullable(),
+  pending: z.array(
+    z.object({
+      batch_id: z.string(),
+      count: num,
+      created_at: z.string(),
+      reason: z.string().nullable(),
+    }),
+  ),
+});
+export type HomePanel = z.infer<typeof homePanel>;
+// El Inicio: el aviso de factura de los últimos 7 días y los precios del local pendientes de aprobar.
+export async function getHomePanel(restaurantId: string): Promise<HomePanel | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("menu")
+    .rpc("home_panel", { p_restaurant_id: restaurantId });
+  if (error) failed("el Inicio de la carta");
+  return data ? homePanel.parse(data) : null;
+}
+
+// El aviso de una factura (de ?factura= en Platos): su texto y los platos de ese local. La RLS deja verlo a quien ve
+// márgenes en alguno de sus locales.
+export async function getInvoiceNotice(
+  noticeId: string,
+  restaurantId: string,
+): Promise<{ title: string; itemIds: string[] } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("menu")
+    .from("invoice_drift_notices")
+    .select("title, detail")
+    .eq("id", noticeId)
+    .maybeSingle();
+  if (error) failed("el aviso de la factura");
+  if (!data) return null;
+  const detail = z
+    .array(z.object({ menu_item_id: z.string(), restaurant_id: z.string() }))
+    .catch([])
+    .parse(data.detail);
+  return {
+    title: data.title,
+    itemIds: detail.filter((d) => d.restaurant_id === restaurantId).map((d) => d.menu_item_id),
+  };
 }

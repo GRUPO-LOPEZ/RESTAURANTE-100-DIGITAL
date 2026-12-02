@@ -1,4 +1,4 @@
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import { UtensilsCrossed } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
@@ -14,8 +14,7 @@ import { GroupPanel } from "@/components/ui/group-panel";
 import { Metric } from "@/components/ui/metric";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
-import { getMenus, getMySession, requireMenu } from "@/lib/auth/session";
-import { resolveMenuPlace } from "@/lib/costs";
+import { getMenus, requireMenu } from "@/lib/auth/session";
 import { first, uuidOrUndefined } from "@/lib/data";
 import { listHref, plainParams } from "@/lib/list-params";
 import { outOfPolicy, percent, platesMetrics, type MenuTag } from "@/lib/menu";
@@ -24,6 +23,7 @@ import {
   getCategoryCounts,
   getItemMargins,
   getMenuSettings,
+  getInvoiceNotice,
   getNewItemCandidates,
   getOpenTags,
   getPlaceInfo,
@@ -31,16 +31,12 @@ import {
   proposeScope,
 } from "@/lib/menu-data";
 import type { VatCondition } from "@/lib/menu-math";
+import { menuPlaceOf as placeOf } from "@/lib/menu-place";
 
 // Precios y Carta, pestaña Platos (Fase 4, ADR-0075), listado tipo C del boceto aprobado: ¿qué platos ganan poco y a
 // cuánto hay que venderlos? A la izquierda, los rubros de menú; arriba, 4 indicadores; la tabla con su propio scroll y
 // la repreciación en planilla (mejora 1). El local sale del selector de arriba; con «Todos mis locales» se pide acá.
 const PATH = "/precios-y-carta/platos";
-
-const placeOf = cache(async (requested: string | undefined) => {
-  const session = await getMySession();
-  return resolveMenuPlace(session.user_id ?? undefined, requested);
-});
 
 export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta/platos">) {
   return (
@@ -60,13 +56,22 @@ export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta
       }
     >
       <Suspense fallback={null}>
-        <MenuTabs current="platos" />
+        <PlatesTabs searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={<Loading />}>
         <Plates searchParams={searchParams} />
       </Suspense>
     </AppShell>
   );
+}
+
+async function PlatesTabs({
+  searchParams,
+}: {
+  searchParams: PageProps<"/precios-y-carta/platos">["searchParams"];
+}) {
+  const raw = await searchParams;
+  return <MenuTabs current="platos" local={first(raw.local)} />;
 }
 
 // Cuántos platos tiene la carta del local, y de cuál (como el boceto).
@@ -157,6 +162,9 @@ async function Plates({
   const channel = channels.find((c) => c.channel_id === first(raw.canal) && !c.is_base);
   const search = (first(raw.q) ?? "").trim().slice(0, 80);
   const stateRaw = first(raw.estado) ?? "";
+  // Desde el aviso de una factura (mejora 2): los platos de este local que pasaron la deriva con ella.
+  const noticeId = uuidOrUndefined(first(raw.factura));
+  const notice = noticeId && margins ? await getInvoiceNotice(noticeId, place.id) : null;
   const stateFilter = STATES.find((s) => s.value === stateRaw)?.value ?? "";
 
   const [all, scope, settings] = await Promise.all([
@@ -166,6 +174,7 @@ async function Plates({
   ]);
   const tags = await getOpenTags(all.map((r) => r.menu_item_id));
   const rows: RepricingRow[] = all
+    .filter((r) => !notice || notice.itemIds.includes(r.menu_item_id))
     .filter((r) =>
       stateFilter === "fuera"
         ? outOfPolicy(r)
@@ -201,6 +210,7 @@ async function Plates({
   const active = [
     search ? { label: `Buscar: «${search}»`, removeHref: remove("q") } : null,
     category ? { label: `Rubro: ${category.name}`, removeHref: remove("rubro") } : null,
+    notice ? { label: `Del aviso: ${notice.title}`, removeHref: remove("factura") } : null,
   ].filter((x): x is { label: string; removeHref: string } => x !== null);
   const here = listHref(PATH, params, {});
   const keep = (omit: string) =>

@@ -1347,8 +1347,8 @@ begin
   insert into menu.pricing_policies (group_id, level, max_drift_rate, grace_days, rounding)
   values (v_group, 'group', 0.10, 35, '00');
   insert into menu.pricing_policies (group_id, level, category_id, target_food_cost_rate, max_food_cost_rate,
-                                     min_margin_amount)
-  values (v_group, 'category', '00000000-0000-4000-8000-000000001062', 0.28, 0.32, 7000);
+                                     min_margin_amount, max_channel_spread_rate)
+  values (v_group, 'category', '00000000-0000-4000-8000-000000001062', 0.28, 0.32, 7000, 0.15);
 
   -- Precios de carta ya aprobados (sin solicitud: son datos de prueba).
   insert into menu.sale_prices (group_id, menu_item_id, brand_id, restaurant_id, channel_id, list_value, vat_rate,
@@ -1396,6 +1396,30 @@ begin
                                             target_profit_amount)
   values (v_group, '00000000-0000-4000-8000-000000000201', date_trunc('month', recipes.today())::date, 18000000, 6000,
           4500000);
+
+  -- Alarmas (Prompt 3, ADR-0076): un aviso de factura de prueba en Pastas Centro y el primer control, como el de la
+  -- noche. La factura-remito A 0003-00004568 de Lácteos Demo es una copia, en Pastas Centro y sin renglones, de la 4567
+  -- de Parrilla Centro: hace de la que subió el Spaghetti, que perdió margen (el aviso va antes del control, como en la
+  -- cola). Es un dato de prueba para ver el aviso en el Inicio; el flujo real lo prueba la pgTAP 435.
+  insert into purchasing.invoices
+  select (jsonb_populate_record(null::purchasing.invoices, to_jsonb(i) || jsonb_build_object(
+            'id', '00000000-0000-4000-8000-000000004568', 'number', 4568,
+            'restaurant_id', '00000000-0000-4000-8000-000000000201',
+            'brand_id', '00000000-0000-4000-8000-000000000101'))).*
+    from purchasing.invoices i
+   where i.supplier_id = '00000000-0000-4000-8000-000000000903' and i.invoice_class = 'invoice_remito_a'
+     and i.number = 4567;
+  perform menu.notify_invoice_drift('00000000-0000-4000-8000-000000004568',
+    array['00000000-0000-4000-8000-000000001107'::uuid], array['00000000-0000-4000-8000-000000000201'::uuid]);
+  perform menu.evaluate_alerts(v_group);
+  -- El seed no manda mails ni deja la campana llena: los avisos quedan leídos (se ven en la campana y en el Inicio),
+  -- los mails cancelados y la cola vacía, porque el control de arriba ya miró todos los platos.
+  update core.notifications set read_at = now()
+   where kind in ('menu_alert', 'menu_invoice_drift') and read_at is null;
+  update purchasing.outbound_messages set status = 'cancelled'
+   where source_table in ('menu_alert_digests', 'menu_weekly_reports', 'menu_invoice_drift_notices')
+     and status = 'queued';
+  delete from menu.alert_queue;
 end
 $$;
 

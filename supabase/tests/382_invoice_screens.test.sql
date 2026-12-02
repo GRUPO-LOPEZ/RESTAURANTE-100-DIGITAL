@@ -1,7 +1,8 @@
 -- Fase 3, Prompt 5B (ADR-0058): las lecturas de las pantallas de facturas, con las facturas del seed.
 -- Personas del seed: ...0404 gerente (local ...201), ...0407 controller, ...0408 compras (las cargó todas), ...0409 cocinero,
--- ...0411 gerente de ...201 y ...202. Locales: ...202 Demo Pastas Norte (2 facturas), ...203 Demo Parrilla Centro (7).
--- Facturas del seed: 3 cargadas, 3 observadas y 3 conformes y liberadas (las da el Controller, «doble firma»).
+-- ...0411 gerente de ...201 y ...202. Locales: ...201 Demo Pastas Centro (1, la 4568 del aviso de la carta, ADR-0076),
+-- ...202 Demo Pastas Norte (2 facturas), ...203 Demo Parrilla Centro (7).
+-- Facturas del seed: 3 cargadas, 3 observadas y 4 conformes y liberadas (las da el Controller, «doble firma»).
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
@@ -56,12 +57,12 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Listado
 -- ---------------------------------------------------------------------------
-select is(pg_temp.q(pg_temp.u(408), 'select max(total) from purchasing.invoice_list()'), '9',
-          'Compras ve las 9 facturas del seed (todas menos las canceladas)');
-select is(pg_temp.list_count(408, 'p_limit => 50'), 9, 'y las trae en una página de 50');
+select is(pg_temp.q(pg_temp.u(408), 'select max(total) from purchasing.invoice_list()'), '10',
+          'Compras ve las 10 facturas del seed (todas menos las canceladas)');
+select is(pg_temp.list_count(408, 'p_limit => 50'), 10, 'y las trae en una página de 50');
 select is(pg_temp.list_count(408, '''loaded'''), 3, 'pestaña cargadas: 3');
 select is(pg_temp.list_count(408, '''observed'''), 3, 'pestaña observadas: 3');
-select is(pg_temp.list_count(408, '''released'''), 2, 'pestaña conformes y liberadas: 2 (la A de Lácteos ya está pagada, Prompt 6)');
+select is(pg_temp.list_count(408, '''released'''), 3, 'pestaña conformes y liberadas: 3 (la A de Lácteos ya está pagada, Prompt 6)');
 select is(pg_temp.list_count(408, format('p_restaurant_id => %L', pg_temp.u(202))), 2, 'filtra por local');
 select is(pg_temp.list_count(408, format('p_from => %L, p_to => %L', recipes.today() + 1, recipes.today() + 2)), 0,
           'filtra por fecha');
@@ -73,7 +74,7 @@ select is(pg_temp.q(pg_temp.u(408), format('select cardinality(failed) from purc
                                            'loaded', pg_temp.inv(12))),
           '0', 'una cargada sin controlar no tiene fallas');
 select is(pg_temp.list_count(409, 'p_limit => 50'), 0, 'el cocinero no ve facturas');
-select is(pg_temp.list_count(411, 'p_limit => 50'), 2, 'el gerente de dos locales ve solo las de sus locales');
+select is(pg_temp.list_count(411, 'p_limit => 50'), 3, 'el gerente de dos locales ve solo las de sus locales');
 select is(pg_temp.q(null, 'select count(*) from purchasing.invoice_list()'), 'ERROR 42501',
           'sin sesión no se llama');
 

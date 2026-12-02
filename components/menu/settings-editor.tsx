@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 // hasta que estén, el sistema no inventa valores. Todo se guarda junto, con motivo, en una transacción
 // (menu.save_settings). Los porcentajes se escriben como «28» (28 %) y se guardan como fracción.
 
-type CatDraft = { target: string; max: string; minMargin: string; drift: string };
+type CatDraft = { target: string; max: string; minMargin: string; drift: string; spread: string };
 type ChanDraft = { inUse: boolean; fee: string; packaging: string };
 type Draft = {
   rounding: "00" | "50" | "";
@@ -61,6 +61,7 @@ function initialDraft(s: MenuSettings): Draft {
           max: pctText(c.max_food_cost_rate),
           minMargin: moneyText(c.min_margin_amount),
           drift: pctText(c.max_drift_rate),
+          spread: pctText(c.max_channel_spread_rate),
         },
       ]),
     ),
@@ -121,6 +122,7 @@ export function SettingsEditor({
       ["max", "max_food_cost_rate", parsePct],
       ["minMargin", "min_margin_amount", parseMoney],
       ["drift", "max_drift_rate", parsePct],
+      ["spread", "max_channel_spread_rate", parsePct],
     ];
     for (const [k, col, parse] of fields) {
       if (d[k] === s0[k]) continue;
@@ -233,17 +235,20 @@ export function SettingsEditor({
                 <th scope="col" className="py-1 text-left font-medium">
                   Rubro
                 </th>
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className="py-1 pl-3 text-right font-medium">
                   Food cost objetivo
                 </th>
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className="py-1 pl-3 text-right font-medium">
                   Food cost máximo
                 </th>
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className="py-1 pl-3 text-right font-medium">
                   Contribución mínima
                 </th>
-                <th scope="col" className="py-1 text-right font-medium">
+                <th scope="col" className="py-1 pl-3 text-right font-medium">
                   Deriva máxima
+                </th>
+                <th scope="col" className="py-1 pl-3 text-right font-medium">
+                  Diferencia máxima entre canales
                 </th>
               </tr>
             </thead>
@@ -270,9 +275,10 @@ export function SettingsEditor({
                         ["max", "%", `Food cost máximo de ${c.name}`],
                         ["minMargin", "$", `Contribución mínima de ${c.name}`],
                         ["drift", "%", `Deriva máxima de ${c.name}`],
+                        ["spread", "%", `Diferencia máxima entre canales de ${c.name}`],
                       ] as const
                     ).map(([k, unit, label]) => (
-                      <td key={k} className="py-1 text-right">
+                      <td key={k} className="py-1 pl-3 text-right">
                         <Cell
                           label={label}
                           unit={unit}
@@ -598,7 +604,7 @@ function Cell({
         placeholder={unit === "%" ? "__" : "____"}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "w-20 text-right tabular-nums",
+          unit === "%" ? "w-16 text-right tabular-nums" : "w-20 text-right tabular-nums",
           value.trim() === "" && "border-dashed border-warn-ink bg-warn placeholder:text-warn-ink",
           changed && "border-2 border-dashed border-ink",
           invalid && "border-2 border-bad-ink",

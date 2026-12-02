@@ -11,10 +11,10 @@ import { FormInput } from "@/components/ui/form";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
 import { createChannelAction } from "@/app/precios-y-carta/actions";
-import { getMySession, requireMenu } from "@/lib/auth/session";
-import { resolveMenuPlace } from "@/lib/costs";
+import { requireMenu } from "@/lib/auth/session";
 import { first } from "@/lib/data";
 import { getMenuGroupId, getMenuSettings } from "@/lib/menu-data";
+import { menuPlaceOf } from "@/lib/menu-place";
 
 // Precios y Carta, pestaña Configuración (Fase 4, ADR-0075): ¿con qué reglas se mide cada plato? Políticas por rubro,
 // redondeo, platos emblema y canales del local. Las casillas amarillas las completa Soy (mejora 6). Edita quien tiene
@@ -37,13 +37,22 @@ export default function ConfiguracionPage({
       }
     >
       <Suspense fallback={null}>
-        <MenuTabs current="configuracion" />
+        <SettingsTabs searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={<Loading />}>
         <Settings searchParams={searchParams} />
       </Suspense>
     </AppShell>
   );
+}
+
+async function SettingsTabs({
+  searchParams,
+}: {
+  searchParams: PageProps<"/precios-y-carta/configuracion">["searchParams"];
+}) {
+  const raw = await searchParams;
+  return <MenuTabs current="configuracion" local={first(raw.local)} />;
 }
 
 // «+ Agregar canal» (criterio 9: los canales salen de una lista del catálogo, con «+ Agregar»).
@@ -73,7 +82,6 @@ async function Settings({
 }) {
   await requireMenu("menuMargins");
   const raw = await searchParams;
-  const session = await getMySession();
   const groupId = await getMenuGroupId();
   if (!groupId)
     return (
@@ -81,7 +89,7 @@ async function Settings({
         Pedile acceso a Dirección.
       </EmptyState>
     );
-  const { places, place } = await resolveMenuPlace(session.user_id ?? undefined, first(raw.local));
+  const { places, place } = await menuPlaceOf(first(raw.local));
   const settings = await getMenuSettings(groupId, place?.id);
   if (!settings)
     return (

@@ -11,7 +11,8 @@ function Tabs({
   className,
 }: {
   label: string;
-  items: { href: string; label: string; current: boolean; count?: number }[];
+  // countLabel: lo que cuenta el número, para el lector de pantalla («abiertas»).
+  items: { href: string; label: string; current: boolean; count?: number; countLabel?: string }[];
   className?: string;
 }) {
   return (
@@ -38,6 +39,7 @@ function Tabs({
               {t.count !== undefined ? (
                 <span className="rounded-sm bg-none px-1.5 text-xs text-none-ink tabular-nums">
                   {t.count}
+                  {t.countLabel ? <span className="sr-only">{` ${t.countLabel}`}</span> : null}
                 </span>
               ) : null}
             </Link>

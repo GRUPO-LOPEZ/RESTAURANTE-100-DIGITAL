@@ -51,18 +51,24 @@ insert into ids select 'salon', menu.base_channel(pg_temp.u(1));
 -- ---------------------------------------------------------------------------
 -- 1. Estructura
 -- ---------------------------------------------------------------------------
+-- Desde el Prompt 3 (ADR-0076), también las alarmas, su historia, los envíos, el aviso de factura, el informe semanal
+-- y la cola de reevaluación (interna, sin auditoría: como la cola de costos).
 select tables_are('menu', array['sales_channels', 'channel_terms', 'menu_items', 'menu_item_tags',
-                                'menu_item_components', 'pricing_policies', 'sale_prices', 'sale_price_costs'],
-                  'las 8 tablas del esquema menu');
+                                'menu_item_components', 'pricing_policies', 'sale_prices', 'sale_price_costs',
+                                'alerts', 'alert_events', 'alert_deliveries', 'invoice_drift_notices',
+                                'weekly_report_deliveries', 'alert_queue'],
+                  'las 14 tablas del esquema menu');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'menu' and c.relkind = 'r' and c.relrowsecurity), 8, 'todas con RLS');
+            where n.nspname = 'menu' and c.relkind = 'r' and c.relrowsecurity), 14, 'todas con RLS');
 select is((select count(*)::int from pg_trigger g join pg_class c on c.oid = g.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'menu' and g.tgname = 'log_change'), 8, 'todas auditadas');
+            where n.nspname = 'menu' and g.tgname = 'log_change'), 13, 'todas auditadas, salvo la cola de reevaluación');
 select is((select array_agg(c.relname::text order by c.relname) from pg_trigger g join pg_class c on c.oid = g.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'menu' and g.tgname = 'insert_only'),
-          array['channel_terms', 'sale_price_costs', 'sale_prices'], 'precios, costos al fijar y condiciones: solo de inserción');
+          array['alert_deliveries', 'alert_events', 'channel_terms', 'invoice_drift_notices', 'sale_price_costs', 'sale_prices',
+                'weekly_report_deliveries'],
+          'precios, costos al fijar, condiciones y la historia de las alarmas: solo de inserción');
 select ok(exists (select 1 from menu.sales_channels c where c.group_id = pg_temp.u(1) and c.is_base and c.code = 'SALON'),
           'el grupo tiene su canal base, Salón, desde que se creó');
 

@@ -38,6 +38,8 @@ const TAG = z.enum([
 type DbResult = { result?: string; message?: string; decided?: number; skipped?: number } | null;
 
 const revalidateMenu = (itemId?: string) => {
+  revalidatePath("/precios-y-carta");
+  revalidatePath("/precios-y-carta/alarmas");
   revalidatePath("/precios-y-carta/platos");
   if (itemId) revalidatePath(`/precios-y-carta/platos/${itemId}`);
   revalidatePath("/aprobaciones");
@@ -239,6 +241,12 @@ const settingsSchema = z.object({
               max_food_cost_rate: rate.optional(),
               min_margin_amount: money.optional(),
               max_drift_rate: rate.optional(),
+              max_channel_spread_rate: rate
+                .refine(
+                  (v) => v === null || v > 0,
+                  "La diferencia entre canales va de 0,01 % para arriba.",
+                )
+                .optional(),
             })
             .strict(),
         )
@@ -407,4 +415,51 @@ export async function saveMonthTargetsAction(
   const result = data as DbResult;
   if (error || result?.result !== "applied") return toActionState(result, error);
   return { status: "ok", message: "Datos del mes guardados." };
+}
+
+// Reconocer, asignar, posponer o cerrar una alarma (Prompt 3, ADR-0076): con motivo; la base valida el permiso en el
+// local, a quién se asigna y el plazo (hasta 90 días).
+const alertStatusSchema = z
+  .object({
+    alertId: uuid,
+    status: z.enum(["seen", "assigned", "snoozed", "resolved"]),
+    reason,
+    snoozedUntil: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí hasta cuándo posponerla.")
+      .optional(),
+    assigneeId: uuid.optional(),
+  })
+  .refine((v) => v.status !== "snoozed" || v.snoozedUntil !== undefined, {
+    message: "Elegí hasta cuándo posponerla.",
+  })
+  .refine((v) => v.status !== "assigned" || v.assigneeId !== undefined, {
+    message: "Elegí a quién se la asignás.",
+  });
+const ALERT_DONE = {
+  seen: "Quedó como vista.",
+  assigned: "Quedó asignada.",
+  snoozed: "Quedó pospuesta.",
+  resolved: "Quedó cerrada.",
+} as const;
+export async function setAlertStatusAction(
+  payload: z.input<typeof alertStatusSchema>,
+): Promise<ActionState> {
+  const parsed = alertStatusSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const { alertId, status, snoozedUntil, assigneeId } = parsed.data;
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("set_alert_status", {
+    p_alert_id: alertId,
+    p_status: status,
+    p_reason: parsed.data.reason,
+    // Pospuesta hasta el final de ese día en la Argentina.
+    p_snoozed_until: snoozedUntil ? `${snoozedUntil}T23:59:59-03:00` : undefined,
+    p_assignee_id: assigneeId,
+  });
+  revalidateMenu();
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: ALERT_DONE[status] };
 }
