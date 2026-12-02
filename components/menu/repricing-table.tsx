@@ -302,11 +302,17 @@ export function RepricingTable({
                             </td>
                           </>
                         ) : null}
-                        <td className="px-2 py-1.5 align-middle whitespace-nowrap">
+                        {/* Si no entra a lo ancho (1440, o la letra de Linux), el estado pasa a dos renglones y se lee
+                            entero: la tabla no se desborda (criterio 13). */}
+                        <td className="min-w-28 px-2 py-1.5 align-middle">
                           {st ? (
-                            <Badge status={st.status}>{st.label}</Badge>
+                            <Badge status={st.status} className="whitespace-normal">
+                              {st.label}
+                            </Badge>
                           ) : (
-                            <Badge status="review">Cambio sin enviar</Badge>
+                            <Badge status="review" className="whitespace-normal">
+                              Cambio sin enviar
+                            </Badge>
                           )}
                         </td>
                       </tr>
