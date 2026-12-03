@@ -1,0 +1,113 @@
+# Prueba de la Fase 4 para Soy: precios, márgenes y alarmas de la carta
+
+La trattoria inventada de las Fases 2 y 3 (en **Demo Pastas Centro**) ahora tiene carta: 9 platos con nombre de fantasía, precios aprobados, un canal de delivery y las políticas de margen de cada rubro. Es para ver la etapa 4.1 funcionando en staging antes de seguir: **cuánto deja cada plato, qué precio sugiere el sistema y qué alarmas avisan** (la compuerta de la 4.1, `docs/fases/fase-4-plan.md`).
+
+**Todo es inventado**: los platos salen de las recetas de prueba de la Fase 2, el canal se llama PedidosYa pero sus comisiones son de mentira, y la factura que sube el osobuco es del Frigorífico «(ficticio)», con número, CAE e importes de prueba. Los avisos van a la campana de las personas de prueba; sus correos son `@ejemplo.test` y no llegan a nadie.
+
+## Qué se carga
+
+| Qué                    | Detalle                                                                                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canal                  | **PedidosYa**, además del salón: en Demo Pastas Centro cobra 28 % de comisión y $ 400 de packaging por plato                                                                                        |
+| Datos del local        | Demo Pastas Centro: 3 % de IIBB y 2 % de medio de pago                                                                                                                                              |
+| Política del grupo     | Deriva máxima 10 % (cuánto puede subir el costo desde que se fijó el precio), 35 días de gracia para un plato en prueba y redondeo a $ 100                                                          |
+| Política de los rubros | Pastas, Risottos y Vegetarianos: food cost objetivo 28 %, máximo 32 % y contribución mínima $ 4.500. Carnes: 30 %, 34 % y $ 5.000. En todos, hasta 15 % de diferencia entre canales                 |
+| Platos                 | 9, de las recetas de la Fase 2. Los carga la Directora de Marca. Todos «Activo» salvo el Pollo al romero, «En prueba»                                                                               |
+| Precios                | De marca, que propone la Directora de Marca y aprueba la Directora General. Uno propio de PedidosYa y una **excepción de Centro** (la Lasaña), que propone el Gerente de Centro y aprueba Dirección |
+| La factura del osobuco | El Frigorífico manda una lista nueva con el osobuco un 35 % más caro. La cocinera pide 3 kg, el Gerente los recibe, Compras carga la factura A 0002-00010650 y la Controller la da por conforme     |
+
+El osobuco va en el ragú, y el ragú en los Tagliatelle: con la factura, el plato pierde margen, se abre su alarma y Dirección recibe **un aviso por la factura** con el precio sugerido.
+
+## Los 9 platos en el salón de Demo Pastas Centro
+
+| Plato                          | Receta (Fase 2)        | Precio de carta   | Costo         | Food cost | Contribución | Sugerido | Alarma                               |
+| ------------------------------ | ---------------------- | ----------------- | ------------- | --------- | ------------ | -------- | ------------------------------------ |
+| Tagliatelle de la nonna        | Tagliatelle al ragú    | $ 15.900          | $ 3.526,39    | 26,8 %    | $ 8.957,08   | $ 19.600 | **Perdió margen** (deriva 22,7 %)    |
+| Fettuccine pomodoro e basilico | Fettuccine al pomodoro | $ 9.900           | $ 1.455,03    | 17,8 %    | $ 6.317,70   | $ 7.600  | **Precio inconsistente** (PedidosYa) |
+| Carbonara romana               | Carbonara              | $ 13.500          | $ 2.313,24    | 20,7 %    | $ 8.285,94   | $ 10.000 | —                                    |
+| Fettuccine Alfredo             | Alfredo                | **sin precio**    | $ 1.698,03    | —         | —            | $ 7.900  | **Sin precio**                       |
+| Ñoquis verdes a la salvia      | Ñoquis                 | $ 11.500          | $ 1.251,16    | 13,2 %    | $ 7.777,77   | $ 7.400  | — (costo desactualizado)             |
+| Risotto alla milanese          | Risotto                | $ 12.900          | **sin costo** | —         | —            | —        | **Sin receta completa**              |
+| Pollo al romero                | Pollo                  | $ 9.500           | $ 2.882,07    | 36,7 %    | $ 4.576,61   | $ 11.700 | — (en prueba: período de gracia)     |
+| Lasaña de berenjenas           | Lasaña                 | $ 15.500 (Centro) | $ 2.874,91    | 22,4 %    | $ 9.294,51   | $ 12.500 | —                                    |
+| Peceto al vino blanco          | Peceto                 | $ 13.500          | $ 4.117,35    | 36,9 %    | $ 6.481,82   | $ 16.700 | **Food cost alto**                   |
+
+Son **5 alarmas abiertas** en Demo Pastas Centro: perdió margen, precio inconsistente, sin precio, sin receta completa y food cost alto.
+
+**Los costos de staging pueden ser algo distintos.** Salen de los precios que dejaron las facturas de la Fase 3 y de lo que se haya cargado después. Los de esta tabla son los del ensayo en una copia local de staging. El paso de Actions imprime la misma tabla con los números reales: **esos son los que valen para el recorrido**. El script controla que las 5 alarmas sean exactamente estas; si no, deshace todo.
+
+### Las cuentas a mano (Tagliatelle de la nonna)
+
+1. **Precio neto de IVA:** $ 15.900 / 1,21 = **$ 13.140,50**. La carta tiene IVA incluido; el margen se calcula sin él.
+2. **Costos variables del salón:** 3 % de IIBB + 2 % de medio de pago = 5 % del neto = **$ 657,02**.
+3. **Contribución:** $ 13.140,50 − $ 657,02 − $ 3.526,39 (costo de la receta) = **$ 8.957,08**. Es lo que deja cada plato para pagar sueldos, alquiler y ganancia.
+4. **Food cost:** $ 3.526,39 / $ 13.140,50 = **26,8 %** (el costo sobre el neto). Está bajo el máximo de Pastas (32 %).
+5. **Deriva:** cuando se aprobó el precio, el plato costaba unos $ 2.873; con el osobuco nuevo cuesta $ 3.526,39: **subió 22,7 %**, más que el 10 % que permite el grupo. Son **$ 653 menos por plato**.
+6. **Sugerido:** el mayor de tres precios, redondeado hacia arriba a $ 100:
+   - por food cost objetivo: $ 3.526,39 / 28 % = $ 12.594 neto → × 1,21 = $ 15.239 → **$ 15.300**;
+   - por contribución mínima: ($ 3.526,39 + $ 4.500) / 95 % = $ 8.449 neto → × 1,21 = $ 10.223 → **$ 10.300**;
+   - para recuperar el food cost que tenía: $ 15.900 × 1,227 = $ 19.513 → **$ 19.600**.
+
+   El mayor es **$ 19.600**.
+
+**El Peceto:** $ 13.500 / 1,21 = $ 11.157,02 neto; $ 4.117,35 / $ 11.157,02 = **36,9 %**, sobre el máximo de Carnes (34 %). Sugerido: $ 4.117,35 / 30 % × 1,21 = $ 16.607 → **$ 16.700**.
+
+**El Pollo al romero** tiene casi el mismo food cost (36,7 %), pero está «En prueba»: no da alarmas de margen durante los 35 días de gracia.
+
+### PedidosYa
+
+Ninguno de los platos tiene precio propio en PedidosYa salvo el **Fettuccine pomodoro e basilico ($ 11.900)**: los demás usan el de la carta. En el canal se suman la comisión y el packaging:
+
+- neto: $ 11.900 / 1,21 = $ 9.834,71;
+- variables: (3 % + 2 % + 28 %) × $ 9.834,71 + $ 400 = **$ 3.645,45**;
+- contribución: $ 9.834,71 − $ 3.645,45 − $ 1.455,03 = **$ 4.734,23**.
+
+Ese precio está **20,2 % arriba** del salón ($ 9.900), más que el 15 % que permite Pastas: alarma de **precio inconsistente**.
+
+### El aviso de la factura
+
+A Dirección (Directora General, Director de Marca y la segunda cuenta de Dirección) le llega a la campana:
+
+> **Factura A 0002-00010650 de Frigorífico El Corral (ficticio): 1 plato quedó sobre la deriva máxima**
+> Subió osobuco un 45,8 %. Tagliatelle de la nonna (Demo Pastas Centro): deriva 22,7 %, sugerido $ 19.600
+
+El porcentaje del osobuco compara con el último precio que tenía el osobuco en el local (el de la Fase 2), no con la lista anterior: por eso es más que el 35 % de la lista. En staging puede dar otro número.
+
+La factura primero queda **observada** (la lista nueva la aceptó Compras, la misma persona que carga la factura) y la Controller la da por conforme: es la doble firma de la Fase 3.
+
+## Cómo se carga (Joaco)
+
+1. Que staging esté activo y que ya estén las **pruebas de las Fases 2 y 3**: esta usa sus recetas, el Frigorífico con su lista aceptada, y el código y la razón social de Demo Pastas Centro.
+2. GitHub → Actions → **Publicar en staging** → Run workflow, desde `main`, con **«Cargar platos y precios de prueba»** y **«Con la anterior: solo ensayar»** tildadas. Tiene que terminar con «Ensayo (DRY_RUN): se hizo todo y se deshizo».
+3. Correrlo de nuevo **sin «solo ensayar»**. El paso termina con dos tablas (los platos con sus números y las alarmas) que se comparan con las de arriba. El paso siguiente, **«Subir las fotos de la carta de prueba»**, termina con «Fotos de la carta de prueba subidas: 3» (la factura y las dos de la recepción).
+4. Volver a correr **«Crear el superadministrador de prueba»**, para que el superadministrador tenga el permiso de gestionar alarmas (del Prompt 3).
+
+Es todo o nada: antes de confirmar, el script controla los estados, los precios de Centro, las 5 alarmas, el aviso de la factura, que la factura quede conforme y las 3 fotos. Si algo no coincide, deshace todo. Si ya se cargó, no hace nada y solo vuelve a listar las fotos (si la subida se cortó, se puede correr de nuevo). Si falta una fase anterior, o la carta de Demo Pastas ya tiene platos, canales o políticas cargados a mano, frena sin tocar nada.
+
+## Recorrido para Soy (15 a 20 minutos)
+
+En la dirección de staging, con el **superadministrador de prueba** (la contraseña la tiene Joaco) y el local **Demo Pastas Centro** elegido arriba.
+
+1. **Inicio de Precios y Carta:** el aviso «Requiere atención» con la factura del osobuco, los indicadores de la carta y las alarmas.
+2. **Platos:** la planilla con el precio, el costo, la contribución, el food cost, la deriva y el sugerido de cada plato. El Tagliatelle con su deriva en rojo; el Pollo con «En prueba»; el Alfredo sin precio.
+3. **La ficha de un plato** (el Fettuccine pomodoro e basilico): el precio y el margen en cada canal; en PedidosYa, la comisión y el packaging.
+4. **Alarmas:** las 5, con su prioridad, el plato y qué hacer.
+5. **Configuración:** el canal PedidosYa, los datos del local y la política de cada rubro.
+
+### Las 3 tareas (la compuerta de la 4.1)
+
+1. **Repreciar el plato que perdió margen.** En Platos, cambiar el precio del Tagliatelle de la nonna por el **sugerido ($ 19.600)**: la contribución y el food cost se recalculan al instante. «Enviar a aprobación» con un motivo.
+2. **Aprobarlo con otra persona.** Nunca aprueba quien propuso, y el superadministrador de prueba no aprueba precios: entrar con la cuenta de **Dirección General de prueba** (`direccion@ejemplo.test`, con su doble verificación: la contraseña la tiene Joaco), ir a **Aprobaciones** y aprobar el precio del Tagliatelle. Volviendo a Platos, el Tagliatelle queda en $ 19.600, con food cost 21,8 %, contribución $ 11.862,04 y deriva 0 %, y **su alarma se cierra sola** (puede tardar hasta un minuto: la cola corre cada minuto). Quedan 4 alarmas abiertas.
+3. **Posponer una alarma.** En Alarmas, la del Peceto: «Gestionar» → «Posponer», con una fecha y un motivo. Pasa a «Pospuestas» y quedan 3 abiertas. Si para esa fecha el Peceto sigue igual, vuelve a abrirse.
+
+## Cómo está hecho
+
+El script es `supabase/staging/demo-menu.sql`. Como los de las Fases 2 y 3, no escribe en las tablas directamente: llama a las funciones de la app (`menu.create_channel`, `menu.save_settings`, `menu.create_menu_item_with_price`, `menu.save_menu_item`, `menu.propose_prices` y `menu.decide_price_batch`; para la factura, las de Compras) con la sesión de cada persona de prueba. Así pasa por el control de permisos (si alguna dice «sin permiso», se corta todo), la doble firma y la auditoría. Al final corre la cola de costos y la de alarmas, como hace la base cada minuto.
+
+En la historia, cada paso lleva el motivo «Prueba de la Fase 4 para Soy (corrida N de GitHub Actions): …».
+
+**Las fotos** de la factura y la recepción se suben como en la Fase 3: el script deja el registro vacío y el paso «Subir las fotos de la carta de prueba» sube `supabase/staging/factura-de-prueba.jpg` en cada ruta.
+
+**Solo para el Grupo Demo y con datos inventados.** Para probarlo en la base local sin dejar nada: `DRY_RUN=1` hace todo y al final lo deshace.
+
+Al armar esta prueba apareció un error del Prompt 3: si subía un insumo de una preparación (el osobuco del ragú), las alarmas y el aviso de la factura no veían el plato que lleva la preparación hasta el control de la noche. Lo corrige la migración `20261225120000_menu_alerts_sub_recipes.sql`.

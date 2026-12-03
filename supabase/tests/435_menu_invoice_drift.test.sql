@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(15);
+select plan(17);
 
 create function pg_temp.u(p_n int) returns uuid language sql as $$
   select format('00000000-0000-4000-8000-%s', lpad(p_n::text, 12, '0'))::uuid
@@ -154,6 +154,21 @@ select ok((select bool_and(n.restaurant_id = i.restaurant_id) from menu.invoice_
 select is(pg_temp.q(pg_temp.u(408), format($s$select coalesce(menu.home_panel(%L) ->> 'invoice_notice', 'sin aviso')$s$,
                                            pg_temp.u(201))),
           'sin aviso', 'el Inicio no le muestra el aviso a quien no ve márgenes (Compras)');
+
+-- ---------------------------------------------------------------------------
+-- 5. Un plato que lleva una preparación (Prompt 4): cuenta entre los que usan esa preparación
+-- ---------------------------------------------------------------------------
+-- Si sube algo de la preparación (por ejemplo, el ragú), la cola anota la preparación, no el plato que la lleva.
+create temporary table sub as
+  select c.sub_recipe_id as prep, i.id as item
+    from menu.menu_items i
+    join recipes.recipe_versions rv on rv.recipe_id = i.recipe_id and rv.status = 'published'
+    join recipes.recipe_components c on c.recipe_version_id = rv.id and c.sub_recipe_id is not null and c.deleted_at is null
+   where i.deleted_at is null and i.recipe_id is distinct from c.sub_recipe_id
+   limit 1;
+select ok(exists (select 1 from sub), 'el seed tiene un plato de carta cuya receta lleva una preparación');
+select ok((select item from sub) in (select menu.items_for_recipes(array[(select prep from sub)])),
+          'el plato que lleva la preparación está entre los que la usan: la alarma y el aviso de la factura lo ven');
 
 select * from finish();
 rollback;
