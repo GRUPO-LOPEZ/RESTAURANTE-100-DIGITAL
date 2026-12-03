@@ -283,8 +283,9 @@ begin
 
   --    Las cajas y cuentas de la razón social de Demo Pastas Centro, para las órdenes de pago (ADR-0070): las carga la
   --    Superadministradora, si no tiene ninguna. Datos inventados (el CBU no es de nadie).
-  if not exists (select 1 from org.legal_entity_accounts a join org.restaurants r on r.legal_entity_id = a.legal_entity_id
-                  where r.id = v_centro and a.deleted_at is null) then
+  -- El alias del local no puede ser «r»: es la variable de los recorridos de este bloque.
+  if not exists (select 1 from org.legal_entity_accounts a join org.restaurants rs on rs.legal_entity_id = a.legal_entity_id
+                  where rs.id = v_centro and a.deleted_at is null) then
     perform pg_temp.as_user(v_admin);
     perform pg_temp.ok(org.save_legal_entity_accounts(
               (select legal_entity_id from org.restaurants where id = v_centro),

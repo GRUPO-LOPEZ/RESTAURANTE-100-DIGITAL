@@ -258,6 +258,69 @@ describe("Staging: compras de prueba (la prueba de la Fase 3 para Soy)", () => {
   });
 });
 
+describe("Staging: platos y precios de prueba (la prueba de la Fase 4 para Soy)", () => {
+  const script = read("supabase/staging/demo-menu.sql");
+  const stepOf = (name: string) =>
+    baseJob.slice(baseJob.indexOf(`name: ${name}`)).split("- name:")[0] ?? "";
+  const load = stepOf("Cargar platos y precios de prueba");
+  const photos = stepOf("Subir las fotos de la carta de prueba");
+  const envOf = (step: string) =>
+    [...step.matchAll(/^ {10}(\w+):/gm)].map(([, name]) => name).sort();
+
+  it("se cargan solo a mano, con la opción tildada, después de las compras y sin otras claves", () => {
+    for (const step of [load, photos]) {
+      expect(step).toContain(
+        "if: github.event_name == 'workflow_dispatch' && inputs.load_demo_menu",
+      );
+    }
+    // Ensayar (DRY_RUN) no sube fotos.
+    expect(photos).toContain("&& !inputs.demo_menu_dry_run");
+    expect(load).toContain("DRY: ${{ inputs.demo_menu_dry_run }}");
+    expect(load).toContain('if [ "$DRY" = "true" ]; then export DRY_RUN=1; fi');
+    expect(load).toContain("-f supabase/staging/demo-menu.sql");
+    expect(envOf(load)).toEqual(["DRY", "FILES_OUT", "PGPASSWORD", "PGSSLMODE", "STAGING_DB_URL"]);
+    // Su propia lista de fotos: no pisa la de la Fase 3.
+    expect(load).toContain("FILES_OUT: ${{ runner.temp }}/fotos-de-la-carta.txt");
+    expect(photos).toContain('list="$RUNNER_TEMP/fotos-de-la-carta.txt"');
+    expect(envOf(photos)).toEqual(["EXPECTED_REF", "SUPABASE_ACCESS_TOKEN"]);
+    expect(photos).toContain("EXPECTED_REF: ${{ steps.target.outputs.project_ref }}");
+    expect(photos).toContain('if [ -z "$EXPECTED_REF" ]; then');
+    const at = (name: string) => baseJob.indexOf(`name: ${name}`);
+    expect(at("Cargar platos y precios de prueba")).toBeGreaterThan(
+      at("Subir las fotos de prueba"),
+    );
+    expect(at("Subir las fotos de la carta de prueba")).toBeGreaterThan(
+      at("Cargar platos y precios de prueba"),
+    );
+  });
+
+  it("sube solo la imagen de prueba, al bucket de compras y a rutas del Grupo Demo", () => {
+    expect(photos).toContain("supabase/staging/factura-de-prueba.jpg");
+    expect(photos).toContain('"ss:///purchasing-documents/$path"');
+    expect(photos).toContain("^00000000-0000-4000-8000-000000000001/(receipts|invoices)/");
+    const cli = photos.split("\n").filter((l) => l.includes("supabase storage"));
+    expect(cli).toHaveLength(2);
+    for (const line of cli) {
+      expect(line).toContain("--linked");
+      expect(line).not.toMatch(/ (--local|--recursive|-r)( |$)/);
+    }
+  });
+
+  it("el script frena sin las Fases 2 y 3, no repite la carga y es todo o nada", () => {
+    expect(script).toContain("\\set ON_ERROR_STOP on");
+    expect(script).toContain("Faltan las recetas publicadas de la prueba de la Fase 2");
+    expect(script).toContain("Falta la prueba de la Fase 3");
+    expect(script).toContain("ya estaba cargada: no se cambia nada");
+    expect(script).toMatch(/^begin;$/m);
+    expect(script).toMatch(/^ {2}commit;$/m);
+    // Solo datos inventados y con las funciones de la app: nada de usuarios, claves ni escrituras directas en la
+    // carta, los precios o las compras.
+    expect(script).not.toMatch(/service_role|encrypted_password|auth\.users/);
+    expect(script).not.toMatch(/insert into (menu|costing|purchasing)\./);
+    expect(script).not.toMatch(/update (menu|costing|purchasing)\./);
+  });
+});
+
 describe("Staging: claves y código de terceros", () => {
   it("nunca carga el seed local ni usa la clave service_role", () => {
     expect(workflow).not.toContain("--include-seed");
