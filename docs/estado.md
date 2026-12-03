@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-02._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) en PR, rama `feat/prueba-carta-soy`. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-03._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) en PR, rama `feat/prueba-carta-soy`. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -19,9 +19,9 @@ _Última actualización: 2026-12-02._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
-  - **Prompt 4 (rama `feat/prueba-carta-soy`): pausado el 2026-12-02, subido sin PR.**
-    - **para retomar:** (1) recrear la copia local de staging y volver a ensayar `demo-menu.sql` con `DRY_RUN=1` y de verdad (se le agregó el corte «la cola de costos estaba ocupada» después del último ensayo); (2) `npm run db:reset` y repetir solas las 19 de Playwright que fallaron en la corrida completa de 2,4 h (esperas de 5 s en una máquina cargada; la de usuarios ya pasó sola): calidad, costos (3), recepción, admin, inicio «sin elegir local», órdenes de compra «Todos mis locales», precios-y-carta-inicio y precios-y-carta «sin scroll, quien edita», precios «Volver a calcular», proveedores (2), rendimientos (2), respuestas, roles y usuarios (2); (3) abrir el PR;
-    - **corrido:** pgTAP completo en verde (91 archivos, 4288), Vitest 741 de 742 (`sync-repo` por tiempo, sola pasa), lint, tipos y formato; Playwright 376 en verde y 19 a repetir;
+  - **Prompt 4 (rama `feat/prueba-carta-soy`): en PR (2026-12-03).**
+    - **retomado el 2026-12-03:** el script con el corte por cola ocupada, ensayado de nuevo en la copia de staging (ensayo y carga real en verde); las 19 de Playwright repetidas pasaron (la de admin, sola: con la del celular antes encuentra el pedido ya hecho);
+    - **corrido:** pgTAP completo en verde (91 archivos, 4288), Vitest 741 de 742 (`sync-repo` por tiempo, sola pasa), lint, tipos y formato; Playwright 376 en verde y las otras 19 al repetirlas;
     - **revisiones:** seguridad apta y base sin graves. Atendido: el comentario de las colas y el corte por la cola ocupada. Queda para después: `items_for_recipes` recorre todos los platos (medir antes de crecer) y más casos pgTAP (variante, combo, dos niveles de preparación). `\o :'files_out'` con comillas no funciona en psql: queda sin comillas (la ruta la fija el workflow);
     - **hecho:** `supabase/staging/demo-menu.sql` (canal PedidosYa, datos de Centro, políticas de los 4 rubros de plato, 9 platos, precios de marca, uno de PedidosYa y una excepción de Centro, y una factura del Frigorífico que sube el osobuco 35 %); las opciones «Cargar platos y precios de prueba» y «solo ensayar» en «Publicar en staging», con su propio paso de fotos; la guía `docs/guias/prueba-fase-4-soy.md`, con las cuentas a mano;
     - **corrección del Prompt 3:** `20261225120000_menu_alerts_sub_recipes.sql`: las alarmas y el aviso de la factura no veían el plato que lleva una preparación (el osobuco del ragú) hasta el control de la noche. pgTAP 435 suma el caso (falla con la función vieja);
