@@ -1423,6 +1423,56 @@ begin
 end
 $$;
 
+-- Ventas (ADR-0077): Pastas Centro sincroniza desde archivos inventados (fuente «file»: nunca la API real) y ya trajo
+-- los tickets de ayer; Pastas Norte no tiene ID de tienda. «Salon» va al salón; «Delivery» llegó sin canal.
+do $$
+declare
+  v_store uuid;
+  v_req   uuid;
+  v_raw   uuid;
+  v_day   date := sales.today() - 1;
+begin
+  perform core.set_change_context('Datos de prueba locales', 'seed');
+  insert into sales.pos_stores (group_id, restaurant_id, source, store_code)
+  values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000201', 'file', 'demo-pce')
+  returning id into v_store;
+  insert into sales.pos_channel_map (group_id, source, type_name, channel_id)
+  select '00000000-0000-4000-8000-000000000001', 'file', 'Salon', c.id
+    from menu.sales_channels c
+   where c.group_id = '00000000-0000-4000-8000-000000000001' and c.is_base and c.deleted_at is null;
+  insert into sales.pos_sync_requests (group_id, restaurant_id, store_id, table_name, requested_date, status, attempts,
+                                       started_at, finished_at, http_status, row_count, skipped_count)
+  values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000201', v_store, 'tickets', v_day,
+          'done', 0, now() - interval '3 hours', now() - interval '3 hours', 200, 4, 0)
+  returning id into v_req;
+  insert into sales.pos_raw_payloads (group_id, sync_request_id, store_id, table_name, requested_date, payload, row_count,
+                                      received_at)
+  values ('00000000-0000-4000-8000-000000000001', v_req, v_store, 'tickets', v_day,
+          jsonb_build_object('tickets', jsonb_build_array(
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1001', 'tiponame', 'Salon', 'mesaname', 'Mesa 4',
+                               'comensales', 3, 'total', 45800, 'factura', '',
+                               'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T21:15:00-03:00',
+                               'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'),
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1002', 'tiponame', 'Salon', 'mesaname', 'Mesa 7',
+                               'comensales', 2, 'total', 31200, 'factura', 'B 0003-00001234',
+                               'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T21:40:00-03:00',
+                               'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'),
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1003', 'tiponame', 'Delivery', 'mesaname', '',
+                               'comensales', 1, 'total', 18900, 'factura', '',
+                               'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T22:05:00-03:00',
+                               'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'),
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1004', 'tiponame', 'Salon', 'mesaname', 'Mesa 2',
+                               'comensales', 4, 'total', 62400, 'factura', '',
+                               'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T22:30:00-03:00',
+                               'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'))),
+          4, now() - interval '3 hours')
+  returning id into v_raw;
+  perform sales.normalize_tickets(v_raw);
+  -- Como en el resto del seed: los avisos quedan leídos y sin mails.
+  update core.notifications set read_at = now() where kind = 'sales_unknown_channel' and read_at is null;
+end
+$$;
+
 -- Ingresos ficticios de los últimos 30 días, para el gráfico del tablero.
 set role audit_owner;
 insert into audit.authentication_security_events (event_type, occurred_at, operation, reason, user_id, email, scope_group_id)

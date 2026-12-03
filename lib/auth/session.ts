@@ -115,6 +115,7 @@ export const getMenus = cache(async () => {
     menuPropose,
     menuPolicies,
     menuMargins,
+    sales,
   ] = await Promise.all([
     check("users.view"),
     check("users.invite"),
@@ -186,6 +187,8 @@ export const getMenus = cache(async () => {
     check("menu.propose_prices"),
     check("menu.manage_policies"),
     check("menu.view_margins"),
+    // Ventas del POS (ADR-0077): la pestaña Ventas de Precios y Carta.
+    check("sales.view"),
   ]);
   return {
     users,
@@ -255,6 +258,7 @@ export const getMenus = cache(async () => {
     menuPropose,
     menuPolicies,
     menuMargins,
+    sales,
   };
 });
 

@@ -20,6 +20,11 @@ const UNAUDITED = new Set<string>([
   // La cola de reevaluación de alarmas, como la de costos (ADR-0076).
   "menu.alert_queue",
   "org.provinces",
+  // Lo importado del POS no se audita fila por fila: la traza es lo crudo, solo de inserción (ADR-0077).
+  "sales.pos_raw_payloads",
+  "sales.pos_sync_requests",
+  "sales.pos_tickets",
+  "sales.sync_clocks",
   "org.time_zones",
 ]);
 

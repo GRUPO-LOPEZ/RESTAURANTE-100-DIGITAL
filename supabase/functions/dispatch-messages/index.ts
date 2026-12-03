@@ -9,7 +9,7 @@
 import nodemailer from "npm:nodemailer@10.6.1";
 
 import { SUPABASE_URL, json, serviceHeaders } from "../_shared/http.ts";
-import { safeError as redact, sameSecret, usableSecret } from "./guard.ts";
+import { safeError as redact, sameSecret, usableSecret } from "../_shared/guard.ts";
 
 // Solo en la máquina de desarrollo (la base local se llama kong:8000): Mailpit, sin cuenta, y una clave de prueba. En
 // staging y producción la dirección es otra y todo sale de los secretos de la función (si faltan, no manda nada).

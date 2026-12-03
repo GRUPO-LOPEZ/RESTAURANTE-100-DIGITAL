@@ -1,4 +1,5 @@
-// Las comprobaciones de la función de envío, sin Deno ni red: se prueban con Vitest (tests/unit/dispatch-guard.test.ts).
+// Las comprobaciones de las funciones que llama un disparador de la base (dispatch-messages, sync-sales), sin Deno ni red:
+// se prueban con Vitest (tests/unit/dispatch-guard.test.ts).
 
 // Fuera de la máquina de desarrollo, la clave del disparador tiene que ser larga (se genera al azar, ADR-0072): una
 // corta se adivina probando, y la dirección de la función es pública.

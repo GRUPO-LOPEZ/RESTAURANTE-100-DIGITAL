@@ -8,11 +8,12 @@ import { menuPlaceOf } from "@/lib/menu-place";
 // ruta, así «← Volver», los enlaces y el selector de local funcionan como en el resto. Las que todavía no tienen
 // contenido (Cartas, Matriz, Simulador, Decisiones) no se muestran (ADR-0075). Inicio y Alarmas llegan con el Prompt 3
 // (ADR-0076); Alarmas y Configuración, solo a quien ve márgenes. Alarmas lleva cuántas hay abiertas en el local.
+// Ventas (ADR-0077), a quien ve las ventas.
 export async function MenuTabs({
   current,
   local,
 }: {
-  current: "inicio" | "platos" | "alarmas" | "configuracion";
+  current: "inicio" | "platos" | "alarmas" | "configuracion" | "ventas";
   // El ?local= de la dirección (sin él, el del selector de arriba).
   local?: string;
 }) {
@@ -40,6 +41,9 @@ export async function MenuTabs({
             current: current === "configuracion",
           },
         ]
+      : []),
+    ...(menus.sales
+      ? [{ href: "/precios-y-carta/ventas", label: "Ventas", current: current === "ventas" }]
       : []),
   ];
   return <Tabs label="Secciones de Precios y Carta" items={items} />;

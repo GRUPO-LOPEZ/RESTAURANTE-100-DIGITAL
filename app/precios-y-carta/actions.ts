@@ -463,3 +463,62 @@ export async function setAlertStatusAction(
   if (error || result?.result !== "applied") return toActionState(result, error);
   return { status: "ok", message: ALERT_DONE[status] };
 }
+
+// La pestaña Ventas (ADR-0077): la sincronización, las equivalencias de canal y el ID de tienda de cada local, en un
+// lote con motivo. La base (sales.save_sync_settings) revisa cada permiso antes de cambiar nada y rechaza el lote
+// entero ante un dato inválido.
+const salesSyncSchema = z.object({
+  groupId: uuid,
+  changes: z
+    .object({
+      settings: z
+        .object({
+          interval_seconds: z.union([z.literal(10), z.literal(60)]).optional(),
+          day_every_hours: z
+            .union([z.literal(0), z.literal(2), z.literal(4), z.literal(6)])
+            .optional(),
+          stale_after_hours: z.number().int().min(6).max(168).optional(),
+        })
+        .strict()
+        .optional(),
+      channel_map: z
+        .array(z.object({ id: uuid, channel_id: uuid.nullable() }).strict())
+        .max(100)
+        .optional(),
+      stores: z
+        .array(
+          z
+            .object({
+              restaurant_id: uuid,
+              store_code: z
+                .string()
+                .trim()
+                .max(64)
+                .regex(/^([A-Za-z0-9][A-Za-z0-9_.-]{0,63})?$/, "Revisá el ID de tienda."),
+              is_active: z.boolean(),
+            })
+            .strict(),
+        )
+        .max(200)
+        .optional(),
+    })
+    .strict(),
+  reason,
+});
+export async function saveSalesSyncAction(
+  payload: z.input<typeof salesSyncSchema>,
+): Promise<ActionState> {
+  const parsed = salesSyncSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const client = await createClient();
+  const { data, error } = await client.schema("sales").rpc("save_sync_settings", {
+    p_group_id: parsed.data.groupId,
+    p_changes: parsed.data.changes,
+    p_reason: parsed.data.reason,
+  });
+  revalidatePath("/precios-y-carta/ventas");
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Cambios guardados." };
+}
