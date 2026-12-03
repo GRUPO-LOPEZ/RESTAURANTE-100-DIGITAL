@@ -47,7 +47,7 @@ $$;
 -- ---------------------------------------------------------------------------
 create function pg_temp.business_schemas() returns text[] language sql as $$
   select array['core', 'org', 'audit', 'workflow', 'catalog', 'recipes', 'costing', 'purchasing',
-               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu']
+               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales']
 $$;
 select is(
   (select array_agg(n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname collate "C")
@@ -116,9 +116,9 @@ select is(
         'recipes.set_components', 'recipes.set_steps', 'recipes.top_category_sheet', 'recipes.update_recipe', 'recipes.variant_diff', 'recipes.version_allergens',
         'recipes.version_diff', 'recipes.version_measure_diff', 'recipes.viewable_recipe_ids', 'recipes.visible_media_paths',
         'recipes.visible_version_ids',
-        'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'workflow.cancel_request',
+        'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'sales.save_sync_settings', 'sales.sync_overview', 'workflow.cancel_request',
         'workflow.decide_approval', 'workflow.inbox'],
-  'authenticated solo puede llamar a estas funciones (en los 15 esquemas de negocio)'
+  'authenticated solo puede llamar a estas funciones (en los 16 esquemas de negocio)'
 );
 select is(
   (select array_agg(n.nspname || '.' || c.relname order by n.nspname || '.' || c.relname collate "C")
@@ -143,7 +143,8 @@ select is(
         'purchasing.purchase_orders', 'purchasing.receipt_lines', 'purchasing.supplier_categories', 'purchasing.supplier_customer_numbers', 'purchasing.supplier_payment_accounts',
         'purchasing.supplier_payment_terms', 'purchasing.supplier_terms', 'purchasing.unmapped_articles', 'recipes.recipe_assignments', 'recipes.recipe_categories',
         'recipes.recipe_components', 'recipes.recipe_media', 'recipes.recipe_step_dependencies', 'recipes.recipe_steps', 'recipes.recipe_versions',
-        'recipes.recipes', 'recipes.top_categories', 'workflow.approval_decisions',
+        'recipes.recipes', 'recipes.top_categories', 'sales.pos_channel_map', 'sales.pos_stores', 'sales.pos_sync_requests',
+        'sales.pos_tickets', 'sales.sync_settings', 'workflow.approval_decisions',
         'workflow.approval_workflows'],
   'authenticated solo puede leer estas tablas enteras (y nada de audit ni de cuentas técnicas)'
 );

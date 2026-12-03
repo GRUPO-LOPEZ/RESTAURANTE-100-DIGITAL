@@ -65,12 +65,13 @@ $$;
 select is((select extnamespace::regnamespace::text from pg_extension where extname = 'pg_net'), 'extensions',
           'pg_net vive en extensions, no en public');
 -- Los permisos que Supabase da sobre net son de supabase_admin y no se pueden quitar desde una migración (riesgo
--- aceptado, ADR-0072). Lo que sí se controla: solo trigger_dispatch llama a net, y nadie de la API la ejecuta.
-select is((select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p
+-- aceptado, ADR-0072). Lo que sí se controla: solo los disparadores llaman a net (el de los mails y, desde ADR-0077, el
+-- de las ventas), y nadie de la API los ejecuta.
+select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text) from pg_proc p
             join pg_namespace n on n.oid = p.pronamespace
            where n.nspname not in ('net', 'extensions', 'supabase_functions', 'pg_catalog', 'information_schema')
              and p.prosrc like '%net.http%'),
-          array['purchasing.trigger_dispatch()'], 'solo el disparador llama a net');
+          array['purchasing.trigger_dispatch()', 'sales.trigger_sync()'], 'solo los disparadores llaman a net');
 select ok(not has_function_privilege('anon', 'purchasing.trigger_dispatch()', 'execute')
           and not has_function_privilege('authenticated', 'purchasing.trigger_dispatch()', 'execute')
           and not has_function_privilege('service_role', 'purchasing.trigger_dispatch()', 'execute'),

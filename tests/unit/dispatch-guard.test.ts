@@ -5,7 +5,7 @@ import {
   safeError,
   sameSecret,
   usableSecret,
-} from "@/supabase/functions/dispatch-messages/guard";
+} from "@/supabase/functions/_shared/guard";
 
 // La función que manda los pedidos de lista por mail (ADR-0072): quién la puede llamar y qué error se guarda.
 describe("la clave del disparador", () => {

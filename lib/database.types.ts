@@ -3323,7 +3323,10 @@ export type Database = {
         | "ingredient_created"
         | "menu_alert"
         | "menu_invoice_drift"
-        | "menu_weekly_report";
+        | "menu_weekly_report"
+        | "sales_sync_failed"
+        | "sales_stale"
+        | "sales_unknown_channel";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -11616,6 +11619,409 @@ export type Database = {
       [_ in never]: never;
     };
   };
+  sales: {
+    Tables: {
+      pos_channel_map: {
+        Row: {
+          channel_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          source: Database["sales"]["Enums"]["pos_source"];
+          type_name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          source: Database["sales"]["Enums"]["pos_source"];
+          type_name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          channel_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          source?: Database["sales"]["Enums"]["pos_source"];
+          type_name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      pos_raw_payloads: {
+        Row: {
+          group_id: string;
+          id: string;
+          payload: NonNullable<Json>;
+          received_at: string;
+          requested_date: string | null;
+          row_count: number;
+          shift_ref: string | null;
+          store_id: string;
+          sync_request_id: string;
+          table_name: Database["sales"]["Enums"]["pos_table"];
+        };
+        ComputedFields: never;
+        Insert: {
+          group_id: string;
+          id?: string;
+          payload: NonNullable<Json>;
+          received_at?: string;
+          requested_date?: string | null;
+          row_count: number;
+          shift_ref?: string | null;
+          store_id: string;
+          sync_request_id: string;
+          table_name: Database["sales"]["Enums"]["pos_table"];
+        };
+        Update: {
+          group_id?: string;
+          id?: string;
+          payload?: NonNullable<Json>;
+          received_at?: string;
+          requested_date?: string | null;
+          row_count?: number;
+          shift_ref?: string | null;
+          store_id?: string;
+          sync_request_id?: string;
+          table_name?: Database["sales"]["Enums"]["pos_table"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_raw_payloads_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "pos_raw_payloads_sync_request_id_fkey";
+            columns: ["sync_request_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_sync_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pos_stores: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          is_active: boolean;
+          restaurant_id: string;
+          source: Database["sales"]["Enums"]["pos_source"];
+          stale_notified_at: string | null;
+          store_code: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          is_active?: boolean;
+          restaurant_id: string;
+          source?: Database["sales"]["Enums"]["pos_source"];
+          stale_notified_at?: string | null;
+          store_code: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          is_active?: boolean;
+          restaurant_id?: string;
+          source?: Database["sales"]["Enums"]["pos_source"];
+          stale_notified_at?: string | null;
+          store_code?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      pos_sync_requests: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          error_message: string | null;
+          finished_at: string | null;
+          group_id: string;
+          http_status: number | null;
+          id: string;
+          next_attempt_at: string;
+          requested_date: string | null;
+          restaurant_id: string;
+          row_count: number | null;
+          shift_ref: string | null;
+          skipped_count: number | null;
+          started_at: string | null;
+          status: Database["sales"]["Enums"]["sync_status"];
+          store_id: string;
+          table_name: Database["sales"]["Enums"]["pos_table"];
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          error_message?: string | null;
+          finished_at?: string | null;
+          group_id: string;
+          http_status?: number | null;
+          id?: string;
+          next_attempt_at?: string;
+          requested_date?: string | null;
+          restaurant_id: string;
+          row_count?: number | null;
+          shift_ref?: string | null;
+          skipped_count?: number | null;
+          started_at?: string | null;
+          status?: Database["sales"]["Enums"]["sync_status"];
+          store_id: string;
+          table_name: Database["sales"]["Enums"]["pos_table"];
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          error_message?: string | null;
+          finished_at?: string | null;
+          group_id?: string;
+          http_status?: number | null;
+          id?: string;
+          next_attempt_at?: string;
+          requested_date?: string | null;
+          restaurant_id?: string;
+          row_count?: number | null;
+          shift_ref?: string | null;
+          skipped_count?: number | null;
+          started_at?: string | null;
+          status?: Database["sales"]["Enums"]["sync_status"];
+          store_id?: string;
+          table_name?: Database["sales"]["Enums"]["pos_table"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_sync_requests_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      pos_tickets: {
+        Row: {
+          channel_id: string | null;
+          covers: number | null;
+          created_at: string;
+          currency: string;
+          external_id: string;
+          group_id: string;
+          id: string;
+          invoice_ref: string | null;
+          raw_payload_id: string;
+          restaurant_id: string;
+          store_id: string;
+          table_label: string | null;
+          ticket_at: string;
+          total_amount: number | null;
+          type_name: string | null;
+          updated_at: string;
+          uploaded_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id?: string | null;
+          covers?: number | null;
+          created_at?: string;
+          currency?: string;
+          external_id: string;
+          group_id: string;
+          id?: string;
+          invoice_ref?: string | null;
+          raw_payload_id: string;
+          restaurant_id: string;
+          store_id: string;
+          table_label?: string | null;
+          ticket_at: string;
+          total_amount?: number | null;
+          type_name?: string | null;
+          updated_at?: string;
+          uploaded_at?: string | null;
+        };
+        Update: {
+          channel_id?: string | null;
+          covers?: number | null;
+          created_at?: string;
+          currency?: string;
+          external_id?: string;
+          group_id?: string;
+          id?: string;
+          invoice_ref?: string | null;
+          raw_payload_id?: string;
+          restaurant_id?: string;
+          store_id?: string;
+          table_label?: string | null;
+          ticket_at?: string;
+          total_amount?: number | null;
+          type_name?: string | null;
+          updated_at?: string;
+          uploaded_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_tickets_raw_payload_id_fkey";
+            columns: ["raw_payload_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_raw_payloads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pos_tickets_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      sync_clocks: {
+        Row: {
+          last_request_at: string | null;
+          source: Database["sales"]["Enums"]["pos_source"];
+        };
+        ComputedFields: never;
+        Insert: {
+          last_request_at?: string | null;
+          source: Database["sales"]["Enums"]["pos_source"];
+        };
+        Update: {
+          last_request_at?: string | null;
+          source?: Database["sales"]["Enums"]["pos_source"];
+        };
+        Relationships: [];
+      };
+      sync_settings: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          day_every_hours: number;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          interval_seconds: number;
+          stale_after_hours: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          day_every_hours?: number;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          interval_seconds?: number;
+          stale_after_hours?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          day_every_hours?: number;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          interval_seconds?: number;
+          stale_after_hours?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      check_stale: { Args: Record<PropertyKey, never>; Returns: number };
+      enqueue_sync: { Args: { p_group_id?: string; p_kind: string }; Returns: number };
+      next_sync_request: { Args: Record<PropertyKey, never>; Returns: Json };
+      normalize_tickets: { Args: { p_raw_id: string }; Returns: number };
+      notify: {
+        Args: {
+          p_body: string;
+          p_kind: Database["core"]["Enums"]["notification_kind"];
+          p_mail: boolean;
+          p_restaurant_id: string;
+          p_source_id: string;
+          p_title: string;
+        };
+        Returns: number;
+      };
+      recipients: { Args: { p_restaurant_id: string }; Returns: string[] };
+      record_sync_result: {
+        Args: {
+          p_error?: string;
+          p_http_status?: number;
+          p_id: string;
+          p_payload?: Json;
+          p_result: string;
+        };
+        Returns: Json;
+      };
+      reprocess_raw: { Args: { p_raw_id: string }; Returns: number };
+      save_sync_settings: {
+        Args: { p_changes: Json; p_group_id: string; p_reason: string };
+        Returns: Json;
+      };
+      sync_overview: { Args: { p_group_id: string }; Returns: Json };
+      tidy_queue: { Args: Record<PropertyKey, never>; Returns: number };
+      today: { Args: Record<PropertyKey, never>; Returns: string };
+      trigger_sync: { Args: Record<PropertyKey, never>; Returns: boolean };
+    };
+    Enums: {
+      pos_source: "taptapchef" | "file";
+      pos_table: "turnos" | "tickets" | "ventas" | "fiscales" | "cobros" | "productosweb";
+      sync_status: "queued" | "running" | "done" | "failed";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   workflow: {
     Tables: {
       approval_decisions: {
@@ -12134,6 +12540,9 @@ export const Constants = {
         "menu_alert",
         "menu_invoice_drift",
         "menu_weekly_report",
+        "sales_sync_failed",
+        "sales_stale",
+        "sales_unknown_channel",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],
@@ -12348,6 +12757,13 @@ export const Constants = {
         "plating",
         "other",
       ],
+    },
+  },
+  sales: {
+    Enums: {
+      pos_source: ["taptapchef", "file"],
+      pos_table: ["turnos", "tickets", "ventas", "fiscales", "cobros", "productosweb"],
+      sync_status: ["queued", "running", "done", "failed"],
     },
   },
   workflow: {
