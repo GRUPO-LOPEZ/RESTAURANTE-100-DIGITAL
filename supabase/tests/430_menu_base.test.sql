@@ -56,13 +56,15 @@ insert into ids select 'salon', menu.base_channel(pg_temp.u(1));
 select tables_are('menu', array['sales_channels', 'channel_terms', 'menu_items', 'menu_item_tags',
                                 'menu_item_components', 'pricing_policies', 'sale_prices', 'sale_price_costs',
                                 'alerts', 'alert_events', 'alert_deliveries', 'invoice_drift_notices',
-                                'weekly_report_deliveries', 'alert_queue'],
-                  'las 14 tablas del esquema menu');
+                                'weekly_report_deliveries', 'alert_queue',
+                                -- Las cartas (Prompt 7, ADR-0078; se prueban en la 450).
+                                'service_periods', 'menus', 'menu_versions', 'menu_version_items'],
+                  'las 18 tablas del esquema menu');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'menu' and c.relkind = 'r' and c.relrowsecurity), 14, 'todas con RLS');
+            where n.nspname = 'menu' and c.relkind = 'r' and c.relrowsecurity), 18, 'todas con RLS');
 select is((select count(*)::int from pg_trigger g join pg_class c on c.oid = g.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'menu' and g.tgname = 'log_change'), 13, 'todas auditadas, salvo la cola de reevaluación');
+            where n.nspname = 'menu' and g.tgname = 'log_change'), 17, 'todas auditadas, salvo la cola de reevaluación');
 select is((select array_agg(c.relname::text order by c.relname) from pg_trigger g join pg_class c on c.oid = g.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'menu' and g.tgname = 'insert_only'),

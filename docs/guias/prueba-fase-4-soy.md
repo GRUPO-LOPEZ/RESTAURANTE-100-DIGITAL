@@ -6,15 +6,16 @@ La trattoria inventada de las Fases 2 y 3 (en **Demo Pastas Centro**) ahora tien
 
 ## Qué se carga
 
-| Qué                    | Detalle                                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Canal                  | **PedidosYa**, además del salón: en Demo Pastas Centro cobra 28 % de comisión y $ 400 de packaging por plato                                                                                        |
-| Datos del local        | Demo Pastas Centro: 3 % de IIBB y 2 % de medio de pago                                                                                                                                              |
-| Política del grupo     | Deriva máxima 10 % (cuánto puede subir el costo desde que se fijó el precio), 35 días de gracia para un plato en prueba y redondeo a $ 100                                                          |
-| Política de los rubros | Pastas, Risottos y Vegetarianos: food cost objetivo 28 %, máximo 32 % y contribución mínima $ 4.500. Carnes: 30 %, 34 % y $ 5.000. En todos, hasta 15 % de diferencia entre canales                 |
-| Platos                 | 9, de las recetas de la Fase 2. Los carga la Directora de Marca. Todos «Activo» salvo el Pollo al romero, «En prueba»                                                                               |
-| Precios                | De marca, que propone la Directora de Marca y aprueba la Directora General. Uno propio de PedidosYa y una **excepción de Centro** (la Lasaña), que propone el Gerente de Centro y aprueba Dirección |
-| La factura del osobuco | El Frigorífico manda una lista nueva con el osobuco un 35 % más caro. La cocinera pide 3 kg, el Gerente los recibe, Compras carga la factura A 0002-00010650 y la Controller la da por conforme     |
+| Qué                    | Detalle                                                                                                                                                                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canal                  | **PedidosYa**, además del salón: en Demo Pastas Centro cobra 28 % de comisión y $ 400 de packaging por plato                                                                                                                                                                  |
+| Datos del local        | Demo Pastas Centro: 3 % de IIBB y 2 % de medio de pago                                                                                                                                                                                                                        |
+| Política del grupo     | Deriva máxima 10 % (cuánto puede subir el costo desde que se fijó el precio), 35 días de gracia para un plato en prueba y redondeo a $ 100                                                                                                                                    |
+| Política de los rubros | Pastas, Risottos y Vegetarianos: food cost objetivo 28 %, máximo 32 % y contribución mínima $ 4.500. Carnes: 30 %, 34 % y $ 5.000. En todos, hasta 15 % de diferencia entre canales                                                                                           |
+| Platos                 | 9, de las recetas de la Fase 2. Los carga la Directora de Marca. Todos «Activo» salvo el Pollo al romero, «En prueba»                                                                                                                                                         |
+| Precios                | De marca, que propone la Directora de Marca y aprueba la Directora General. Uno propio de PedidosYa y una **excepción de Centro** (la Lasaña), que propone el Gerente de Centro y aprueba Dirección                                                                           |
+| Cartas                 | La **Carta de salón** de Demo Pastas (todo el día), publicada: la arma la Directora de Marca y la aprueba la Directora General. La **Carta de PedidosYa**, que arma la Controller, queda **en revisión** para que la apruebe Soy. Las dos sin el Alfredo, que no tiene precio |
+| La factura del osobuco | El Frigorífico manda una lista nueva con el osobuco un 35 % más caro. La cocinera pide 3 kg, el Gerente los recibe, Compras carga la factura A 0002-00010650 y la Controller la da por conforme                                                                               |
 
 El osobuco va en el ragú, y el ragú en los Tagliatelle: con la factura, el plato pierde margen, se abre su alarma y Dirección recibe **un aviso por la factura** con el precio sugerido.
 
@@ -81,6 +82,7 @@ La factura primero queda **observada** (la lista nueva la aceptó Compras, la mi
 2. GitHub → Actions → **Publicar en staging** → Run workflow, desde `main`, con **«Cargar platos y precios de prueba»** y **«Con la anterior: solo ensayar»** tildadas. Tiene que terminar con «Ensayo (DRY_RUN): se hizo todo y se deshizo».
 3. Correrlo de nuevo **sin «solo ensayar»**. El paso termina con dos tablas (los platos con sus números y las alarmas) que se comparan con las de arriba. El paso siguiente, **«Subir las fotos de la carta de prueba»**, termina con «Fotos de la carta de prueba subidas: 3» (la factura y las dos de la recepción).
 4. Volver a correr **«Crear el superadministrador de prueba»**, para que el superadministrador tenga el permiso de gestionar alarmas (del Prompt 3).
+5. **Si la prueba ya estaba cargada** (antes del Prompt 7), correr de nuevo «Cargar platos y precios de prueba»: carga solo las cartas que faltan (primero con «solo ensayar»).
 
 Es todo o nada: antes de confirmar, el script controla los estados, los precios de Centro, las 5 alarmas, el aviso de la factura, que la factura quede conforme y las 3 fotos. Si algo no coincide, deshace todo. Si ya se cargó, no hace nada y solo vuelve a listar las fotos (si la subida se cortó, se puede correr de nuevo). Si falta una fase anterior, o la carta de Demo Pastas ya tiene platos, canales o políticas cargados a mano, frena sin tocar nada.
 
@@ -94,15 +96,23 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 4. **Alarmas:** las 5, con su prioridad, el plato y qué hacer.
 5. **Configuración:** el canal PedidosYa, los datos del local y la política de cada rubro.
 
+6. **Cartas:** la «Carta de salón» publicada (versión 1) y la «Carta de PedidosYa» en revisión. En la ficha, los platos, qué cambia, el impacto sin mix de ventas y las versiones. **Imprimir** abre la carta para imprimir o guardar como PDF: por sección, con el precio, los alérgenos y, al pie, la versión y quién la aprobó.
+
 ### Las 3 tareas (la compuerta de la 4.1)
 
 1. **Repreciar el plato que perdió margen.** En Platos, cambiar el precio del Tagliatelle de la nonna por el **sugerido ($ 19.600)**: la contribución y el food cost se recalculan al instante. «Enviar a aprobación» con un motivo.
 2. **Aprobarlo con otra persona.** Nunca aprueba quien propuso, y el superadministrador de prueba no aprueba precios: entrar con la cuenta de **Dirección General de prueba** (`direccion@ejemplo.test`, con su doble verificación: la contraseña la tiene Joaco), ir a **Aprobaciones** y aprobar el precio del Tagliatelle. Volviendo a Platos, el Tagliatelle queda en $ 19.600, con food cost 21,8 %, contribución $ 11.862,04 y deriva 0 %, y **su alarma se cierra sola** (puede tardar hasta un minuto: la cola corre cada minuto). Quedan 4 alarmas abiertas.
 3. **Posponer una alarma.** En Alarmas, la del Peceto: «Gestionar» → «Posponer», con una fecha y un motivo. Pasa a «Pospuestas» y quedan 3 abiertas. Si para esa fecha el Peceto sigue igual, vuelve a abrirse.
 
+### Las cartas (Prompt 7)
+
+1. **Aprobar la carta de PedidosYa.** Con la cuenta de Dirección General de prueba, en **Aprobaciones**: la carta con su versión y cuántos platos lleva. Al aprobarla queda **publicada** y la ficha dice «Versión 1: Publicada».
+2. **Imprimirla.** En la ficha, **Imprimir** → «Imprimir / Guardar como PDF». Al pie dice quién la aprobó.
+3. **Ver el aviso de precios nuevos.** Después de la tarea 2 de arriba (el Tagliatelle a $ 19.600), la «Carta de salón» dice **«Hay precios nuevos: armá una versión nueva»**: la publicada sigue con el precio de antes. Con la Directora de Marca o la Controller, «Versión nueva» arma el borrador con el precio nuevo; «Qué cambia» muestra el Tagliatelle de $ 15.900 a $ 19.600.
+
 ## Cómo está hecho
 
-El script es `supabase/staging/demo-menu.sql`. Como los de las Fases 2 y 3, no escribe en las tablas directamente: llama a las funciones de la app (`menu.create_channel`, `menu.save_settings`, `menu.create_menu_item_with_price`, `menu.save_menu_item`, `menu.propose_prices` y `menu.decide_price_batch`; para la factura, las de Compras) con la sesión de cada persona de prueba. Así pasa por el control de permisos (si alguna dice «sin permiso», se corta todo), la doble firma y la auditoría. Al final corre la cola de costos y la de alarmas, como hace la base cada minuto.
+El script es `supabase/staging/demo-menu.sql`. Como los de las Fases 2 y 3, no escribe en las tablas directamente: llama a las funciones de la app (`menu.create_channel`, `menu.save_settings`, `menu.create_menu_item_with_price`, `menu.save_menu_item`, `menu.propose_prices` y `menu.decide_price_batch`; para las cartas, `menu.create_menu`, `menu.save_menu_draft` y `menu.submit_menu_version` en `demo-menu-cards.sql`; para la factura, las de Compras) con la sesión de cada persona de prueba. Así pasa por el control de permisos (si alguna dice «sin permiso», se corta todo), la doble firma y la auditoría. Al final corre la cola de costos y la de alarmas, como hace la base cada minuto.
 
 En la historia, cada paso lleva el motivo «Prueba de la Fase 4 para Soy (corrida N de GitHub Actions): …».
 

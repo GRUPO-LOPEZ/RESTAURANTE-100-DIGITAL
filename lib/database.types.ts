@@ -3326,7 +3326,8 @@ export type Database = {
         | "menu_weekly_report"
         | "sales_sync_failed"
         | "sales_stale"
-        | "sales_unknown_channel";
+        | "sales_unknown_channel"
+        | "menu_published";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -5905,6 +5906,237 @@ export type Database = {
         };
         Relationships: [];
       };
+      menu_version_items: {
+        Row: {
+          allergens: Json | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          description_override: string | null;
+          display_name: string | null;
+          gluten_free: boolean | null;
+          group_id: string;
+          id: string;
+          list_value: number | null;
+          menu_description: string | null;
+          menu_item_id: string;
+          menu_version_id: string;
+          sale_price_id: string | null;
+          section: string;
+          sort_order: number;
+          updated_at: string;
+          updated_by: string | null;
+          vat_rate: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          allergens?: Json | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          description_override?: string | null;
+          display_name?: string | null;
+          gluten_free?: boolean | null;
+          group_id: string;
+          id?: string;
+          list_value?: number | null;
+          menu_description?: string | null;
+          menu_item_id: string;
+          menu_version_id: string;
+          sale_price_id?: string | null;
+          section: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+          vat_rate?: number | null;
+        };
+        Update: {
+          allergens?: Json | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          description_override?: string | null;
+          display_name?: string | null;
+          gluten_free?: boolean | null;
+          group_id?: string;
+          id?: string;
+          list_value?: number | null;
+          menu_description?: string | null;
+          menu_item_id?: string;
+          menu_version_id?: string;
+          sale_price_id?: string | null;
+          section?: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+          vat_rate?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_version_items_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "menu_version_items_price_fkey";
+            columns: ["sale_price_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sale_prices";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "menu_version_items_version_fkey";
+            columns: ["menu_version_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_versions";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      menu_versions: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          menu_id: string;
+          published_at: string | null;
+          published_by: string | null;
+          reason: string | null;
+          request_id: string | null;
+          status: Database["core"]["Enums"]["version_status"];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          version_number: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          menu_id: string;
+          published_at?: string | null;
+          published_by?: string | null;
+          reason?: string | null;
+          request_id?: string | null;
+          status?: Database["core"]["Enums"]["version_status"];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version_number: number;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          menu_id?: string;
+          published_at?: string | null;
+          published_by?: string | null;
+          reason?: string | null;
+          request_id?: string | null;
+          status?: Database["core"]["Enums"]["version_status"];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version_number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_versions_menu_fkey";
+            columns: ["menu_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menus";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      menus: {
+        Row: {
+          brand_id: string;
+          channel_id: string;
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          name: string;
+          restaurant_id: string | null;
+          service_period_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand_id: string;
+          channel_id: string;
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          name: string;
+          restaurant_id?: string | null;
+          service_period_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          brand_id?: string;
+          channel_id?: string;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          name?: string;
+          restaurant_id?: string | null;
+          service_period_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menus_channel_fkey";
+            columns: ["channel_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_channels";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "menus_period_fkey";
+            columns: ["service_period_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "service_periods";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
       pricing_policies: {
         Row: {
           brand_id: string | null;
@@ -6169,6 +6401,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      service_periods: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       weekly_report_deliveries: {
         Row: {
           created_at: string;
@@ -6272,8 +6547,18 @@ export type Database = {
           value_unit: string;
         }[];
       };
+      apply_menu_version: { Args: { p_request_id: string }; Returns: undefined };
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       base_channel: { Args: { p_group_id: string }; Returns: string };
+      brand_list_price: {
+        Args: { p_as_of: string; p_channel_id: string; p_menu_item_id: string };
+        Returns: {
+          channel_fallback: boolean;
+          list_value: number;
+          sale_price_id: string;
+          vat_rate: number;
+        }[];
+      };
       can_follow_brand: {
         Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
         Returns: boolean;
@@ -6290,6 +6575,17 @@ export type Database = {
       };
       create_channel: {
         Args: { p_code: string; p_group_id: string; p_name: string; p_sort_order?: number };
+        Returns: Json;
+      };
+      create_menu: {
+        Args: {
+          p_brand_id: string;
+          p_channel_id: string;
+          p_name: string;
+          p_reason: string;
+          p_restaurant_id: string;
+          p_service_period_id: string;
+        };
         Returns: Json;
       };
       create_menu_item: {
@@ -6407,6 +6703,7 @@ export type Database = {
           vat_rate: number;
         }[];
       };
+      item_fits_menu: { Args: { p_menu_id: string; p_menu_item_id: string }; Returns: boolean };
       item_margins: {
         Args: {
           p_category_id?: string;
@@ -6470,6 +6767,7 @@ export type Database = {
           vat_rate: number;
         }[];
       };
+      item_section: { Args: { p_menu_item_id: string }; Returns: string };
       item_sheet: { Args: { p_menu_item_id: string; p_restaurant_id: string }; Returns: Json };
       items_for_recipes: { Args: { p_recipe_ids: string[] }; Returns: string[] };
       margin_math: {
@@ -6492,6 +6790,22 @@ export type Database = {
           variable_costs: number;
         }[];
       };
+      menu_has_new_prices: { Args: { p_menu_id: string }; Returns: boolean };
+      menu_list_price: {
+        Args: { p_menu_id: string; p_menu_item_id: string };
+        Returns: {
+          channel_fallback: boolean;
+          list_value: number;
+          sale_price_id: string;
+          vat_rate: number;
+        }[];
+      };
+      menu_print: { Args: { p_version_id: string }; Returns: Json };
+      menu_sheet: {
+        Args: { p_menu_id: string; p_restaurant_id?: string; p_version_id?: string };
+        Returns: Json;
+      };
+      menus_overview: { Args: { p_restaurant_id?: string }; Returns: Json };
       money_text: { Args: { p_value: number }; Returns: string };
       new_item_candidates: {
         Args: { p_restaurant_id: string };
@@ -6507,6 +6821,7 @@ export type Database = {
           version_number: number;
         }[];
       };
+      new_menu_version: { Args: { p_menu_id: string; p_reason: string }; Returns: Json };
       next_sale_price: {
         Args: {
           p_as_of: string;
@@ -6620,8 +6935,16 @@ export type Database = {
       };
       round_list_value: { Args: { p_rounding: string; p_value: number }; Returns: number };
       save_item_sheet: { Args: { p_changes: Json; p_id: string; p_reason: string }; Returns: Json };
+      save_menu_draft: {
+        Args: { p_changes: Json; p_reason: string; p_version_id: string };
+        Returns: Json;
+      };
       save_menu_item: { Args: { p_changes: Json; p_id: string; p_reason: string }; Returns: Json };
       save_policy: { Args: { p_policy: Json; p_reason: string }; Returns: Json };
+      save_service_periods: {
+        Args: { p_changes: Json; p_group_id: string; p_reason: string };
+        Returns: Json;
+      };
       save_settings: {
         Args: { p_changes: Json; p_group_id: string; p_reason: string; p_restaurant_id: string };
         Returns: Json;
@@ -6665,6 +6988,7 @@ export type Database = {
       };
       settings: { Args: { p_group_id: string; p_restaurant_id?: string }; Returns: Json };
       sold_in: { Args: { p_recipe_id: string; p_restaurant_id: string }; Returns: boolean };
+      submit_menu_version: { Args: { p_reason: string; p_version_id: string }; Returns: Json };
       suggested_list_values: {
         Args: {
           p_cost: number;
@@ -6696,6 +7020,35 @@ export type Database = {
           p_level: Database["menu"]["Enums"]["policy_level"];
         };
         Returns: undefined;
+      };
+      version_diff: { Args: { p_version_id: string }; Returns: Json };
+      version_lines: {
+        Args: { p_for_freeze?: boolean; p_version_id: string; p_with_allergens?: boolean };
+        Returns: {
+          allergens: Json;
+          channel_fallback: boolean;
+          code: string;
+          description: string;
+          display_name: string;
+          gluten_free: boolean;
+          item_status: Database["menu"]["Enums"]["menu_item_status"];
+          list_value: number;
+          listed_on: string;
+          menu_item_id: string;
+          recipe_id: string;
+          sale_price_id: string;
+          section: string;
+          sort_order: number;
+          vat_rate: number;
+        }[];
+      };
+      versions_allergens: {
+        Args: { p_version_ids: string[] };
+        Returns: {
+          allergens: Json;
+          gluten_free: boolean;
+          recipe_version_id: string;
+        }[];
       };
       visible_brand_ids: { Args: { p_permission: string }; Returns: string[] };
       weekly_report_text: { Args: { p_user_id: string; p_week_start: string }; Returns: string };
@@ -12543,6 +12896,7 @@ export const Constants = {
         "sales_sync_failed",
         "sales_stale",
         "sales_unknown_channel",
+        "menu_published",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],

@@ -23,6 +23,7 @@ import {
   type InboxRow,
   type NoticeRow,
 } from "@/lib/data";
+import { diffSummary } from "@/lib/menus";
 import { formatMoney } from "@/lib/prices";
 import { requireMenu } from "@/lib/auth/session";
 
@@ -379,6 +380,8 @@ function RequestList({
               <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
             ) : r.workflow_code === "menu.approve_price" ? (
               <MenuPriceSummary row={r} />
+            ) : r.workflow_code === "menu.publish_menu" ? (
+              <MenuCardSummary row={r} />
             ) : (
               <BeforeAfter row={r} roleNames={roleNames} />
             )}
@@ -428,6 +431,44 @@ function MenuPriceSummary({ row }: { row: InboxRow }) {
               : ` (${variation > 0 ? "+" : ""}${pct.format(variation * 100)} %)`
           } · ${after.restaurant_id ? `solo en ${row.place_name ?? "el local"}` : `precio de la marca${row.place_name ? ` ${row.place_name}` : ""}`}`}
     </p>
+  );
+}
+
+// Cartas (Prompt 7, ADR-0078): la carta, la versión, cuántos platos lleva y qué cambia contra la publicada. Al
+// aprobar queda publicada en el mismo acto.
+function MenuCardSummary({ row }: { row: InboxRow }) {
+  const p = (row.proposed_changes ?? {}) as Record<string, unknown>;
+  const before = (row.previous_values ?? {}) as Record<string, unknown>;
+  const n = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
+  const plural = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  // La misma frase que la ficha (lib/menus.ts), con los conteos de la solicitud.
+  const many = (k: number) => Array.from({ length: k });
+  const prev = Number(before.version_number) || null;
+  const id = typeof p.menu_id === "string" ? p.menu_id : null;
+  return (
+    <div className="flex flex-col gap-1 text-base text-ink">
+      <p>
+        <span className="font-medium">{`${String(p.menu_name ?? "Carta")}${p.code ? ` (${String(p.code)})` : ""}`}</span>
+        {`, versión ${String(p.version_number ?? "")} · ${plural(n(p.items), "plato", "platos")}`}
+      </p>
+      <p>
+        {diffSummary({
+          against_version: prev,
+          added: many(n(p.added)),
+          removed: many(n(p.removed)),
+          changed: many(n(p.changed)),
+        })}{" "}
+        Al aprobarla queda publicada.
+      </p>
+      {id ? (
+        <Link
+          href={`/precios-y-carta/cartas/${id}`}
+          className="inline-flex min-h-touch items-center text-sm text-primary underline-offset-4 hover:underline desk:min-h-8"
+        >
+          Ver la carta
+        </Link>
+      ) : null}
+    </div>
   );
 }
 

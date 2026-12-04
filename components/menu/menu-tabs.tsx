@@ -6,14 +6,14 @@ import { menuPlaceOf } from "@/lib/menu-place";
 
 // Las pestañas de Precios y Carta (decisión 1 de Soy: una sola entrada en el menú, con pestañas adentro). Van en la
 // ruta, así «← Volver», los enlaces y el selector de local funcionan como en el resto. Las que todavía no tienen
-// contenido (Cartas, Matriz, Simulador, Decisiones) no se muestran (ADR-0075). Inicio y Alarmas llegan con el Prompt 3
+// contenido (Matriz, Simulador, Decisiones) no se muestran (ADR-0075). Inicio y Alarmas llegan con el Prompt 3
 // (ADR-0076); Alarmas y Configuración, solo a quien ve márgenes. Alarmas lleva cuántas hay abiertas en el local.
-// Ventas (ADR-0077), a quien ve las ventas.
+// Ventas (ADR-0077), a quien ve las ventas. Cartas (ADR-0078), a quien ve la carta.
 export async function MenuTabs({
   current,
   local,
 }: {
-  current: "inicio" | "platos" | "alarmas" | "configuracion" | "ventas";
+  current: "inicio" | "platos" | "cartas" | "alarmas" | "configuracion" | "ventas";
   // El ?local= de la dirección (sin él, el del selector de arriba).
   local?: string;
 }) {
@@ -26,6 +26,7 @@ export async function MenuTabs({
   const items = [
     { href: "/precios-y-carta", label: "Inicio", current: current === "inicio" },
     { href: "/precios-y-carta/platos", label: "Platos", current: current === "platos" },
+    { href: "/precios-y-carta/cartas", label: "Cartas", current: current === "cartas" },
     ...(menus.menuMargins
       ? [
           {

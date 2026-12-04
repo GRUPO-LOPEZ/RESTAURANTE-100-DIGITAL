@@ -67,6 +67,16 @@ select exists (select 1 from menu.menu_items
      and not exists (select 1 from storage.objects o
                       where o.bucket_id = 'purchasing-documents' and o.name = a.storage_path
                         and o.metadata ->> 'size' is not null);
+  -- Las cartas (Prompt 7, ADR-0078) llegaron después: se cargan si faltan.
+  begin;
+  select set_config('pru.reason', :'change_reason', true);
+  \ir demo-menu-cards.sql
+  \if :{?dry_run}
+    rollback;
+    \echo 'Ensayo (DRY_RUN) de las cartas: se hizo todo y se deshizo.'
+  \else
+    commit;
+  \endif
 \else
 
 begin;
@@ -439,6 +449,9 @@ begin
 end
 $$;
 
+-- Las cartas (Prompt 7, ADR-0078): una publicada y una en revisión para que Soy la apruebe.
+\ir demo-menu-cards.sql
+
 -- Control: lo que quedó cargado en Centro, en el salón, para comparar con la guía (los costos son los de este
 -- ambiente). Se lee como la ve la Directora General.
 select pg_temp.as_user('00000000-0000-4000-8000-000000000402') is null as sesion_de_direccion;
@@ -463,7 +476,7 @@ select p.display_name as plato, a.kind as alarma, a.severity as severidad, a.sum
   truncate pru_files;
 \else
   commit;
-  \echo 'Prueba de la Fase 4 cargada: canales, políticas, platos, precios, la factura del osobuco y las alarmas.'
+  \echo 'Prueba de la Fase 4 cargada: canales, políticas, platos, precios, la factura del osobuco, las alarmas y las cartas.'
 \endif
 
 \endif
