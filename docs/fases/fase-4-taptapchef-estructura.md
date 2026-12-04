@@ -4,7 +4,7 @@
 >
 > - «lista vacía en esta fecha»: ese día no hubo registros, así que no se ve qué trae cada elemento.
 > - «A | B»: el campo vino con los dos tipos en distintos registros.
-> - Tiendas habilitadas para la clave: `ragu`, `italica` y `nonos` (falta confirmar qué local es cada una).
+> - Tiendas habilitadas para la clave: `ragu` (Ragú Bodegón), `italica` (Trattoria Padella) y `nonos` (Casa Nonnos).
 
 ```text
 == turnos ==

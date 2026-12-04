@@ -57,12 +57,12 @@ _Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: p
       - qué se imprime con alérgenos sin verificar (hoy «Consultá los alérgenos con el personal»).
   - **Prompt 5B:** ya está la estructura real de las 6 tablas (consulta de Joaco del 2026-12-04, solo nombres y tipos: [fase-4-taptapchef-estructura.md](fases/fase-4-taptapchef-estructura.md)).
     - la clave y la tienda `ragu` funcionan; los campos de `tickets` que usa la 5A están todos;
-    - tiendas de la clave: `ragu`, `italica` y `nonos`;
+    - tiendas de la clave (Joaco, 2026-12-04): `ragu` = Ragú Bodegón, `italica` = Trattoria Padella y `nonos` = Casa Nonnos. Se cargan en producción, en Precios y Carta → Ventas, en el local de cada marca;
     - **límite de la clave (TapTapChef, 2026-12-04):** `ratelimitSecs: 10` y `ratelimitDia: 50`. La 5A no tiene tope diario y con 3 locales hace 57 por día (27 de noche y 30 de día cada 4 h): la 5B suma un tope diario en la cola (primero la noche) y menos consultas de día;
-    - **falta (Joaco):** a qué local va cada tienda, qué es `price2` en `productosweb` y, de TapTapChef, a qué hora se reinician las 50, si una consulta rechazada cuenta y si son por clave o por local;
+    - **falta (Joaco):** qué es `price2` en `productosweb` y, de TapTapChef, a qué hora se reinician las 50, si una consulta rechazada cuenta y si son por clave o por local;
     - sigue el plan de la 5B (modo plan, aprobación de Joaco). El Prompt 6 va después.
   - **Prompt 5A (ADR-0077): fusionado (#123, 2026-12-03).**
-    - **para 5B (Joaco):** la estructura y el límite ya están (arriba); falta qué local es cada tienda;
+    - **para 5B (Joaco):** la estructura, el límite y las tiendas ya están (arriba);
     - **después de fusionar:**
       - volver a correr «Crear el superadministrador de prueba» en staging (permisos `sales.view` y `sales.manage_stores`);
       - Soy elige una `sales_sync_secret` distinta en cada ambiente y distinta de `dispatch_secret`, y la carga en Vault con `sales_sync_url`;
