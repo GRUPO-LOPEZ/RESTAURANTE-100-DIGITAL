@@ -21,16 +21,19 @@ const RELIABILITY: Record<string, { label: string; status: "ok" | "info" | "warn
 // Alta de un plato en la carta (boceto «Nuevo plato», criterio 3 de Soy: un modal corto que crea y abre la ficha).
 // La marca sale del local de arriba; el rubro y el costo, de la receta; el nombre de fantasía se propone con el de la
 // receta y el precio, con el sugerido. El plato entra «En prueba» y el precio va a aprobación de Dirección General. La
-// descripción no se pide acá: se escribe en la ficha.
+// descripción no se pide acá: se escribe en la ficha. Desde un producto de TapTapChef sin plato (ADR-0079), el nombre
+// propuesto es el de TapTapChef (se puede cambiar) y el plato queda mapeado a ese producto.
 export function NewItemForm({
   restaurantId,
   candidates,
   canPropose,
+  posProduct,
 }: {
   restaurantId: string;
   candidates: NewItemCandidate[];
   // Si la sesión puede proponer precios: si no (Dirección, que los aprueba), el plato se crea sin precio.
   canPropose: boolean;
+  posProduct?: { id: string; name: string };
 }) {
   const [state, action, pending] = React.useActionState<ActionState, FormData>(
     createMenuItemAction,
@@ -38,13 +41,14 @@ export function NewItemForm({
   );
   const [recipeId, setRecipeId] = React.useState("");
   const recipe = candidates.find((c) => c.recipe_id === recipeId);
-  const [name, setName] = React.useState("");
+  const [name, setName] = React.useState(posProduct?.name ?? "");
   const [price, setPrice] = React.useState("");
   const errors = state.fieldErrors ?? {};
 
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="restaurantId" value={restaurantId} />
+      {posProduct ? <input type="hidden" name="posProductId" value={posProduct.id} /> : null}
       <FormNotice state={state} />
       <Field id="plato-receta" label="Receta de tipo plato" required error={errors.recipeId}>
         <Select
@@ -53,7 +57,7 @@ export function NewItemForm({
           onChange={(e) => {
             const next = candidates.find((c) => c.recipe_id === e.target.value);
             setRecipeId(e.target.value);
-            setName(next?.recipe_name ?? "");
+            if (!posProduct) setName(next?.recipe_name ?? "");
             setPrice(
               next?.suggested_list_value ? String(Math.round(next.suggested_list_value)) : "",
             );
@@ -97,7 +101,11 @@ export function NewItemForm({
         label="Nombre de fantasía"
         required
         error={errors.displayName}
-        hint="El de la carta y TapTapChef. Se propone con el nombre de la receta."
+        hint={
+          posProduct
+            ? "El de la carta. Se propone con el de TapTapChef."
+            : "El de la carta y TapTapChef. Se propone con el nombre de la receta."
+        }
       >
         <Input
           name="displayName"
@@ -137,7 +145,11 @@ export function NewItemForm({
       </p>
       <div className="flex justify-end gap-2">
         <Button type="submit" disabled={pending}>
-          {pending ? "Creando…" : "Crear y abrir la ficha"}
+          {pending
+            ? "Creando…"
+            : posProduct
+              ? "Crear, mapear y abrir la ficha"
+              : "Crear y abrir la ficha"}
         </Button>
       </div>
     </form>

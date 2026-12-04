@@ -99,7 +99,7 @@ Las reglas están en `CLAUDE.md` («Edición directa»): toggle de un clic para 
 
 ## Tres tipos de pantalla
 
-- **A. Paneles** (Inicio, Panel de control, Calidad): entender el estado en 5 segundos. Encabezado con acción a la derecha, aviso "Requiere atención", fila de 4 KPIs, comparación entre locales y tareas pendientes, tabla resumida con "Ver todas". Lo principal entra sin scroll.
+- **A. Paneles** (Inicio, Panel de control, Calidad): entender el estado en 5 segundos. Encabezado con acción a la derecha, aviso "Requiere atención", fila de 4 KPIs (5 en el Inicio de Precios y Carta, con la cobertura de ventas: ADR-0079), comparación entre locales y tareas pendientes, tabla resumida con "Ver todas". Lo principal entra sin scroll.
 - **B. Carga y edición** (fichas, configuraciones): secciones o pestañas, obligatorios marcados, validación al salir del campo, barra de Guardar / Cancelar fija abajo, aviso de cambios sin guardar. Las altas simples van en un modal corto que crea el borrador.
 - **C. Listados e informes**: filtros en una línea que se aplican solos (con etiquetas que se pueden quitar), pestañas de estado, tabla de ancho completo ordenable, paginación de 15 filas (10, 25, 50) con total. El detalle se abre en un panel lateral o una ficha con "← Volver", sin perder filtros ni página.
 

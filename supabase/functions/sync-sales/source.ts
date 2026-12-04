@@ -70,9 +70,9 @@ export function classifyResponse(
   return { result: "error", httpStatus, message: msg || `Error del POS (HTTP ${httpStatus})` };
 }
 
-// Cuántas consultas lleva una noche y cuánto tarda (sección 8 del plan de la Fase 4): por local, turnos, tickets,
-// ventas y fiscales de hoy y de ayer, más productosweb.
-export const NIGHT_QUERIES_PER_STORE = 9;
+// Cuántas consultas lleva una noche y cuánto tarda (ADR-0079): por local, turnos, tickets, ventas y fiscales de ayer,
+// más productosweb. Con el tope de 50 por día de la clave, 3 locales usan 15.
+export const NIGHT_QUERIES_PER_STORE = 5;
 export function nightMinutes(stores: number, intervalSeconds: number): number {
   return Math.ceil((stores * NIGHT_QUERIES_PER_STORE * intervalSeconds) / 60);
 }

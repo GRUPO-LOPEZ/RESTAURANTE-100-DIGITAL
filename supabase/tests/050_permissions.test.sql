@@ -118,7 +118,8 @@ select is(
         'recipes.set_components', 'recipes.set_steps', 'recipes.top_category_sheet', 'recipes.update_recipe', 'recipes.variant_diff', 'recipes.version_allergens',
         'recipes.version_diff', 'recipes.version_measure_diff', 'recipes.viewable_recipe_ids', 'recipes.visible_media_paths',
         'recipes.visible_version_ids',
-        'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'sales.save_sync_settings', 'sales.sync_overview', 'workflow.cancel_request',
+        'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'sales.coverage', 'sales.create_item_from_product', 'sales.item_pos_products', 'sales.save_mappings',
+        'sales.save_sync_settings', 'sales.sync_overview', 'sales.unmapped_products', 'workflow.cancel_request',
         'workflow.decide_approval', 'workflow.inbox'],
   'authenticated solo puede llamar a estas funciones (en los 16 esquemas de negocio)'
 );
@@ -145,7 +146,8 @@ select is(
         'purchasing.purchase_orders', 'purchasing.receipt_lines', 'purchasing.supplier_categories', 'purchasing.supplier_customer_numbers', 'purchasing.supplier_payment_accounts',
         'purchasing.supplier_payment_terms', 'purchasing.supplier_terms', 'purchasing.unmapped_articles', 'recipes.recipe_assignments', 'recipes.recipe_categories',
         'recipes.recipe_components', 'recipes.recipe_media', 'recipes.recipe_step_dependencies', 'recipes.recipe_steps', 'recipes.recipe_versions',
-        'recipes.recipes', 'recipes.top_categories', 'sales.pos_channel_map', 'sales.pos_stores', 'sales.pos_sync_requests',
+        'recipes.recipes', 'recipes.top_categories', 'sales.pos_channel_map', 'sales.pos_fiscal_docs', 'sales.pos_mappings',
+        'sales.pos_products', 'sales.pos_shifts', 'sales.pos_stores', 'sales.pos_sync_requests', 'sales.pos_ticket_lines',
         'sales.pos_tickets', 'sales.sync_settings', 'workflow.approval_decisions',
         'workflow.approval_workflows'],
   'authenticated solo puede leer estas tablas enteras (y nada de audit ni de cuentas técnicas)'

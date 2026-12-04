@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fileSource, fileTickets } from "@/supabase/functions/sync-sales/file";
+import {
+  fileDay,
+  fileProducts,
+  fileSource,
+  fileTickets,
+} from "@/supabase/functions/sync-sales/file";
 import {
   NIGHT_QUERIES_PER_STORE,
   TAPTAPCHEF_URL,
@@ -218,22 +223,85 @@ describe("la fuente «archivo» (ventas inventadas)", () => {
     }
     expect(new Set(rows.map((r) => r.ticketid)).size).toBe(rows.length);
   });
-  it("las otras tablas vuelven vacías", async () => {
+  it("cada renglón es cantidad por unitario y los renglones suman su ticket", () => {
+    for (const date of ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]) {
+      const { tickets, ventas } = fileDay("demo-pce", date);
+      expect(new Set(ventas.map((v) => v.bodyid)).size).toBe(ventas.length);
+      for (const v of ventas) expect(v.total).toBe(Number(v.cantidad) * Number(v.unitario));
+      for (const t of tickets) {
+        const sum = ventas
+          .filter((v) => v.ticketid === t.ticketid)
+          .reduce((a, v) => a + Number(v.total), 0);
+        expect(sum).toBe(t.total);
+      }
+    }
+  });
+  it("el turno A siempre cierra; el B, uno de cada tres días, no", () => {
+    const closes: boolean[] = [];
+    for (let d = 1; d <= 20; d++) {
+      const date = `2026-11-${String(d).padStart(2, "0")}`;
+      const { tickets, turnos } = fileDay("demo-pce", date);
+      for (const s of turnos) {
+        const sum = tickets
+          .filter((t) => t.turnoid === s.turnoid)
+          .reduce((a, t) => a + Number(t.total), 0);
+        const report = (s.info as { sales: { totalmonto: number } }).sales.totalmonto;
+        if (String(s.turnoid).endsWith("A")) expect(report).toBe(sum);
+        else closes.push(report === sum);
+      }
+    }
+    expect(closes).toContain(true);
+    expect(closes).toContain(false);
+  });
+  it("con 6 tickets o más, una nota de crédito (NCB, negativa) anula el último", () => {
+    for (let d = 1; d <= 20; d++) {
+      const { tickets, fiscales } = fileDay("demo-pce", `2026-11-${String(d).padStart(2, "0")}`);
+      expect(fiscales[0]?.codigocte).toBe("FCB");
+      const nc = fiscales.find((f) => f.codigocte === "NCB");
+      if (tickets.length >= 6) {
+        expect(nc?.ticketid).toBe(tickets[tickets.length - 1]?.ticketid);
+        expect(Number(nc?.total)).toBe(-Number(tickets[tickets.length - 1]?.total));
+      } else expect(nc).toBeUndefined();
+    }
+  });
+  it("la carta web llega como «productos» y no trae la «Pasta del día»", async () => {
+    const out = await fileSource().fetch({
+      store: "demo-pce",
+      table: "productosweb",
+      date: null,
+      shift: null,
+    });
+    expect(out).toEqual({ result: "ok", httpStatus: 200, payload: { productos: fileProducts() } });
+    expect(fileProducts().map((p) => p.codigo)).not.toContain("1099");
+  });
+  it("por turno, trae solo lo de ese turno", async () => {
     const out = await fileSource().fetch({
       store: "demo-pce",
       table: "ventas",
+      date: null,
+      shift: "20261202B",
+    });
+    if (out.result !== "ok") throw new Error("la fuente archivo no falla");
+    const rows = out.payload.ventas as { turnoid: string }[];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.turnoid === "20261202B")).toBe(true);
+  });
+  it("cobros vuelve vacío (no se usa, ADR-0079)", async () => {
+    const out = await fileSource().fetch({
+      store: "demo-pce",
+      table: "cobros",
       date: "2026-12-02",
       shift: null,
     });
-    expect(out).toEqual({ result: "ok", httpStatus: 200, payload: { ventas: [] } });
+    expect(out).toEqual({ result: "ok", httpStatus: 200, payload: { cobros: [] } });
   });
 });
 
 describe("cuánto lleva la noche", () => {
-  it("9 consultas por local, al ritmo de la credencial", () => {
-    expect(NIGHT_QUERIES_PER_STORE).toBe(9);
-    expect(nightMinutes(4, 60)).toBe(36);
-    expect(nightMinutes(4, 10)).toBe(6);
+  it("5 consultas por local (lo de ayer y la carta web), al ritmo de la credencial", () => {
+    expect(NIGHT_QUERIES_PER_STORE).toBe(5);
+    expect(nightMinutes(4, 60)).toBe(20);
+    expect(nightMinutes(4, 10)).toBe(4);
     expect(nightMinutes(0, 60)).toBe(0);
   });
 });

@@ -12,6 +12,24 @@ set search_path = extensions, public;
 
 select plan(49);
 
+-- El seed carga en demo-pce ventas ordenadas y mapeos de prueba (Prompt 5B), para las pantallas. Esta prueba arranca
+-- sin ellos, con los 4 tickets de la 5A: se sacan dentro de esta transacción (que se deshace al final), con los
+-- disparadores apagados porque lo importado es solo de inserción.
+set local session_replication_role = replica;
+delete from sales.pos_mappings m using sales.pos_products p, sales.pos_stores s
+ where p.id = m.pos_product_id and s.id = p.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_ticket_lines l using sales.pos_stores s where s.id = l.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_fiscal_docs f using sales.pos_stores s where s.id = f.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_shifts h using sales.pos_stores s where s.id = h.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_products p using sales.pos_stores s where s.id = p.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_raw_payloads r using sales.pos_stores s
+ where s.id = r.store_id and s.store_code = 'demo-pce' and r.table_name <> 'tickets';
+delete from sales.pos_sync_requests q using sales.pos_stores s
+ where s.id = q.store_id and s.store_code = 'demo-pce' and q.table_name <> 'tickets';
+update sales.pos_tickets t set shift_ref = null from sales.pos_stores s
+ where s.id = t.store_id and s.store_code = 'demo-pce';
+set local session_replication_role = origin;
+
 create function pg_temp.u(p_n int) returns uuid language sql as $$
   select format('00000000-0000-4000-8000-%s', lpad(p_n::text, 12, '0'))::uuid
 $$;

@@ -15,6 +15,7 @@ La trattoria inventada de las Fases 2 y 3 (en **Demo Pastas Centro**) ahora tien
 | Platos                 | 9, de las recetas de la Fase 2. Los carga la Directora de Marca. Todos «Activo» salvo el Pollo al romero, «En prueba»                                                                                                                                                         |
 | Precios                | De marca, que propone la Directora de Marca y aprueba la Directora General. Uno propio de PedidosYa y una **excepción de Centro** (la Lasaña), que propone el Gerente de Centro y aprueba Dirección                                                                           |
 | Cartas                 | La **Carta de salón** de Demo Pastas (todo el día), publicada: la arma la Directora de Marca y la aprueba la Directora General. La **Carta de PedidosYa**, que arma la Controller, queda **en revisión** para que la apruebe Soy. Las dos sin el Alfredo, que no tiene precio |
+| Ventas de ayer         | Una tienda de prueba (fuente «archivo», nunca TapTapChef) con 4 tickets de ayer en Demo Pastas Centro: lo vendido, el turno (cierra), una factura y una nota de crédito que anula el delivery. 4 productos con su plato; «Tiramisú de la casa» y «Pasta del día» sin plato    |
 | La factura del osobuco | El Frigorífico manda una lista nueva con el osobuco un 35 % más caro. La cocinera pide 3 kg, el Gerente los recibe, Compras carga la factura A 0002-00010650 y la Controller la da por conforme                                                                               |
 
 El osobuco va en el ragú, y el ragú en los Tagliatelle: con la factura, el plato pierde margen, se abre su alarma y Dirección recibe **un aviso por la factura** con el precio sugerido.
@@ -82,7 +83,8 @@ La factura primero queda **observada** (la lista nueva la aceptó Compras, la mi
 2. GitHub → Actions → **Publicar en staging** → Run workflow, desde `main`, con **«Cargar platos y precios de prueba»** y **«Con la anterior: solo ensayar»** tildadas. Tiene que terminar con «Ensayo (DRY_RUN): se hizo todo y se deshizo».
 3. Correrlo de nuevo **sin «solo ensayar»**. El paso termina con dos tablas (los platos con sus números y las alarmas) que se comparan con las de arriba. El paso siguiente, **«Subir las fotos de la carta de prueba»**, termina con «Fotos de la carta de prueba subidas: 3» (la factura y las dos de la recepción).
 4. Volver a correr **«Crear el superadministrador de prueba»**, para que el superadministrador tenga el permiso de gestionar alarmas (del Prompt 3).
-5. **Si la prueba ya estaba cargada** (antes del Prompt 7), correr de nuevo «Cargar platos y precios de prueba»: carga solo las cartas que faltan (primero con «solo ensayar»).
+5. **Si la prueba ya estaba cargada** (antes del Prompt 7 o del 5B), correr de nuevo «Cargar platos y precios de prueba»: carga solo las cartas y las ventas que faltan (primero con «solo ensayar»).
+6. Después del 5B, volver a correr **«Crear el superadministrador de prueba»**, para que tenga el permiso de mapear productos de TapTapChef.
 
 Es todo o nada: antes de confirmar, el script controla los estados, los precios de Centro, las 5 alarmas, el aviso de la factura, que la factura quede conforme y las 3 fotos. Si algo no coincide, deshace todo. Si ya se cargó, no hace nada y solo vuelve a listar las fotos (si la subida se cortó, se puede correr de nuevo). Si falta una fase anterior, o la carta de Demo Pastas ya tiene platos, canales o políticas cargados a mano, frena sin tocar nada.
 
@@ -98,6 +100,8 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 
 6. **Cartas:** la «Carta de salón» publicada (versión 1) y la «Carta de PedidosYa» en revisión. En la ficha, los platos, qué cambia, el impacto sin mix de ventas y las versiones. **Imprimir** abre la carta para imprimir o guardar como PDF: por sección, con el precio, los alérgenos y, al pie, la versión y quién la aprobó.
 
+7. **Productos sin plato (Prompt 5B):** en el Inicio, la tarjeta «Cobertura de datos» en Crítico (la mayor parte de lo vendido tiene plato, pero no el 98 %). «Ver cuáles» lleva a Platos → «Sin mapear en TapTapChef», con el Tiramisú y la Pasta del día. En Ventas, «Consultas a TapTapChef»: cuántas de las 50 del día se usaron.
+
 ### Las 3 tareas (la compuerta de la 4.1)
 
 1. **Repreciar el plato que perdió margen.** En Platos, cambiar el precio del Tagliatelle de la nonna por el **sugerido ($ 19.600)**: la contribución y el food cost se recalculan al instante. «Enviar a aprobación» con un motivo.
@@ -110,9 +114,17 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 2. **Imprimirla.** En la ficha, **Imprimir** → «Imprimir / Guardar como PDF». Al pie dice quién la aprobó.
 3. **Ver el aviso de precios nuevos.** Después de la tarea 2 de arriba (el Tagliatelle a $ 19.600), la «Carta de salón» dice **«Hay precios nuevos: armá una versión nueva»**: la publicada sigue con el precio de antes. Con la Directora de Marca o la Controller, «Versión nueva» arma el borrador con el precio nuevo; «Qué cambia» muestra el Tagliatelle de $ 15.900 a $ 19.600.
 
+### Las ventas (Prompt 5B)
+
+1. **Mapear un producto.** En Platos → «Sin mapear en TapTapChef», elegir para «Pasta del día» un plato de la lista (por ejemplo, el Fettuccine) y guardar con un motivo. Sale de la lista y la cobertura sube.
+2. **Crear un plato desde un producto.** Para «Tiramisú de la casa», «Crear plato» abre el alta con el nombre de TapTapChef ya puesto. Hay que elegir una receta: como no hay receta de postre, alcanza con ver el formulario y cancelar.
+3. **Ver la ficha.** En la ficha del Tagliatelle de la nonna, «Cómo se vende» dice «En TapTapChef: «Tagliatelle de la nonna» · Mapeado».
+
 ## Cómo está hecho
 
 El script es `supabase/staging/demo-menu.sql`. Como los de las Fases 2 y 3, no escribe en las tablas directamente: llama a las funciones de la app (`menu.create_channel`, `menu.save_settings`, `menu.create_menu_item_with_price`, `menu.save_menu_item`, `menu.propose_prices` y `menu.decide_price_batch`; para las cartas, `menu.create_menu`, `menu.save_menu_draft` y `menu.submit_menu_version` en `demo-menu-cards.sql`; para la factura, las de Compras) con la sesión de cada persona de prueba. Así pasa por el control de permisos (si alguna dice «sin permiso», se corta todo), la doble firma y la auditoría. Al final corre la cola de costos y la de alarmas, como hace la base cada minuto.
+
+**Las ventas** (`supabase/staging/demo-sales.sql`) son la excepción: no hay una pantalla que cargue ventas. El script deja lo crudo como si hubiera corrido la noche y lo ordena con las mismas funciones de la sincronización (`sales.normalize` y `sales.check_shifts`). Nunca llama a TapTapChef: staging no tiene la clave.
 
 En la historia, cada paso lleva el motivo «Prueba de la Fase 4 para Soy (corrida N de GitHub Actions): …».
 

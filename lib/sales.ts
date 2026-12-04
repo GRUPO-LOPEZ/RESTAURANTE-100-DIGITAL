@@ -29,11 +29,12 @@ export const INTERVAL_OPTIONS = [
   { value: "10", label: "10 segundos" },
   { value: "60", label: "60 segundos" },
 ];
+// Solo de noche primero: es lo de siempre (decisión de Joaco del 2026-12-04, ADR-0079).
 export const DAY_OPTIONS = [
+  { value: "0", label: "Solo de noche" },
   { value: "2", label: "Cada 2 h" },
   { value: "4", label: "Cada 4 h" },
   { value: "6", label: "Cada 6 h" },
-  { value: "0", label: "Solo de noche" },
 ];
 
 // Un ID de tienda válido (el mismo control que la base).
@@ -153,4 +154,53 @@ export function shortWhen(iso: string, now: number = Date.now()): string {
   if (day(t) === day(now - 86_400_000)) return `ayer ${time}`;
   const [, mm, dd] = day(t).split("-");
   return `${dd}/${mm}`;
+}
+
+// ---------------------------------------------------------------------------
+// Prompt 5B (ADR-0079): el tope diario, la cobertura y el mapeo
+// ---------------------------------------------------------------------------
+
+// Lo mínimo que la noche se reserva del tope; la base suma 5 por tienda activa más 5 (sales.night_reserve).
+export const DAY_RESERVE = 10;
+
+// Las consultas usadas de la clave en las últimas 24 horas, con su estado. Sin tope (fuente «archivo»): sin datos.
+export function dailyUsage(
+  used: number,
+  limit: number | null,
+  reserve: number = DAY_RESERVE,
+): { text: string; tone: BadgeTone; label: string } {
+  if (limit === null)
+    return { text: `${used} en las últimas 24 h`, tone: "none", label: "Sin tope" };
+  const text = `${used} de ${limit} en las últimas 24 h`;
+  if (used >= limit) return { text, tone: "bad", label: "Tope alcanzado" };
+  if (limit - used <= reserve) return { text, tone: "warn", label: "Solo la noche" };
+  return { text, tone: "ok", label: "Al día" };
+}
+
+// La cobertura: qué parte de la venta de los últimos 7 días tiene plato. Al día desde el 98 %, Atención desde el 90 %
+// y Crítico por debajo. Sin ventas, nunca 100 %: «Sin ventas todavía».
+export const COVERAGE_OK = 0.98;
+export const COVERAGE_WARN = 0.9;
+export function coverageState(rate: number | null): { status: BadgeTone; label: string } {
+  if (rate === null) return { status: "none", label: "Sin datos" };
+  if (rate >= COVERAGE_OK) return { status: "ok", label: "Al día" };
+  if (rate >= COVERAGE_WARN) return { status: "warn", label: "Atención" };
+  return { status: "bad", label: "Crítico" };
+}
+
+// El porcentaje sin redondear para arriba: 99,96 % se muestra 99,9 % (nunca 100 % si falta algo).
+export function coveragePercent(rate: number): string {
+  const tenths = Math.floor(rate * 1000 + 1e-9) / 10;
+  return `${tenths.toLocaleString("es-AR", { minimumFractionDigits: tenths % 1 === 0 ? 0 : 1 })} %`;
+}
+
+// El borrador del panel «Sin mapear»: por producto, el plato elegido ("" = quitar). Lo que se manda: solo lo cambiado.
+export type MappingDraft = Record<string, string>;
+export function mappingChanges(
+  saved: MappingDraft,
+  draft: MappingDraft,
+): { pos_product_id: string; menu_item_id: string | null }[] {
+  return Object.keys(draft)
+    .filter((id) => (draft[id] ?? "") !== (saved[id] ?? ""))
+    .map((id) => ({ pos_product_id: id, menu_item_id: draft[id] || null }));
 }
