@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cambiar de persona</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2f4f8f}a:hover{color:#22304a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #f7f8fa; font-family: Inter, system-ui, sans-serif; color: #1f2937; display: flex; flex-direction: column">
+
+  <header style="height: 80px; background: #22304a; color: #d6deec; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; box-sizing: border-box">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="font-size: 24px; font-weight: 700; color: #ffffff">¿Quién está cargando?</div>
+      <div style="font-size: 16px">Partida Caliente · RAGU Parque Leloir</div>
+    </div>
+    <a href="Main.dc.html" style="min-height: 56px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 12px; background: #eaf0fb; color: #2f4f8f; font-size: 18px; font-weight: 600; text-decoration: none">Volver</a>
+  </header>
+
+  <main style="flex-grow: 1; display: flex; gap: 28px; padding: 28px; box-sizing: border-box">
+    <section style="flex: 1 1 0; display: flex; flex-direction: column; gap: 16px" aria-label="Personas de la partida">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700">1. Tocá tu nombre</h1>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <button type="button" style="min-height: 88px; border-radius: 16px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 22px; font-weight: 600; color: #1f2937; text-align: left; padding: 0 24px">Juan P.</button>
+        <button type="button" aria-pressed="true" style="min-height: 88px; border-radius: 16px; border: 3px solid #4a6fb8; background: #eaf0fb; font: inherit; font-size: 22px; font-weight: 700; color: #2f4f8f; text-align: left; padding: 0 24px; display: flex; align-items: center; justify-content: space-between">María L.<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+        <button type="button" style="min-height: 88px; border-radius: 16px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 22px; font-weight: 600; color: #1f2937; text-align: left; padding: 0 24px">Diego R.</button>
+        <button type="button" style="min-height: 88px; border-radius: 16px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 22px; font-weight: 600; color: #1f2937; text-align: left; padding: 0 24px">Carla S.</button>
+        <button type="button" style="min-height: 88px; border-radius: 16px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 22px; font-weight: 600; color: #1f2937; text-align: left; padding: 0 24px">Lucas M.</button>
+        <button type="button" style="min-height: 88px; border-radius: 16px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 22px; font-weight: 600; color: #1f2937; text-align: left; padding: 0 24px">Ana T. <span style="font-size: 16px; font-weight: 500; color: #6b7280">· jefa de cocina</span></button>
+      </div>
+      <p style="margin: auto 0 0; font-size: 17px; color: #4b5563; line-height: 1.45">Cada persona tiene su usuario («Usuario de carga»). Su nombre queda en cada registro. Si nadie toca la tablet por 15 minutos, vuelve a esta pantalla.</p>
+    </section>
+
+    <section style="width: 440px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; align-items: center" aria-label="PIN">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 700; align-self: flex-start">2. Tu PIN de 4 números</h2>
+      <div style="display: flex; gap: 20px" aria-label="2 de 4 números cargados">
+        <span style="width: 28px; height: 28px; border-radius: 999px; background: #22304a"></span>
+        <span style="width: 28px; height: 28px; border-radius: 999px; background: #22304a"></span>
+        <span style="width: 28px; height: 28px; border-radius: 999px; border: 3px solid #9ca3af; box-sizing: border-box"></span>
+        <span style="width: 28px; height: 28px; border-radius: 999px; border: 3px solid #9ca3af; box-sizing: border-box"></span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%">
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">1</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">2</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">3</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">4</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">5</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">6</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">7</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">8</button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">9</button>
+        <button type="button" aria-label="Borrar" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; color: #4b5563; display: inline-flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H8l-6 7 6 7h13z"/><path d="M12 9l6 6M18 9l-6 6"/></svg></button>
+        <button type="button" style="height: 76px; border-radius: 14px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 32px; font-weight: 600; color: #1f2937">0</button>
+        <a href="Main.dc.html" style="height: 76px; border-radius: 14px; background: #4a6fb8; color: #ffffff; font-size: 22px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Entrar</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

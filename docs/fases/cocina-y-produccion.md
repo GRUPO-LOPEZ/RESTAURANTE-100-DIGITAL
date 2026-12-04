@@ -31,6 +31,12 @@
 | M5  | Etiquetas               | **Etiqueta de lote impresa** (producto, elaboración, vencimiento, quién lo hizo) al tocar «Terminé» y al cerrar un enfriado. Con impresora térmica chica en la cocina.                                                           |
 | M6  | Checklists del piloto   | **Solo los ítems críticos [C]** de apertura y de cierre (alrededor de 15). El resto se suma cuando el equipo los use todos los días.                                                                                             |
 
+**2026-12-04 (mejoras 7 y 8)**
+
+- **M7, sin conexión:** cartel rojo «Sin conexión» en la pantalla de cocina. Planilla de papel de respaldo impresa desde el sistema (temperaturas y checklist del día). Lo anotado en papel se pasa a la tablet al volver la conexión y queda como «carga tardía».
+- **M7, regla de Soy:** **no puede haber un lote sin registros, y el lote se termina con la etiqueta.** La etiqueta definitiva del lote solo se imprime cuando el lote tiene todos sus registros obligatorios (temperatura de cocción; si se enfría, las lecturas a las 2 h y a las 6 h). Sin etiqueta, el lote no está terminado y aparece como pendiente al jefe de cocina.
+- **M8, prueba en papel:** antes de construir pantallas, una semana en RAGU Parque Leloir con el checklist crítico y la hoja de temperaturas impresos, para ver qué ítems sobran.
+
 ## Qué ya existe en el sistema y se reutiliza
 
 - Partidas `catalog.kitchen_stations` y sectores `catalog.kitchen_sectors`, que hoy son del grupo. Falta la habilitación por local.
