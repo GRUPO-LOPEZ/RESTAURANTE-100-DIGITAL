@@ -1473,6 +1473,47 @@ begin
 end
 $$;
 
+-- Cartas (Prompt 7, ADR-0078), por el circuito real: Controller (407) arma la «Carta de salón» de Pastas
+-- (Salón, Todo el día), saca los Sorrentinos (en prueba y sin precio) y la manda; Dirección General (402) la
+-- aprueba y queda publicada (el Director de Marca no hace nada en el seed: las pruebas del Historial cuentan lo
+-- suyo).
+-- Además, una excepción de Pastas Centro para el mediodía, en borrador.
+do $$
+declare
+  v_salon uuid;
+  v_res   jsonb;
+  v_req   uuid;
+begin
+  select id into v_salon from menu.sales_channels
+   where group_id = '00000000-0000-4000-8000-000000000001' and is_base and deleted_at is null;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-000000000407',
+                     'role', 'authenticated', 'aal', 'aal2')::text, true);
+  v_res := menu.create_menu('00000000-0000-4000-8000-000000000101', null, v_salon,
+                            (select id from menu.service_periods
+                              where group_id = '00000000-0000-4000-8000-000000000001' and name = 'Todo el día'),
+                            'Carta de salón', 'Primera carta de la marca');
+  perform menu.save_menu_draft((v_res ->> 'version_id')::uuid,
+                               jsonb_build_object('remove', jsonb_build_array('00000000-0000-4000-8000-000000002005')),
+                               'Los Sorrentinos siguen en prueba');
+  v_req := (menu.submit_menu_version((v_res ->> 'version_id')::uuid, 'Primera carta de la marca') ->> 'request_id')::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-000000000402',
+                     'role', 'authenticated', 'aal', 'aal2')::text, true);
+  v_res := workflow.decide_approval(v_req, 'approved', 'Carta revisada');
+  if v_res ->> 'result' is distinct from 'approved' then
+    raise exception 'La carta del seed no se publicó: %', v_res;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-4000-8000-000000000407',
+                     'role', 'authenticated', 'aal', 'aal2')::text, true);
+  perform menu.create_menu('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201', v_salon,
+                           (select id from menu.service_periods
+                             where group_id = '00000000-0000-4000-8000-000000000001' and name = 'Mediodía'),
+                           'Carta de mediodía', 'Excepción del local para el mediodía');
+  perform set_config('request.jwt.claims', '', true);
+  update core.notifications set read_at = now()
+   where (kind = 'menu_published' or request_id = v_req) and read_at is null;
+end
+$$;
+
 -- Ingresos ficticios de los últimos 30 días, para el gráfico del tablero.
 set role audit_owner;
 insert into audit.authentication_security_events (event_type, occurred_at, operation, reason, user_id, email, scope_group_id)

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-03._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) en curso, rama `feat/ventas-taptapchef`. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123); 5B y 6 esperan la estructura de TapTapChef. Prompt 7 (cartas versionadas, ADR-0078) en curso, rama `feat/carta-cartas`. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -19,40 +19,46 @@ _Última actualización: 2026-12-03._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
-  - **Prompt 5A (rama `feat/ventas-taptapchef`, ADR-0077): en curso (2026-12-03).**
-    - **decisiones de Joaco (2026-12-03):**
-      - partir el Prompt 5 en 5A (sin la estructura de las tablas) y 5B (con ella);
-      - lo importado no se audita fila por fila (la traza es lo crudo);
-      - se piden todas las tablas desde ya y se guardan crudas;
-      - DATO_VENCIDO es un aviso (campana y mail) y un estado en la pestaña Ventas, sin alarmas sin plato hasta 5B;
-    - **decidido por Joaco (2026-12-03):** el ID de tienda lo carga solo Dirección (permiso nuevo `sales.manage_stores`), en la pestaña Ventas; «Vencido» = las horas configuradas sin ningún ticket nuevo, aunque TapTapChef responda bien;
+  - **Prompt 7 (rama `feat/carta-cartas`, ADR-0078): en curso (2026-12-04).** Se adelanta porque el 5B y el 6 esperan la estructura de TapTapChef (Soy la pide por mail).
+    - **decisiones de Joaco (2026-12-04):**
+      - aprobación en un paso: Dirección General aprueba y queda publicada (nunca la suya);
+      - se congelan precio, nombre, descripción y alérgenos al publicar, con el aviso «Hay precios nuevos»;
+      - el horario sale de una lista del catálogo;
+      - se imprime con el navegador y el impacto es sin mix de ventas;
     - **hecho:**
-      - migraciones `20261226110000_sales_kinds.sql` y `20261226120000_sales_base.sql`:
-        - esquema `sales` y permiso `sales.view`;
-        - cola única con un reloj por credencial (`sales.sync_clocks`) y `sales.tidy_queue()`;
-        - lo crudo, solo de inserción;
-        - tickets sin duplicar;
-        - equivalencias de canal;
-        - avisos por el despacho de ADR-0072;
-        - 3 trabajos programados;
-      - la Edge Function `sync-sales`, con las fuentes TapTapChef y «archivo»; `guard.ts` pasa a `_shared/`;
-      - la pestaña Ventas;
-      - el seed suma la tienda «demo-pce» de Pastas Centro, con 4 tickets;
-    - **probado (2026-12-03):**
-      - la función en local: 405, 401, 5 consultas en 40 s con 10 s de intervalo, y la misma fecha dos veces no duplica;
-      - suite completa desde cero: Vitest 773, pgTAP 4417 (93 archivos; 440 y 441 nuevas; 000, 010, 040, 050, 060 y 425 actualizadas) y Playwright 396 en verde; las otras 5 (Calidad, ficha de receta, 2 de órdenes de compra y fotos de recetas, ninguna de Ventas) pasaron al repetirlas solas;
-      - Playwright de Ventas: sin scroll en las 4 medidas con quien edita y quien solo lee, axe, celular y la función;
-      - la 425 ordenaba con `order by 1` dentro de `array_agg` (no ordena): con dos funciones salía en cualquier orden. Corregida;
-    - **revisiones:** base, seguridad y pantalla atendidas. Queda para después: enlaces de los indicadores a sus registros (UI m3 y m4), subtransacciones en el guardado (base m5), un índice más (base m13);
-    - **falta:** el PR y la revisión de Joaco;
-    - **para 5B (Joaco):**
-      - la consulta de cada tabla de TapTapChef con la clave de producción (solo nombres y tipos de campos);
-      - el rate limit de la credencial;
-      - el ID de tienda de cada local;
+      - migraciones `20261227110000_menu_cards_kinds.sql` (aviso `menu_published`) y `20261227120000_menu_cards.sql` (4 tablas, permiso `menu.publish_menus`, workflow `menu.publish_menu`, funciones de escritura y lectura);
+      - la pestaña Cartas (listado, alta en modal, ficha sin scroll, carta para imprimir), la tarjeta «Horarios de carta» en Configuración y la carta en Aprobaciones;
+      - el seed suma la «Carta de salón» publicada de Pastas y la «Carta de mediodía» de Centro en borrador (las arma la Controller; el Director de Marca no hace nada en el seed, por las pruebas del Historial);
+      - staging: `supabase/staging/demo-menu-cards.sql`, incluido por `demo-menu.sql` (también cuando la prueba ya estaba cargada), y la guía de Soy;
+      - velocidad: los alérgenos del borrador en una sola consulta (`menu.versions_allergens`, igual a `recipes.version_allergens` en las 20 recetas del seed): la ficha pasó de 3 s a 83 ms;
+    - **revisiones** (`db-reviewer`, `security-auditor`, `ui-reviewer`), corregido todo lo grave y medio:
+      - alérgenos de combos (suma de sus partes; sin receta publicada, «sin verificar»);
+      - el congelado no depende de lo que ve quien aprueba;
+      - no aprueba quien armó o cambió el borrador;
+      - en revisión no se toca ni desde la base;
+      - los platos dados de baja o que el local dejó de vender no pasan a la versión nueva ni se publican;
+      - secciones de una lista;
+      - el aviso de publicación va a quien ve la carta en el local donde vale;
+      - la carta impresa sin avisos internos;
+      - el contraste de las filas pastel;
+      - «Mandar a aprobar» frena con cambios sin guardar;
+      - el desplegable de platos agrega con botón;
+      - indicadores sin estado falso (sin la tarjeta Impacto, que los repetía);
+      - el código no se reutiliza;
+    - **pruebas:**
+      - pgTAP 450 (53), 451 (32) y 452 (18, las reglas de las revisiones); 050 y 430 actualizadas; toda la pgTAP en verde (96 archivos, 4520);
+      - Vitest `menus.test.ts`;
+      - Playwright `cartas.spec.ts` en verde (sin scroll en las 4 medidas, con quien edita y con quien lee; axe con una fila quitada);
+      - corrida completa en local (2026-12-04, 2,5 h con la base reiniciada a mitad): 381 en verde y 27 caídas por tiempo, casi todas en el login; repetidas, quedan 2 fuera de las cartas (`respuestas` del último acceso en el celular y `listas-de-precios`), que vuelven a pasarse de tiempo en esta máquina: las juzga GitHub Actions;
+    - **para decidir con Joaco** (ADR-0078):
+      - descartar un borrador y dar de baja una carta (hoy no hay forma);
+      - si se excluye de aprobar también a quien cambió la ficha de un plato mientras la carta esperaba.
+  - **Prompt 5B y Prompt 6:** esperan la estructura de las tablas de TapTapChef (mail de Joaco a Soy, 2026-12-04).
+  - **Prompt 5A (ADR-0077): fusionado (#123, 2026-12-03).**
+    - **para 5B (Joaco):** la estructura de cada tabla de TapTapChef (solo nombres y tipos de campos), el rate limit de la credencial y el ID de tienda de cada local;
     - **después de fusionar:**
-      - volver a correr «Crear el superadministrador de prueba» en staging (permisos nuevos `sales.view` y `sales.manage_stores`);
-      - Soy elige una `sales_sync_secret` distinta en cada ambiente y distinta de `dispatch_secret`;
-      - Soy carga en Vault `sales_sync_url` y `sales_sync_secret`;
+      - volver a correr «Crear el superadministrador de prueba» en staging (permisos `sales.view` y `sales.manage_stores`);
+      - Soy elige una `sales_sync_secret` distinta en cada ambiente y distinta de `dispatch_secret`, y la carga en Vault con `sales_sync_url`;
       - Soy carga `SYNC_SECRET` en la función y, solo en producción, `TAPTAPCHEF_API_SECRET`.
   - **Prompt 4 (rama `feat/prueba-carta-soy`): fusionado (#122, 2026-12-03, con las 7 pruebas en verde en GitHub).**
     - **retomado el 2026-12-03:** el script con el corte por cola ocupada, ensayado de nuevo en la copia de staging (ensayo y carga real en verde); las 19 de Playwright repetidas pasaron (la de admin, sola: con la del celular antes encuentra el pedido ya hecho);

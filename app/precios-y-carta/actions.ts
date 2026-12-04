@@ -522,3 +522,221 @@ export async function saveSalesSyncAction(
   if (error || result?.result !== "applied") return toActionState(result, error);
   return { status: "ok", message: "Cambios guardados." };
 }
+
+// ---------------------------------------------------------------------------
+// Cartas (Prompt 7, ADR-0078). Cada acción llama a una función de la base que revisa el permiso, pide el motivo y deja
+// la auditoría; la pantalla solo valida la forma.
+// ---------------------------------------------------------------------------
+const revalidateMenus = (menuId?: string) => {
+  revalidatePath("/precios-y-carta/cartas");
+  if (menuId) revalidatePath(`/precios-y-carta/cartas/${menuId}`);
+  revalidatePath("/aprobaciones");
+};
+
+// El alta (modal corto, criterio 3): dónde vale, canal, horario y nombre. Crea el borrador y abre la ficha.
+export async function createMenuAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const errors: Record<string, string> = {};
+  const brand = uuid.safeParse(v.brandId);
+  const scope = v.scope ?? "";
+  const restaurant = scope === "marca" ? null : uuid.safeParse(scope);
+  const channel = uuid.safeParse(v.channelId);
+  const period = uuid.safeParse(v.periodId);
+  const name = (v.name ?? "").trim();
+  if (!brand.success) errors.brandId = "Elegí la marca.";
+  if (restaurant !== null && !restaurant.success) errors.scope = "Elegí dónde vale la carta.";
+  if (!channel.success) errors.channelId = "Elegí el canal.";
+  if (!period.success) errors.periodId = "Elegí el horario.";
+  if (name.length === 0) errors.name = "Falta el nombre de la carta.";
+  if (name.length > 120) errors.name = "Hasta 120 caracteres.";
+  if (Object.keys(errors).length > 0)
+    return { status: "bad", message: "Revisá los campos marcados.", fieldErrors: errors };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("create_menu", {
+    p_brand_id: brand.data!,
+    p_restaurant_id: (restaurant?.data ?? null) as string,
+    p_channel_id: channel.data!,
+    p_service_period_id: period.data!,
+    p_name: name,
+    p_reason: `Carta nueva «${name}»`,
+  });
+  const result = data as (DbResult & { id?: string }) | null;
+  if (error || result?.result !== "applied" || !result.id) return toActionState(result, error);
+  revalidateMenus();
+  redirect(`/precios-y-carta/cartas/${result.id}?aviso=creada`);
+}
+
+// El borrador, todo junto: nombre, altas y bajas de platos, sección, orden y descripción.
+const menuDraftSchema = z.object({
+  menuId: uuid,
+  versionId: uuid,
+  changes: z.object({
+    name: z.string().trim().min(1, "Falta el nombre de la carta.").max(120).optional(),
+    add: z.array(uuid).max(200).optional(),
+    remove: z.array(uuid).max(200).optional(),
+    items: z
+      .array(
+        z.object({
+          menu_item_id: uuid,
+          section: z.string().trim().min(1, "Falta la sección.").max(60).optional(),
+          sort_order: z.number().int().min(0).max(100_000).optional(),
+          description: z
+            .string()
+            .max(600, "La descripción puede tener hasta 600 caracteres.")
+            .optional(),
+        }),
+      )
+      .max(200)
+      .optional(),
+  }),
+  reason,
+});
+export async function saveMenuDraftAction(
+  payload: z.input<typeof menuDraftSchema>,
+): Promise<ActionState> {
+  const parsed = menuDraftSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("save_menu_draft", {
+    p_version_id: parsed.data.versionId,
+    p_changes: parsed.data.changes,
+    p_reason: parsed.data.reason,
+  });
+  revalidateMenus(parsed.data.menuId);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Cambios guardados." };
+}
+
+// Mandar a aprobar (a Dirección General) o armar una versión nueva: con motivo.
+const menuStepSchema = z.object({ menuId: uuid, targetId: uuid, reason });
+async function menuStep(
+  formData: FormData,
+  fn: "submit_menu_version" | "new_menu_version",
+  ok: string,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const parsed = menuStepSchema.safeParse({
+    menuId: v.menuId,
+    targetId: v.targetId,
+    reason: v.reason ?? "",
+  });
+  if (!parsed.success)
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { reason: parsed.error.issues[0]?.message ?? "Escribí el motivo." },
+    };
+  const client = await createClient();
+  const { data, error } =
+    fn === "submit_menu_version"
+      ? await client.schema("menu").rpc(fn, {
+          p_version_id: parsed.data.targetId,
+          p_reason: parsed.data.reason,
+        })
+      : await client.schema("menu").rpc(fn, {
+          p_menu_id: parsed.data.targetId,
+          p_reason: parsed.data.reason,
+        });
+  revalidateMenus(parsed.data.menuId);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  // La versión nueva deja afuera los platos dados de baja o que el local dejó de vender: se dice cuáles.
+  const leftOut = (result as { left_out?: unknown }).left_out;
+  const names = Array.isArray(leftOut) ? leftOut.filter((x) => typeof x === "string") : [];
+  if (names.length > 0)
+    return {
+      status: "ok",
+      message: `${ok} Quedaron afuera (dados de baja o que ya no se venden): ${names.join(", ")}.`,
+    };
+  return { status: "ok", message: ok };
+}
+export async function submitMenuAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return menuStep(
+    formData,
+    "submit_menu_version",
+    "La carta quedó en revisión: la aprueba Dirección General desde Aprobaciones.",
+  );
+}
+export async function newMenuVersionAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return menuStep(
+    formData,
+    "new_menu_version",
+    "Se armó la versión nueva en borrador, con los platos de la publicada.",
+  );
+}
+
+// Horarios de carta (Configuración): altas, nombres y bajas, en lote y con motivo.
+const periodsSchema = z.object({
+  groupId: uuid,
+  changes: z
+    .array(
+      z.object({
+        id: uuid.optional(),
+        name: z.string().trim().min(1, "Falta el nombre del horario.").max(60).optional(),
+        is_active: z.boolean().optional(),
+      }),
+    )
+    .min(1, "No hay cambios.")
+    .max(50),
+  reason,
+});
+export async function saveServicePeriodsAction(
+  payload: z.input<typeof periodsSchema>,
+): Promise<ActionState> {
+  const parsed = periodsSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los horarios." };
+  const client = await createClient();
+  const { data, error } = await client.schema("menu").rpc("save_service_periods", {
+    p_group_id: parsed.data.groupId,
+    p_changes: parsed.data.changes,
+    p_reason: parsed.data.reason,
+  });
+  revalidatePath("/precios-y-carta/configuracion");
+  revalidateMenus();
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Horarios guardados." };
+}
+
+// Desde la tarjeta «Horarios de carta»: agregar uno, o darlo de baja y volver a activarlo (con motivo).
+export async function addServicePeriodAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const name = (v.name ?? "").trim();
+  if (name.length === 0 || name.length > 60)
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { name: "El nombre va de 1 a 60 letras." },
+    };
+  return saveServicePeriodsAction({
+    groupId: v.groupId ?? "",
+    changes: [{ name }],
+    reason: v.reason ?? "",
+  });
+}
+export async function setServicePeriodActiveAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  return saveServicePeriodsAction({
+    groupId: v.groupId ?? "",
+    changes: [{ id: v.id ?? "", is_active: v.active === "true" }],
+    reason: v.reason ?? "",
+  });
+}

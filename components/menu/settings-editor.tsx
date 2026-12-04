@@ -86,12 +86,15 @@ export function SettingsEditor({
   restaurantId,
   placeName,
   pickPlace,
+  periods,
 }: {
   settings: MenuSettings;
   restaurantId: string | null;
   placeName: string | null;
   // Con «Todos mis locales» arriba: el pedido del local, en la tarjeta de canales.
   pickPlace?: React.ReactNode;
+  // La tarjeta «Horarios de carta» (ADR-0078): se guarda aparte, cada cambio con su motivo.
+  periods?: React.ReactNode;
 }) {
   const router = useRouter();
   const saved = React.useMemo(() => initialDraft(settings), [settings]);
@@ -217,7 +220,7 @@ export function SettingsEditor({
 
   return (
     <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
-      <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-[3fr_2fr] desk:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-[3fr_2fr] desk:grid-rows-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
         <Tile
           title="Políticas por rubro de menú"
           aside={
@@ -226,7 +229,7 @@ export function SettingsEditor({
             </span>
           }
           scroll
-          className="desk:row-span-2"
+          className="desk:row-span-3"
         >
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Políticas por rubro de menú</caption>
@@ -521,6 +524,7 @@ export function SettingsEditor({
             </div>
           )}
         </Tile>
+        {periods}
       </div>
 
       {canEdit || canEditLocal ? (
