@@ -19,7 +19,8 @@ _Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
-  - **Prompt 7 (rama `feat/carta-cartas`, ADR-0078): en curso (2026-12-04).** Se adelanta porque el 5B y el 6 esperan la estructura de TapTapChef (Soy la pide por mail).
+  - **Prompt 7 (ADR-0078): fusionado (#124, 2026-12-04), con GitHub Actions en verde.** Se adelantó porque el 5B y el 6 esperaban la estructura de TapTapChef.
+    - **después de fusionar (Joaco, en staging):** «Crear el superadministrador de prueba» (permiso `menu.publish_menus`) y «Cargar platos y precios de prueba»;
     - **decisiones de Joaco (2026-12-04):**
       - aprobación en un paso: Dirección General aprueba y queda publicada (nunca la suya);
       - se congelan precio, nombre, descripción y alérgenos al publicar, con el aviso «Hay precios nuevos»;
@@ -52,10 +53,15 @@ _Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: p
       - corrida completa en local (2026-12-04, 2,5 h con la base reiniciada a mitad): 381 en verde y 27 caídas por tiempo, casi todas en el login; repetidas, quedan 2 fuera de las cartas (`respuestas` del último acceso en el celular y `listas-de-precios`), que vuelven a pasarse de tiempo en esta máquina: las juzga GitHub Actions;
     - **para decidir con Joaco** (ADR-0078):
       - descartar un borrador y dar de baja una carta (hoy no hay forma);
-      - si se excluye de aprobar también a quien cambió la ficha de un plato mientras la carta esperaba.
-  - **Prompt 5B y Prompt 6:** esperan la estructura de las tablas de TapTapChef (mail de Joaco a Soy, 2026-12-04).
+      - si se excluye de aprobar también a quien cambió la ficha de un plato mientras la carta esperaba;
+      - qué se imprime con alérgenos sin verificar (hoy «Consultá los alérgenos con el personal»).
+  - **Prompt 5B:** ya está la estructura real de las 6 tablas (consulta de Joaco del 2026-12-04, solo nombres y tipos: [fase-4-taptapchef-estructura.md](fases/fase-4-taptapchef-estructura.md)).
+    - la clave y la tienda `ragu` funcionan; los campos de `tickets` que usa la 5A están todos;
+    - tiendas de la clave: `ragu`, `italica` y `nonos`;
+    - **falta (Joaco):** a qué local va cada tienda, el rate limit de la clave y qué es `price2` en `productosweb`;
+    - sigue el plan de la 5B (modo plan, aprobación de Joaco). El Prompt 6 va después.
   - **Prompt 5A (ADR-0077): fusionado (#123, 2026-12-03).**
-    - **para 5B (Joaco):** la estructura de cada tabla de TapTapChef (solo nombres y tipos de campos), el rate limit de la credencial y el ID de tienda de cada local;
+    - **para 5B (Joaco):** la estructura ya está (arriba); faltan el rate limit de la credencial y qué local es cada tienda;
     - **después de fusionar:**
       - volver a correr «Crear el superadministrador de prueba» en staging (permisos `sales.view` y `sales.manage_stores`);
       - Soy elige una `sales_sync_secret` distinta en cada ambiente y distinta de `dispatch_secret`, y la carga en Vault con `sales_sync_url`;
