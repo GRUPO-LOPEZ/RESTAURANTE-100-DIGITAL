@@ -20,7 +20,11 @@ import { Notice } from "@/components/ui/notice";
 import { ShortList } from "@/components/ui/short-list";
 import { EmptyState } from "@/components/ui/states";
 import { Tile } from "@/components/ui/tile";
-import { proposeLocalPriceAction, retireItemAction } from "@/app/precios-y-carta/actions";
+import {
+  proposeLocalPriceAction,
+  reconfirmMappingAction,
+  retireItemAction,
+} from "@/app/precios-y-carta/actions";
 import { getMySession, requireMenu } from "@/lib/auth/session";
 import { resolveMenuPlace } from "@/lib/costs";
 import { first } from "@/lib/data";
@@ -37,6 +41,7 @@ import {
 import { MissingValue } from "@/components/costs/missing-value";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { getItemChannels, getItemHistory, getItemMargins, getItemSheet } from "@/lib/menu-data";
+import { getItemPosProducts } from "@/lib/sales-data";
 
 // Ficha del plato (Fase 4, ADR-0075), tipo B sin scroll del boceto aprobado: una línea de encabezado, 4 indicadores
 // y 6 tarjetas en 3 columnas que se editan donde se ven (nombre de fantasía, descripción y etiquetas, guardados juntos
@@ -194,9 +199,10 @@ async function Sheet(props: Props) {
     );
   const r = data.row;
   const place = data.place;
-  const [channels, history] = await Promise.all([
+  const [channels, history, pos] = await Promise.all([
     getItemChannels(s.id, place.id),
     getItemHistory(s.id, place.id),
+    getItemPosProducts(s.id, place.id),
   ]);
   const m = s.can_see_margins;
   const pendingHere = s.pending.filter(
@@ -546,10 +552,65 @@ async function Sheet(props: Props) {
             </Tile>
 
             <Tile title="Cómo se vende" scroll>
-              <p className="text-sm text-ink-muted">
-                Sin ventas todavía: el cuadrante, lo vendido y el precio real promedio llegan con
-                las ventas de TapTapChef.
-              </p>
+              <div className="flex flex-col gap-2 text-sm">
+                {pos === null ? null : pos.products.length === 0 ? (
+                  <p className="flex flex-wrap items-center gap-2 text-ink">
+                    <span>En TapTapChef:</span>
+                    <Badge status="warn">Sin mapear</Badge>
+                    <Link
+                      href={`/precios-y-carta/platos?local=${place.id}&estado=sin-mapear`}
+                      className="inline-flex min-h-touch items-center text-primary underline-offset-4 hover:underline desk:min-h-8"
+                    >
+                      Mapear en Platos
+                    </Link>
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {pos.products.map((p) => (
+                      <li
+                        key={p.pos_product_id}
+                        className="flex flex-wrap items-center gap-2 text-ink"
+                      >
+                        <span>{`En TapTapChef: «${p.name}»`}</span>
+                        {p.renamed ? (
+                          <>
+                            <Badge status="warn">Cambió el nombre</Badge>
+                            <span className="text-ink-muted">{`antes «${p.confirmed_name}»`}</span>
+                            {pos.can_map ? (
+                              <ActionModal
+                                label="Sigue siendo este plato"
+                                title={`¿«${p.name}» sigue siendo «${s.display_name}»?`}
+                                description="En TapTapChef cambiaron el nombre. Si sigue siendo este plato, confirmalo; si no, mapealo a otro desde Platos."
+                                icon="none"
+                                size="sm"
+                              >
+                                <ActionForm action={reconfirmMappingAction} submitLabel="Confirmar">
+                                  <input type="hidden" name="restaurantId" value={place.id} />
+                                  <input type="hidden" name="productId" value={p.pos_product_id} />
+                                  <input type="hidden" name="itemId" value={s.id} />
+                                  <FormTextarea
+                                    id={`plato-mapeo-${p.pos_product_id}`}
+                                    name="reason"
+                                    label="Motivo"
+                                    required
+                                    maxLength={500}
+                                  />
+                                </ActionForm>
+                              </ActionModal>
+                            ) : null}
+                          </>
+                        ) : (
+                          <Badge status="ok">Mapeado</Badge>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-ink-muted">
+                  El cuadrante, lo vendido y el precio real promedio llegan con la matriz de
+                  popularidad y contribución.
+                </p>
+              </div>
             </Tile>
 
             <Tile title="Etiquetas y precio del local" scroll>

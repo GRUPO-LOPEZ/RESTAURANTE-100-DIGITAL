@@ -153,6 +153,8 @@ export async function createMenuItemAction(
   const errors: Record<string, string> = {};
   const restaurant = uuid.safeParse(v.restaurantId);
   const recipe = uuid.safeParse(v.recipeId);
+  // Desde el panel «Sin mapear en TapTapChef» (ADR-0079): el plato se crea y queda mapeado a ese producto.
+  const product = v.posProductId ? uuid.safeParse(v.posProductId) : null;
   const name = (v.displayName ?? "").trim();
   if (!recipe.success) errors.recipeId = "Elegí la receta.";
   if (name.length === 0) errors.displayName = "Falta el nombre de fantasía.";
@@ -164,15 +166,24 @@ export async function createMenuItemAction(
   if (!restaurant.success) return { status: "bad", message: "Elegí el local arriba." };
   if (Object.keys(errors).length > 0)
     return { status: "bad", message: "Revisá los campos marcados.", fieldErrors: errors };
+  if (product && !product.success) return { status: "bad", message: "Ese producto no existe." };
   const client = await createClient();
-  const { data, error } = await client.schema("menu").rpc("create_menu_item_with_price", {
-    p_restaurant_id: restaurant.data,
-    p_recipe_id: recipe.data!,
-    p_display_name: name,
-    // Sin precio, el plato se crea sin proponer nada (la base acepta null).
-    p_list_value: listValue as number,
-    p_reason: `Precio del plato nuevo «${name}»`,
-  });
+  const { data, error } = product
+    ? await client.schema("sales").rpc("create_item_from_product", {
+        p_pos_product_id: product.data,
+        p_recipe_id: recipe.data!,
+        p_display_name: name,
+        p_list_value: listValue as number,
+        p_reason: `Plato nuevo «${name}» desde TapTapChef`,
+      })
+    : await client.schema("menu").rpc("create_menu_item_with_price", {
+        p_restaurant_id: restaurant.data,
+        p_recipe_id: recipe.data!,
+        p_display_name: name,
+        // Sin precio, el plato se crea sin proponer nada (la base acepta null).
+        p_list_value: listValue as number,
+        p_reason: `Precio del plato nuevo «${name}»`,
+      });
   const result = data as (DbResult & { id?: string }) | null;
   if (error || result?.result !== "applied" || !result.id) return toActionState(result, error);
   revalidateMenu();
@@ -521,6 +532,66 @@ export async function saveSalesSyncAction(
   const result = data as DbResult;
   if (error || result?.result !== "applied") return toActionState(result, error);
   return { status: "ok", message: "Cambios guardados." };
+}
+
+// El mapeo de productos de TapTapChef a platos (Prompt 5B, ADR-0079): un lote con motivo, todo o nada. La base revisa
+// el permiso (sales.map_items en el local), que el plato sea de la marca y que se venda en el local.
+const mappingsSchema = z.object({
+  restaurantId: uuid,
+  changes: z
+    .array(z.object({ pos_product_id: uuid, menu_item_id: uuid.nullable() }).strict())
+    .min(1, "No hay cambios para guardar.")
+    .max(200, "Hasta 200 cambios por vez."),
+  reason,
+});
+export async function saveMappingsAction(
+  payload: z.input<typeof mappingsSchema>,
+): Promise<ActionState> {
+  const parsed = mappingsSchema.safeParse(payload);
+  if (!parsed.success)
+    return { status: "bad", message: parsed.error.issues[0]?.message ?? "Revisá los datos." };
+  const client = await createClient();
+  const { data, error } = await client.schema("sales").rpc("save_mappings", {
+    p_restaurant_id: parsed.data.restaurantId,
+    p_changes: parsed.data.changes,
+    p_reason: parsed.data.reason,
+  });
+  revalidateMenu();
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  const n = parsed.data.changes.length;
+  return { status: "ok", message: n === 1 ? "Mapeo guardado." : `${n} mapeos guardados.` };
+}
+
+// Desde la ficha del plato: el producto de TapTapChef cambió de nombre y sigue siendo este plato. Reconfirmar guarda el
+// nombre de hoy y la alarma «Cambió el nombre en TapTapChef» se resuelve sola.
+export async function reconfirmMappingAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const v = formValues(formData);
+  const restaurant = uuid.safeParse(v.restaurantId);
+  const product = uuid.safeParse(v.productId);
+  const item = uuid.safeParse(v.itemId);
+  const why = reason.safeParse(v.reason);
+  if (!restaurant.success || !product.success || !item.success)
+    return { status: "bad", message: "No encontramos el producto." };
+  if (!why.success)
+    return {
+      status: "bad",
+      message: "Revisá los campos marcados.",
+      fieldErrors: { reason: why.error.issues[0]?.message ?? "Escribí el motivo." },
+    };
+  const client = await createClient();
+  const { data, error } = await client.schema("sales").rpc("save_mappings", {
+    p_restaurant_id: restaurant.data,
+    p_changes: [{ pos_product_id: product.data, menu_item_id: item.data }],
+    p_reason: why.data,
+  });
+  revalidateMenu(item.data);
+  const result = data as DbResult;
+  if (error || result?.result !== "applied") return toActionState(result, error);
+  return { status: "ok", message: "Listo: sigue siendo este plato." };
 }
 
 // ---------------------------------------------------------------------------

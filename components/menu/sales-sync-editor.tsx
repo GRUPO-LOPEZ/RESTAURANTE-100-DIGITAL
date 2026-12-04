@@ -246,6 +246,20 @@ export function SalesSyncEditor({
                     </td>
                     <td className="py-1 pl-3">
                       <Badge status={st.tone}>{st.label}</Badge>
+                      {s.shifts_mismatch > 0 ? (
+                        <span className="mt-1 flex items-center gap-1">
+                          <Badge status="warn">
+                            {s.shifts_mismatch === 1
+                              ? "1 turno no cierra"
+                              : `${s.shifts_mismatch} turnos no cierran`}
+                          </Badge>
+                          <InfoTip label="Turnos que no cierran" className="desk:size-8">
+                            La suma de los tickets del turno no da el total del informe de cierre de
+                            TapTapChef. Se volvió a pedir una vez y sigue igual: revisalo con el
+                            local. Últimos 7 días.
+                          </InfoTip>
+                        </span>
+                      ) : null}
                       {s.last_error && s.status === "failing" ? (
                         <span className="block text-xs text-ink-muted">
                           TapTapChef respondió: {s.last_error}
@@ -264,7 +278,9 @@ export function SalesSyncEditor({
           titleExtra={
             <InfoTip label="Sincronización" className="desk:size-8">
               Todas las consultas a TapTapChef salen de una sola cola, de a una, respetando el
-              límite de la credencial. De noche se piden las ventas de hoy y de ayer de cada local.
+              límite de la credencial: una cada 10 segundos y 50 por día. De noche se piden las
+              ventas de ayer de cada local. Lo del día sale solo si sobra más que la reserva de la
+              noche (5 consultas por local, más 5).
             </InfoTip>
           }
           scroll

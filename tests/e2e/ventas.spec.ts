@@ -3,6 +3,7 @@
 // datos), sin scroll en las 4 medidas con quien edita y con quien solo lee, axe y el celular de consulta. Y la función
 // sync-sales: solo responde al disparador, con su clave.
 // Seed: Pastas Centro (…0201) tiene la tienda «demo-pce» (ventas de prueba) con 4 tickets; Pastas Norte (…0202), no.
+// La tercera tarjeta es el tope diario de la clave de TapTapChef (50 consultas, ADR-0079).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -44,12 +45,14 @@ test.describe("en la computadora", () => {
     for (const label of [
       "Locales al día",
       "Última sincronización",
-      "Consultas en cola",
+      "Consultas a TapTapChef",
       "Consultas fallidas",
     ])
       await expect(page.getByText(label, { exact: true })).toBeVisible();
     await expect(row(page, "Demo Pastas Centro")).toContainText("Al día");
     await expect(row(page, "Demo Pastas Centro")).toContainText("Ventas de prueba");
+    // El tope diario de la clave (ADR-0079).
+    await expect(page.getByText(/de 50 por día/)).toBeVisible();
     await expect(row(page, "Demo Pastas Norte")).toContainText("Sin ID de tienda");
     // El ID de tienda lo carga Dirección (decisión de Joaco del 2026-12-03).
     await expect(page.getByLabel("ID de tienda de Demo Pastas Centro")).toBeEnabled();

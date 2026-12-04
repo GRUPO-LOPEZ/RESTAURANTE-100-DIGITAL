@@ -10,7 +10,25 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(75);
+select plan(76);
+
+-- El seed carga en demo-pce ventas ordenadas y mapeos de prueba (Prompt 5B), para las pantallas. Esta prueba arranca
+-- sin ellos, con los 4 tickets de la 5A: se sacan dentro de esta transacción (que se deshace al final), con los
+-- disparadores apagados porque lo importado es solo de inserción.
+set local session_replication_role = replica;
+delete from sales.pos_mappings m using sales.pos_products p, sales.pos_stores s
+ where p.id = m.pos_product_id and s.id = p.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_ticket_lines l using sales.pos_stores s where s.id = l.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_fiscal_docs f using sales.pos_stores s where s.id = f.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_shifts h using sales.pos_stores s where s.id = h.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_products p using sales.pos_stores s where s.id = p.store_id and s.store_code = 'demo-pce';
+delete from sales.pos_raw_payloads r using sales.pos_stores s
+ where s.id = r.store_id and s.store_code = 'demo-pce' and r.table_name <> 'tickets';
+delete from sales.pos_sync_requests q using sales.pos_stores s
+ where s.id = q.store_id and s.store_code = 'demo-pce' and q.table_name <> 'tickets';
+update sales.pos_tickets t set shift_ref = null from sales.pos_stores s
+ where s.id = t.store_id and s.store_code = 'demo-pce';
+set local session_replication_role = origin;
 
 create function pg_temp.u(p_n int) returns uuid language sql as $$
   select format('00000000-0000-4000-8000-%s', lpad(p_n::text, 12, '0'))::uuid
@@ -49,29 +67,31 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
             where n.nspname = 'sales' and has_function_privilege('anon', p.oid, 'execute')), 0::bigint,
           'Sin sesión no se llama a nada de ventas');
 select is((select array_agg(jobname || ' ' || schedule order by jobname) from cron.job where jobname like 'grupo-lf-ventas-%'),
-          array['grupo-lf-ventas-dia 5 * * * *', 'grupo-lf-ventas-disparar * * * * *', 'grupo-lf-ventas-noche 0 6 * * *'],
-          'Los trabajos: la noche a las 3 de la Argentina, el día cada hora y el disparador cada minuto');
+          array['grupo-lf-ventas-dia 5 * * * *', 'grupo-lf-ventas-disparar * * * * *', 'grupo-lf-ventas-mapeo 0 10 * * *',
+                'grupo-lf-ventas-noche 0 6 * * *'],
+          'Los trabajos: la noche a las 3 de la Argentina, el día cada hora, el disparador cada minuto y el aviso de productos sin plato a las 7 (ADR-0079)');
 
-select tables_are('sales', array['pos_channel_map', 'pos_raw_payloads', 'pos_stores', 'pos_sync_requests', 'pos_tickets',
-                                  'sync_clocks', 'sync_settings'], 'Las tablas de ventas');
+select tables_are('sales', array['pos_channel_map', 'pos_fiscal_docs', 'pos_mappings', 'pos_products', 'pos_raw_payloads',
+                                  'pos_request_log', 'pos_shifts', 'pos_stores', 'pos_sync_requests', 'pos_ticket_lines',
+                                  'pos_tickets', 'sync_clocks', 'sync_settings'], 'Las tablas de ventas');
 select is((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'sales' and c.relkind = 'r' and not c.relrowsecurity), 0::bigint,
           'Todas las tablas de ventas tienen RLS');
 select is((select array_agg(c.relname::text order by c.relname) from pg_trigger t join pg_class c on c.oid = t.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'sales' and t.tgname = 'log_change'),
-          array['pos_channel_map', 'pos_stores', 'sync_settings'],
-          'Se audita la configuración; lo importado no, a propósito (ADR-0077: la traza es lo crudo)');
+          array['pos_channel_map', 'pos_mappings', 'pos_stores', 'sync_settings'],
+          'Se audita la configuración (también el mapeo, ADR-0079); lo importado no, a propósito (ADR-0077: la traza es lo crudo)');
 select is((select array_agg(c.relname::text order by c.relname) from pg_trigger t join pg_class c on c.oid = t.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'sales' and t.tgname = 'reject_change'),
-          array['pos_raw_payloads'], 'Lo crudo no se cambia ni se borra');
+          array['pos_raw_payloads', 'pos_ticket_lines'], 'Lo crudo y los renglones de venta no se cambian ni se borran');
 
 -- 1. La cola ----------------------------------------------------------------
 update sales.sync_settings set interval_seconds = 60 where group_id = pg_temp.u(1);
 update sales.sync_clocks set last_request_at = null;
-select is(sales.enqueue_sync('night', pg_temp.u(1)), 9,
-          'La corrida de la noche encola 9 consultas por local con tienda (turnos, tickets, ventas y fiscales de hoy y de ayer, y productosweb)');
+select is(sales.enqueue_sync('night', pg_temp.u(1)), 5,
+          'La corrida de la noche encola 5 consultas por local con tienda (turnos, tickets, ventas y fiscales de ayer, y productosweb; ADR-0079)');
 select is(sales.enqueue_sync('night', pg_temp.u(1)), 0, 'Encolar de nuevo no repite lo que ya está pendiente');
 select throws_ok($$select sales.enqueue_sync('mediodia')$$, '22023', null, 'Una corrida desconocida se rechaza');
 
@@ -89,6 +109,10 @@ select is(sales.record_sync_result((select id from ids where k = 'first'), 'rate
             ->> 'status', 'queued', 'Un rechazo por límite vuelve a la cola');
 select is((select attempts from sales.pos_sync_requests where id = (select id from ids where k = 'first')), 0,
           'El rechazo por límite no cuenta como falla');
+select ok((select next_attempt_at > now() + interval '14 minutes' from sales.pos_sync_requests
+            where id = (select id from ids where k = 'first')),
+          'Y espera 15 minutos: si el POS corta antes de lo que contamos, no se insiste');
+update sales.pos_sync_requests set next_attempt_at = now() where id = (select id from ids where k = 'first');
 select is(sales.next_sync_request(), '{"wait_seconds": 60}'::jsonb,
           'Después de un rechazo, la espera vuelve a empezar desde la consulta rechazada');
 update sales.sync_settings set interval_seconds = 10 where group_id = pg_temp.u(1);
