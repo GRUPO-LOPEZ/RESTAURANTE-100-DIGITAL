@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DAY_OPTIONS,
   STORE_STATUS,
+  coveragePercent,
+  coverageState,
+  dailyUsage,
+  mappingChanges,
   dateTimeAr,
   olderThanHours,
   parseStaleHours,
@@ -129,5 +134,56 @@ describe("lo que se guarda", () => {
     expect(parseStaleHours("168")).toBe(168);
     expect(parseStaleHours("169")).toBeUndefined();
     expect(parseStaleHours("12.5")).toBeUndefined();
+  });
+});
+
+// Prompt 5B (ADR-0079): el tope diario, la cobertura y el mapeo.
+describe("el tope diario de la clave", () => {
+  it("dice cuántas se usaron y cuándo queda solo la noche", () => {
+    expect(dailyUsage(12, 50)).toEqual({
+      text: "12 de 50 en las últimas 24 h",
+      tone: "ok",
+      label: "Al día",
+    });
+    expect(dailyUsage(40, 50).tone).toBe("warn");
+    expect(dailyUsage(39, 50).tone).toBe("ok");
+    expect(dailyUsage(50, 50)).toMatchObject({ tone: "bad", label: "Tope alcanzado" });
+    expect(dailyUsage(3, null)).toMatchObject({ tone: "none", label: "Sin tope" });
+    // Con 3 locales la base reserva 20: desde 30 usadas, lo del día espera.
+    expect(dailyUsage(30, 50, 20).tone).toBe("warn");
+    expect(dailyUsage(29, 50, 20).tone).toBe("ok");
+  });
+  it("«Solo de noche» va primero", () => {
+    expect(DAY_OPTIONS[0]).toEqual({ value: "0", label: "Solo de noche" });
+  });
+});
+
+describe("la cobertura", () => {
+  it("sin ventas no es 100 %: es sin datos", () => {
+    expect(coverageState(null)).toEqual({ status: "none", label: "Sin datos" });
+  });
+  it("al día desde el 98 %, atención desde el 90 % y crítico por debajo", () => {
+    expect(coverageState(1).status).toBe("ok");
+    expect(coverageState(0.98).status).toBe("ok");
+    expect(coverageState(0.9799).status).toBe("warn");
+    expect(coverageState(0.9).status).toBe("warn");
+    expect(coverageState(0.8999).status).toBe("bad");
+  });
+  it("el porcentaje nunca redondea a 100 % si falta algo", () => {
+    expect(coveragePercent(0.9996)).toBe("99,9 %");
+    expect(coveragePercent(1)).toBe("100 %");
+    expect(coveragePercent(0.57)).toBe("57 %");
+    expect(coveragePercent(0.8056)).toBe("80,5 %");
+  });
+});
+
+describe("el mapeo", () => {
+  it("manda solo lo cambiado; vacío es quitar", () => {
+    expect(mappingChanges({ a: "x" }, { a: "x", b: "y", c: "" })).toEqual([
+      { pos_product_id: "b", menu_item_id: "y" },
+    ]);
+    expect(mappingChanges({ a: "x" }, { a: "" })).toEqual([
+      { pos_product_id: "a", menu_item_id: null },
+    ]);
   });
 });

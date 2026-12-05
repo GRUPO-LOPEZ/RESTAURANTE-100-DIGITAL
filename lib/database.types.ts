@@ -3327,7 +3327,8 @@ export type Database = {
         | "sales_sync_failed"
         | "sales_stale"
         | "sales_unknown_channel"
-        | "menu_published";
+        | "menu_published"
+        | "sales_mapping_missing";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -12017,6 +12018,242 @@ export type Database = {
         };
         Relationships: [];
       };
+      pos_fiscal_docs: {
+        Row: {
+          applied_at: string | null;
+          apply_result: string | null;
+          cae: string | null;
+          cae_date: string | null;
+          created_at: string;
+          currency: string;
+          doc_type: string;
+          group_id: string;
+          id: string;
+          invoice_ref: string;
+          is_credit_note: boolean | null;
+          issued_at: string;
+          net_amount: number | null;
+          raw_payload_id: string;
+          restaurant_id: string;
+          shift_ref: string | null;
+          store_id: string;
+          ticket_ref: string | null;
+          total_amount: number;
+          updated_at: string;
+          uploaded_at: string | null;
+          vat_amount: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_at?: string | null;
+          apply_result?: string | null;
+          cae?: string | null;
+          cae_date?: string | null;
+          created_at?: string;
+          currency?: string;
+          doc_type: string;
+          group_id: string;
+          id?: string;
+          invoice_ref: string;
+          is_credit_note?: never;
+          issued_at: string;
+          net_amount?: number | null;
+          raw_payload_id: string;
+          restaurant_id: string;
+          shift_ref?: string | null;
+          store_id: string;
+          ticket_ref?: string | null;
+          total_amount: number;
+          updated_at?: string;
+          uploaded_at?: string | null;
+          vat_amount?: number | null;
+        };
+        Update: {
+          applied_at?: string | null;
+          apply_result?: string | null;
+          cae?: string | null;
+          cae_date?: string | null;
+          created_at?: string;
+          currency?: string;
+          doc_type?: string;
+          group_id?: string;
+          id?: string;
+          invoice_ref?: string;
+          is_credit_note?: never;
+          issued_at?: string;
+          net_amount?: number | null;
+          raw_payload_id?: string;
+          restaurant_id?: string;
+          shift_ref?: string | null;
+          store_id?: string;
+          ticket_ref?: string | null;
+          total_amount?: number;
+          updated_at?: string;
+          uploaded_at?: string | null;
+          vat_amount?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_fiscal_docs_raw_payload_id_fkey";
+            columns: ["raw_payload_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_raw_payloads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pos_fiscal_docs_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      pos_mappings: {
+        Row: {
+          confirmed_at: string;
+          confirmed_pos_name: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          factor: number;
+          group_id: string;
+          id: string;
+          is_active: boolean;
+          menu_item_id: string;
+          pos_product_id: string;
+          restaurant_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmed_at?: string;
+          confirmed_pos_name: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          factor?: number;
+          group_id: string;
+          id?: string;
+          is_active?: boolean;
+          menu_item_id: string;
+          pos_product_id: string;
+          restaurant_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          confirmed_at?: string;
+          confirmed_pos_name?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          factor?: number;
+          group_id?: string;
+          id?: string;
+          is_active?: boolean;
+          menu_item_id?: string;
+          pos_product_id?: string;
+          restaurant_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_mappings_product_fkey";
+            columns: ["pos_product_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_products";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      pos_products: {
+        Row: {
+          currency: string;
+          external_id: string;
+          first_seen_at: string;
+          group_id: string;
+          id: string;
+          in_catalog: boolean;
+          is_enabled: boolean | null;
+          last_seen_at: string;
+          list_price: number | null;
+          list_price_2: number | null;
+          name_changed_at: string | null;
+          name_seen_at: string | null;
+          open_price: boolean | null;
+          pos_category: string | null;
+          pos_name: string;
+          previous_name: string | null;
+          raw_payload_id: string;
+          restaurant_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          currency?: string;
+          external_id: string;
+          first_seen_at?: string;
+          group_id: string;
+          id?: string;
+          in_catalog?: boolean;
+          is_enabled?: boolean | null;
+          last_seen_at?: string;
+          list_price?: number | null;
+          list_price_2?: number | null;
+          name_changed_at?: string | null;
+          name_seen_at?: string | null;
+          open_price?: boolean | null;
+          pos_category?: string | null;
+          pos_name: string;
+          previous_name?: string | null;
+          raw_payload_id: string;
+          restaurant_id: string;
+          store_id: string;
+        };
+        Update: {
+          currency?: string;
+          external_id?: string;
+          first_seen_at?: string;
+          group_id?: string;
+          id?: string;
+          in_catalog?: boolean;
+          is_enabled?: boolean | null;
+          last_seen_at?: string;
+          list_price?: number | null;
+          list_price_2?: number | null;
+          name_changed_at?: string | null;
+          name_seen_at?: string | null;
+          open_price?: boolean | null;
+          pos_category?: string | null;
+          pos_name?: string;
+          previous_name?: string | null;
+          raw_payload_id?: string;
+          restaurant_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_products_raw_payload_id_fkey";
+            columns: ["raw_payload_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_raw_payloads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pos_products_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
       pos_raw_payloads: {
         Row: {
           group_id: string;
@@ -12069,6 +12306,112 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "pos_sync_requests";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      pos_request_log: {
+        Row: {
+          id: string;
+          request_id: string | null;
+          requested_at: string;
+          source: Database["sales"]["Enums"]["pos_source"];
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          request_id?: string | null;
+          requested_at?: string;
+          source: Database["sales"]["Enums"]["pos_source"];
+        };
+        Update: {
+          id?: string;
+          request_id?: string | null;
+          requested_at?: string;
+          source?: Database["sales"]["Enums"]["pos_source"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_request_log_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_sync_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pos_shifts: {
+        Row: {
+          check_status: string;
+          checked_at: string | null;
+          closed_at: string | null;
+          created_at: string;
+          currency: string;
+          external_id: string;
+          group_id: string;
+          id: string;
+          opened_at: string | null;
+          raw_payload_id: string;
+          report_covers: number | null;
+          report_total_amount: number | null;
+          restaurant_id: string;
+          store_id: string;
+          tickets_total_amount: number | null;
+          updated_at: string;
+          uploaded_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          check_status?: string;
+          checked_at?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          currency?: string;
+          external_id: string;
+          group_id: string;
+          id?: string;
+          opened_at?: string | null;
+          raw_payload_id: string;
+          report_covers?: number | null;
+          report_total_amount?: number | null;
+          restaurant_id: string;
+          store_id: string;
+          tickets_total_amount?: number | null;
+          updated_at?: string;
+          uploaded_at?: string | null;
+        };
+        Update: {
+          check_status?: string;
+          checked_at?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          currency?: string;
+          external_id?: string;
+          group_id?: string;
+          id?: string;
+          opened_at?: string | null;
+          raw_payload_id?: string;
+          report_covers?: number | null;
+          report_total_amount?: number | null;
+          restaurant_id?: string;
+          store_id?: string;
+          tickets_total_amount?: number | null;
+          updated_at?: string;
+          uploaded_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_shifts_raw_payload_id_fkey";
+            columns: ["raw_payload_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_raw_payloads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pos_shifts_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
           },
         ];
       };
@@ -12131,6 +12474,7 @@ export type Database = {
           http_status: number | null;
           id: string;
           next_attempt_at: string;
+          priority: number;
           requested_date: string | null;
           restaurant_id: string;
           row_count: number | null;
@@ -12151,6 +12495,7 @@ export type Database = {
           http_status?: number | null;
           id?: string;
           next_attempt_at?: string;
+          priority?: number;
           requested_date?: string | null;
           restaurant_id: string;
           row_count?: number | null;
@@ -12170,6 +12515,7 @@ export type Database = {
           http_status?: number | null;
           id?: string;
           next_attempt_at?: string;
+          priority?: number;
           requested_date?: string | null;
           restaurant_id?: string;
           row_count?: number | null;
@@ -12190,6 +12536,118 @@ export type Database = {
           },
         ];
       };
+      pos_ticket_lines: {
+        Row: {
+          charged_amount: number;
+          created_at: string;
+          currency: string;
+          external_id: string;
+          fiscal_doc_id: string | null;
+          group_id: string;
+          head_ref: string | null;
+          id: string;
+          is_adjustment: boolean | null;
+          ordered_at: string;
+          pos_product_id: string;
+          product_name: string | null;
+          quantity: number;
+          raw_payload_id: string | null;
+          restaurant_id: string;
+          shift_ref: string | null;
+          store_id: string;
+          ticket_ref: string;
+          type_name: string | null;
+          unit_amount: number;
+          uploaded_at: string | null;
+          voids_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          charged_amount: number;
+          created_at?: string;
+          currency?: string;
+          external_id: string;
+          fiscal_doc_id?: string | null;
+          group_id: string;
+          head_ref?: string | null;
+          id?: string;
+          is_adjustment?: never;
+          ordered_at: string;
+          pos_product_id: string;
+          product_name?: string | null;
+          quantity: number;
+          raw_payload_id?: string | null;
+          restaurant_id: string;
+          shift_ref?: string | null;
+          store_id: string;
+          ticket_ref: string;
+          type_name?: string | null;
+          unit_amount: number;
+          uploaded_at?: string | null;
+          voids_id?: string | null;
+        };
+        Update: {
+          charged_amount?: number;
+          created_at?: string;
+          currency?: string;
+          external_id?: string;
+          fiscal_doc_id?: string | null;
+          group_id?: string;
+          head_ref?: string | null;
+          id?: string;
+          is_adjustment?: never;
+          ordered_at?: string;
+          pos_product_id?: string;
+          product_name?: string | null;
+          quantity?: number;
+          raw_payload_id?: string | null;
+          restaurant_id?: string;
+          shift_ref?: string | null;
+          store_id?: string;
+          ticket_ref?: string;
+          type_name?: string | null;
+          unit_amount?: number;
+          uploaded_at?: string | null;
+          voids_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pos_ticket_lines_fiscal_fkey";
+            columns: ["fiscal_doc_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_fiscal_docs";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "pos_ticket_lines_product_fkey";
+            columns: ["pos_product_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_products";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "pos_ticket_lines_raw_payload_id_fkey";
+            columns: ["raw_payload_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_raw_payloads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pos_ticket_lines_store_fkey";
+            columns: ["store_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_stores";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "pos_ticket_lines_voids_id_fkey";
+            columns: ["voids_id"];
+            isOneToOne: false;
+            referencedRelation: "pos_ticket_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pos_tickets: {
         Row: {
           channel_id: string | null;
@@ -12202,6 +12660,7 @@ export type Database = {
           invoice_ref: string | null;
           raw_payload_id: string;
           restaurant_id: string;
+          shift_ref: string | null;
           store_id: string;
           table_label: string | null;
           ticket_at: string;
@@ -12222,6 +12681,7 @@ export type Database = {
           invoice_ref?: string | null;
           raw_payload_id: string;
           restaurant_id: string;
+          shift_ref?: string | null;
           store_id: string;
           table_label?: string | null;
           ticket_at: string;
@@ -12241,6 +12701,7 @@ export type Database = {
           invoice_ref?: string | null;
           raw_payload_id?: string;
           restaurant_id?: string;
+          shift_ref?: string | null;
           store_id?: string;
           table_label?: string | null;
           ticket_at?: string;
@@ -12268,15 +12729,18 @@ export type Database = {
       };
       sync_clocks: {
         Row: {
+          daily_limit: number | null;
           last_request_at: string | null;
           source: Database["sales"]["Enums"]["pos_source"];
         };
         ComputedFields: never;
         Insert: {
+          daily_limit?: number | null;
           last_request_at?: string | null;
           source: Database["sales"]["Enums"]["pos_source"];
         };
         Update: {
+          daily_limit?: number | null;
           last_request_at?: string | null;
           source?: Database["sales"]["Enums"]["pos_source"];
         };
@@ -12330,9 +12794,52 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      apply_credit_notes: { Args: { p_store_id: string }; Returns: number };
+      check_shifts: { Args: Record<PropertyKey, never>; Returns: number };
       check_stale: { Args: Record<PropertyKey, never>; Returns: number };
+      check_unmapped: { Args: Record<PropertyKey, never>; Returns: number };
+      coverage: { Args: { p_days?: number; p_restaurant_id: string }; Returns: Json };
+      create_item_from_product: {
+        Args: {
+          p_display_name: string;
+          p_list_value: number;
+          p_pos_product_id: string;
+          p_reason: string;
+          p_recipe_id: string;
+        };
+        Returns: Json;
+      };
       enqueue_sync: { Args: { p_group_id?: string; p_kind: string }; Returns: number };
+      ensure_product: {
+        Args: {
+          p_category: string;
+          p_code: string;
+          p_from_catalog?: boolean;
+          p_name: string;
+          p_raw_id: string;
+          p_seen_at: string;
+          p_store: Omit<
+            Database["sales"]["Tables"]["pos_stores"]["Row"],
+            Database["sales"]["Tables"]["pos_stores"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      item_pos_products: {
+        Args: { p_menu_item_id: string; p_restaurant_id: string };
+        Returns: Json;
+      };
+      mapping_recipients: { Args: { p_restaurant_id: string }; Returns: string[] };
       next_sync_request: { Args: Record<PropertyKey, never>; Returns: Json };
+      night_reserve: {
+        Args: { p_source: Database["sales"]["Enums"]["pos_source"] };
+        Returns: number;
+      };
+      normalize: { Args: { p_raw_id: string }; Returns: number };
+      normalize_fiscal: { Args: { p_raw_id: string }; Returns: number };
+      normalize_lines: { Args: { p_raw_id: string }; Returns: number };
+      normalize_products: { Args: { p_raw_id: string }; Returns: number };
+      normalize_shifts: { Args: { p_raw_id: string }; Returns: number };
       normalize_tickets: { Args: { p_raw_id: string }; Returns: number };
       notify: {
         Args: {
@@ -12345,6 +12852,11 @@ export type Database = {
         };
         Returns: number;
       };
+      payload_rows: {
+        Args: { p_payload: Json; p_table: Database["sales"]["Enums"]["pos_table"] };
+        Returns: Json;
+      };
+      recheck_renamed: { Args: { p_store_id: string }; Returns: undefined };
       recipients: { Args: { p_restaurant_id: string }; Returns: string[] };
       record_sync_result: {
         Args: {
@@ -12357,6 +12869,10 @@ export type Database = {
         Returns: Json;
       };
       reprocess_raw: { Args: { p_raw_id: string }; Returns: number };
+      save_mappings: {
+        Args: { p_changes: Json; p_reason: string; p_restaurant_id: string };
+        Returns: Json;
+      };
       save_sync_settings: {
         Args: { p_changes: Json; p_group_id: string; p_reason: string };
         Returns: Json;
@@ -12365,6 +12881,7 @@ export type Database = {
       tidy_queue: { Args: Record<PropertyKey, never>; Returns: number };
       today: { Args: Record<PropertyKey, never>; Returns: string };
       trigger_sync: { Args: Record<PropertyKey, never>; Returns: boolean };
+      unmapped_products: { Args: { p_restaurant_id: string }; Returns: Json };
     };
     Enums: {
       pos_source: "taptapchef" | "file";
@@ -12897,6 +13414,7 @@ export const Constants = {
         "sales_stale",
         "sales_unknown_channel",
         "menu_published",
+        "sales_mapping_missing",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],

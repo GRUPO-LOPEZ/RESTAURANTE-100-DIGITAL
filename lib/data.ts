@@ -723,6 +723,7 @@ export const TABLE_LABELS: Record<string, string> = {
   "menu.service_periods": "Horario de carta",
   "menu.weekly_report_deliveries": "Informe semanal de la carta enviado",
   "sales.pos_channel_map": "Equivalencia de canal del POS",
+  "sales.pos_mappings": "Mapeo de un producto de TapTapChef a un plato",
   "sales.pos_stores": "ID de tienda del POS",
   "sales.sync_settings": "Sincronización de ventas",
   "org.legal_entities": "Razón social",

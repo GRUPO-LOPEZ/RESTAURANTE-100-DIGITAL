@@ -25,11 +25,12 @@ import {
 } from "@/lib/menu";
 import { canSeeMargins, getAlerts, getHomePanel, getItemMargins } from "@/lib/menu-data";
 import { menuPlaceOf } from "@/lib/menu-place";
+import { coveragePercent, coverageState, shortWhen } from "@/lib/sales";
 
 // Precios y Carta, Inicio (Prompt 3, ADR-0076): el tablero del módulo, tipo A, sin scroll. Responde las 4 preguntas
 // de Soy sobre la carta del local de arriba: cómo está la rentabilidad, qué está fuera de objetivo, dónde están las
-// oportunidades y qué decisiones hay pendientes. Sin ventas todavía (llegan con TapTapChef): lo que las necesita lo
-// dice, nunca muestra 0.
+// oportunidades y qué decisiones hay pendientes. Lo que necesita ventas lo dice, nunca muestra 0. La quinta tarjeta
+// es la cobertura de TapTapChef (decisión de Joaco del 2026-12-04, ADR-0079): qué parte de la venta tiene plato.
 const PATH = "/precios-y-carta";
 type Params = PageProps<"/precios-y-carta">["searchParams"];
 
@@ -50,7 +51,9 @@ export default function InicioCartaPage({ searchParams }: PageProps<"/precios-y-
       fill
       meta={
         <span className="text-sm text-ink-muted">
-          Costos del Recetario de hoy · sin ventas todavía
+          <Suspense fallback="Costos del Recetario de hoy">
+            <Meta searchParams={searchParams} />
+          </Suspense>
         </span>
       }
     >
@@ -70,6 +73,17 @@ async function Heading({ searchParams }: { searchParams: Params }) {
   return place
     ? `¿Cómo está la rentabilidad de ${place.name}?`
     : "¿Cómo está la rentabilidad de la carta?";
+}
+
+// Hasta dónde llegan los datos: los costos de hoy y las ventas hasta ayer, con la última sincronización.
+async function Meta({ searchParams }: { searchParams: Params }) {
+  const raw = await searchParams;
+  const { place } = await menuPlaceOf(first(raw.local));
+  const cov = place ? (await getHomePanel(place.id))?.coverage : null;
+  if (!cov?.has_store) return "Costos del Recetario de hoy · sin ventas todavía";
+  return cov.last_sync_at
+    ? `Costos del Recetario de hoy · ventas hasta ayer · TapTapChef sincronizado ${shortWhen(cov.last_sync_at)}`
+    : "Costos del Recetario de hoy · TapTapChef todavía no sincronizó";
 }
 
 async function HomeTabs({ searchParams }: { searchParams: Params }) {
@@ -109,6 +123,8 @@ async function Home({ searchParams }: { searchParams: Params }) {
   const m = platesMetrics(rows, margins);
   const local = `?local=${place.id}`;
   const notice = panel?.invoice_notice;
+  const cov = panel?.coverage ?? null;
+  const covState = coverageState(cov?.rate ?? null);
 
   return (
     <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
@@ -125,7 +141,7 @@ async function Home({ searchParams }: { searchParams: Params }) {
         </Notice>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 desk:grid-cols-4 desk:gap-4">
+      <div className="grid gap-3 sm:grid-cols-2 desk:grid-cols-5 desk:gap-4">
         <Metric
           compact
           label="Food cost teórico de la carta"
@@ -212,6 +228,33 @@ async function Home({ searchParams }: { searchParams: Params }) {
           status={panel && panel.pending.length > 0 ? "warn" : "ok"}
           statusLabel={panel && panel.pending.length > 0 ? "Atención" : "Al día"}
           comparison="precios esperando aprobación"
+        />
+        <Metric
+          compact
+          label="Cobertura de datos"
+          value={cov && cov.rate !== null ? coveragePercent(cov.rate) : null}
+          total={cov && cov.has_store && cov.rate !== null ? undefined : 0}
+          emptyLabel={
+            !cov
+              ? "No ves las ventas de este local"
+              : !cov.has_store
+                ? "Sin ID de tienda de TapTapChef"
+                : "Sin ventas en los últimos 7 días"
+          }
+          status={covState.status}
+          statusLabel={covState.label}
+          comparison={
+            cov && cov.unmapped_count > 0
+              ? `${cov.unmapped_count === 1 ? "1 producto" : `${cov.unmapped_count} productos`} sin plato en 7 días`
+              : "de la venta de 7 días, con plato"
+          }
+          action={
+            cov && cov.unmapped_count > 0 ? (
+              <Link className={LINK} href={`/precios-y-carta/platos${local}&estado=sin-mapear`}>
+                Ver cuáles
+              </Link>
+            ) : undefined
+          }
         />
       </div>
 

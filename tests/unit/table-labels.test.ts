@@ -21,8 +21,14 @@ const UNAUDITED = new Set<string>([
   "menu.alert_queue",
   "org.provinces",
   // Lo importado del POS no se audita fila por fila: la traza es lo crudo, solo de inserción (ADR-0077).
+  "sales.pos_fiscal_docs",
+  "sales.pos_products",
   "sales.pos_raw_payloads",
+  // La bitácora del tope diario (ADR-0079): técnica, no se lee desde la app.
+  "sales.pos_request_log",
+  "sales.pos_shifts",
   "sales.pos_sync_requests",
+  "sales.pos_ticket_lines",
   "sales.pos_tickets",
   "sales.sync_clocks",
   "org.time_zones",

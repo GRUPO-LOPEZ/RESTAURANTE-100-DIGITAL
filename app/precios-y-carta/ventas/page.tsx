@@ -11,6 +11,7 @@ import { requireMenu } from "@/lib/auth/session";
 import { first } from "@/lib/data";
 import {
   STORE_STATUS,
+  dailyUsage,
   dateTimeAr,
   olderThanHours,
   queueMinutes,
@@ -21,9 +22,10 @@ import { getSalesGroupId, getSyncOverview } from "@/lib/sales-data";
 import { menuPlaceOf } from "@/lib/menu-place";
 
 // Precios y Carta, pestaña Ventas (Prompt 5A, ADR-0077): ¿llegan las ventas de cada local? El estado de la
-// sincronización con TapTapChef, el ID de tienda de cada local, las equivalencias de canal y el ritmo de la cola. Una
-// pantalla sin scroll (tipo B, ADR-0046). La ven quienes tienen sales.view; la sincronización y las equivalencias las
-// cambia quien tiene menu.manage_policies, y el ID de tienda quien administra el local (org.manage).
+// sincronización con TapTapChef, el ID de tienda de cada local, las equivalencias de canal, la cola y el tope diario de
+// la clave (50 consultas, ADR-0079). Una pantalla sin scroll (tipo B, ADR-0046). La ven quienes tienen sales.view; la
+// sincronización y las equivalencias las cambia quien tiene menu.manage_policies, y el ID de tienda solo Dirección
+// (sales.manage_stores, decisión de Joaco del 2026-12-03).
 type Params = PageProps<"/precios-y-carta/ventas">["searchParams"];
 
 export default function VentasPage({ searchParams }: PageProps<"/precios-y-carta/ventas">) {
@@ -74,6 +76,11 @@ async function Sales({ searchParams }: { searchParams: Params }) {
   // La pestaña es del grupo (la credencial y la cola son una por grupo): el local de arriba solo marca su fila.
   const { place } = await menuPlaceOf(first(raw.local));
   const failing = overview.stores.filter((x) => x.status === "failing").length;
+  const usage = dailyUsage(overview.daily_used, overview.daily_limit, overview.daily_reserve);
+  const queued =
+    overview.queued_total > 0
+      ? `${overview.queued_total} en cola (unos ${minutes} min)`
+      : "nada en cola";
 
   return (
     <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
@@ -112,16 +119,21 @@ async function Sales({ searchParams }: { searchParams: Params }) {
         />
         <Metric
           compact
-          label="Consultas en cola"
-          value={overview.queued_total}
+          label="Consultas a TapTapChef"
+          value={overview.daily_used}
           total={s.syncing}
           emptyLabel="Sin locales sincronizando"
-          status={overview.queued_total > 0 ? "info" : "ok"}
-          statusLabel={overview.queued_total > 0 ? "En curso" : "Al día"}
+          period="24 h"
+          status={
+            usage.tone === "ok" || usage.tone === "warn" || usage.tone === "bad"
+              ? usage.tone
+              : "info"
+          }
+          statusLabel={usage.label}
           comparison={
-            overview.queued_total > 0
-              ? `unos ${minutes} min, una cada ${overview.settings.interval_seconds} s`
-              : "Nada pendiente"
+            overview.daily_limit === null
+              ? queued
+              : `de ${overview.daily_limit} por día · ${queued}`
           }
         />
         <Metric

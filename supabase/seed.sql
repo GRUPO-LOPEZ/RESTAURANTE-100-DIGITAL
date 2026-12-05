@@ -1449,19 +1449,19 @@ begin
                                       received_at)
   values ('00000000-0000-4000-8000-000000000001', v_req, v_store, 'tickets', v_day,
           jsonb_build_object('tickets', jsonb_build_array(
-            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1001', 'tiponame', 'Salon', 'mesaname', 'Mesa 4',
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1001', 'turnoid', 'S1', 'tiponame', 'Salon', 'mesaname', 'Mesa 4',
                                'comensales', 3, 'total', 45800, 'factura', '',
                                'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T21:15:00-03:00',
                                'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'),
-            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1002', 'tiponame', 'Salon', 'mesaname', 'Mesa 7',
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1002', 'turnoid', 'S1', 'tiponame', 'Salon', 'mesaname', 'Mesa 7',
                                'comensales', 2, 'total', 31200, 'factura', 'B 0003-00001234',
                                'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T21:40:00-03:00',
                                'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'),
-            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1003', 'tiponame', 'Delivery', 'mesaname', '',
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1003', 'turnoid', 'S1', 'tiponame', 'Delivery', 'mesaname', '',
                                'comensales', 1, 'total', 18900, 'factura', '',
                                'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T22:05:00-03:00',
                                'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'),
-            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1004', 'tiponame', 'Salon', 'mesaname', 'Mesa 2',
+            jsonb_build_object('groupid', 'demo-pce', 'ticketid', 'T-1004', 'turnoid', 'S1', 'tiponame', 'Salon', 'mesaname', 'Mesa 2',
                                'comensales', 4, 'total', 62400, 'factura', '',
                                'ticketdate', to_char(v_day, 'YYYY-MM-DD') || 'T22:30:00-03:00',
                                'uploaddate', to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00'))),
@@ -1470,6 +1470,95 @@ begin
   perform sales.normalize_tickets(v_raw);
   -- Como en el resto del seed: los avisos quedan leídos y sin mails.
   update core.notifications set read_at = now() where kind = 'sales_unknown_channel' and read_at is null;
+end
+$$;
+
+-- Ventas ordenadas y mapeo (Prompt 5B, ADR-0079): los renglones de esos 4 tickets (suman su total), el turno S1 (cierra),
+-- una factura y una nota de crédito que anula el delivery T-1003 (caso 12), la carta web y 4 productos mapeados a
+-- platos de Pastas. Quedan sin plato «Tiramisú de la casa» y «Pasta del día» (el panel «Sin mapear» y la cobertura).
+do $$
+declare
+  v_store sales.pos_stores;
+  v_day   date := sales.today() - 1;
+  v_at    text;
+  v_up    text;
+  v_req   uuid;
+  v_raw   uuid;
+  t       record;
+begin
+  perform core.set_change_context('Datos de prueba locales', 'seed');
+  select * into v_store from sales.pos_stores where store_code = 'demo-pce' and deleted_at is null;
+  v_at := to_char(v_day, 'YYYY-MM-DD');
+  v_up := to_char(v_day + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00';
+  for t in
+    select * from (values
+      ('productosweb', jsonb_build_object('productos', jsonb_build_array(
+         jsonb_build_object('rubro', 'Pastas', 'codigo', '1001', 'name', 'Spaghetti al fileto', 'price', 12100, 'price2', 0, 'comments', '', 'enabled', true, 'ventasinprecio', false),
+         jsonb_build_object('rubro', 'Pastas', 'codigo', '1002', 'name', 'Ñoquis de papa', 'price', 11500, 'price2', 0, 'comments', '', 'enabled', true, 'ventasinprecio', false),
+         jsonb_build_object('rubro', 'Pastas', 'codigo', '1003', 'name', 'Ravioles de ricota y nuez', 'price', 13900, 'price2', 0, 'comments', '', 'enabled', true, 'ventasinprecio', false),
+         jsonb_build_object('rubro', 'Pastas', 'codigo', '1004', 'name', 'Lasaña bolognesa', 'price', 14800, 'price2', 0, 'comments', '', 'enabled', true, 'ventasinprecio', false),
+         jsonb_build_object('rubro', 'Postres', 'codigo', '1005', 'name', 'Tiramisú de la casa', 'price', 7700, 'price2', 0, 'comments', '', 'enabled', true, 'ventasinprecio', false),
+         jsonb_build_object('rubro', 'Bebidas', 'codigo', '1006', 'name', 'Agua mineral', 'price', 2500, 'price2', 0, 'comments', '', 'enabled', true, 'ventasinprecio', false))), 6),
+      ('ventas', jsonb_build_object('ventas', (
+         select jsonb_agg(jsonb_build_object('groupid', 'demo-pce', 'uploaddate', v_up,
+                                             'orderdate', v_at || 'T' || x.hhmm || ':00-03:00', 'turnoid', 'S1',
+                                             'mesaname', '', 'tiponame', x.tipo, 'productocode', x.code,
+                                             'productoname', x.name, 'cantidad', x.qty, 'unitario', x.unit,
+                                             'total', x.qty * x.unit, 'ticketid', x.ticket, 'rubroname', x.rubro,
+                                             'headid', x.ticket || '-H1', 'bodyid', x.ticket || '-' || x.n,
+                                             'tienda', 'demo-pce') order by x.ticket, x.n)
+           from (values
+             ('T-1001', 1, '21:15', 'Salon', '1001', 'SPAGHETTI AL FILETO', 'Pastas', 2, 12100),
+             ('T-1001', 2, '21:15', 'Salon', '1003', 'RAVIOLES RICOTA NUEZ', 'Pastas', 1, 13900),
+             ('T-1001', 3, '21:15', 'Salon', '1005', 'TIRAMISU', 'Postres', 1, 7700),
+             ('T-1002', 1, '21:40', 'Salon', '1002', 'ÑOQUIS DE PAPA', 'Pastas', 2, 11500),
+             ('T-1002', 2, '21:40', 'Salon', '1099', 'Pasta del día', 'Pastas', 1, 8200),
+             ('T-1003', 1, '22:05', 'Delivery', '1004', 'LASAÑA BOLOGNESA', 'Pastas', 1, 14800),
+             ('T-1003', 2, '22:05', 'Delivery', '1006', 'AGUA MINERAL', 'Bebidas', 2, 2500),
+             ('T-1003', 3, '22:05', 'Delivery', '9001', 'Descuento delivery', 'Descuentos', 1, -900),
+             ('T-1004', 1, '22:30', 'Salon', '1001', 'SPAGHETTI AL FILETO', 'Pastas', 2, 12100),
+             ('T-1004', 2, '22:30', 'Salon', '1004', 'LASAÑA BOLOGNESA', 'Pastas', 2, 14800),
+             ('T-1004', 3, '22:30', 'Salon', '1099', 'Pasta del día', 'Pastas', 1, 8600))
+             as x (ticket, n, hhmm, tipo, code, name, rubro, qty, unit))), 11),
+      ('turnos', jsonb_build_object('turnos', jsonb_build_array(jsonb_build_object(
+         'turnoid', 'S1', 'desde', v_at || 'T19:00:00-03:00', 'hasta', v_at || 'T23:59:00-03:00',
+         'uploaddate', v_up, 'createdate', v_up,
+         'info', jsonb_build_object('sales', jsonb_build_object('totalmonto', 158300, 'salonseats', 9))))), 1),
+      ('fiscales', jsonb_build_object('fiscales', jsonb_build_array(
+         jsonb_build_object('groupid', 'demo-pce', 'uploaddate', v_up, 'fiscaldate', v_at || 'T21:45:00-03:00',
+                            'turnoid', 'S1', 'micuit', '30000000007', 'codigocte', 'FCB',
+                            'factura', '0003-00001234', 'cuit', '0', 'razonsocial', 'Consumidor final',
+                            'totalneto', 25785.12, 'totaliva', 5414.88, 'total', 31200, 'ticketid', 'T-1002',
+                            'cae', '70000000001234', 'caefecha', to_char(v_day + 10, 'YYYY-MM-DD')),
+         jsonb_build_object('groupid', 'demo-pce', 'uploaddate', v_up, 'fiscaldate', v_at || 'T23:10:00-03:00',
+                            'turnoid', 'S1', 'micuit', '30000000007', 'codigocte', 'NCB',
+                            'factura', '0003-00000045', 'cuit', '0', 'razonsocial', 'Consumidor final',
+                            'totalneto', -15619.83, 'totaliva', -3280.17, 'total', -18900, 'ticketid', 'T-1003',
+                            'cae', '70000000001235', 'caefecha', to_char(v_day + 10, 'YYYY-MM-DD')))), 2))
+      as y (tbl, payload, n)
+  loop
+    insert into sales.pos_sync_requests (group_id, restaurant_id, store_id, table_name, requested_date, status, attempts,
+                                         started_at, finished_at, http_status, row_count, skipped_count, priority)
+    values (v_store.group_id, v_store.restaurant_id, v_store.id, t.tbl::sales.pos_table,
+            case when t.tbl = 'productosweb' then null else v_day end, 'done', 0, now() - interval '3 hours',
+            now() - interval '3 hours', 200, t.n, 0, 1)
+    returning id into v_req;
+    insert into sales.pos_raw_payloads (group_id, sync_request_id, store_id, table_name, requested_date, payload,
+                                        row_count, received_at)
+    values (v_store.group_id, v_req, v_store.id, t.tbl::sales.pos_table,
+            case when t.tbl = 'productosweb' then null else v_day end, t.payload, t.n, now() - interval '3 hours')
+    returning id into v_raw;
+    perform sales.normalize(v_raw);
+  end loop;
+  perform sales.check_shifts();
+  -- check_shifts deja su propio motivo: los mapeos llevan el del seed.
+  perform core.set_change_context('Datos de prueba locales', 'seed');
+  insert into sales.pos_mappings (group_id, restaurant_id, pos_product_id, menu_item_id, confirmed_pos_name)
+  select v_store.group_id, v_store.restaurant_id, p.id, m.item::uuid, p.pos_name
+    from (values ('1001', '00000000-0000-4000-8000-000000002001'), ('1002', '00000000-0000-4000-8000-000000002003'),
+                 ('1003', '00000000-0000-4000-8000-000000002002'), ('1004', '00000000-0000-4000-8000-000000002004'))
+         as m (code, item)
+    join sales.pos_products p on p.store_id = v_store.id and p.external_id = m.code;
 end
 $$;
 

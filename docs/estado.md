@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123); 5B y 6 esperan la estructura de TapTapChef. Prompt 7 (cartas versionadas, ADR-0078) en curso, rama `feat/carta-cartas`. `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123). Prompt 5B (ventas ordenadas, tope diario y mapeo, ADR-0079) en el PR #126 (rama `feat/ventas-mapeo`), esperando GitHub Actions para fusionar. Prompt 7 (cartas versionadas, ADR-0078) fusionado (#124). `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -60,7 +60,22 @@ _Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: p
     - tiendas de la clave (Joaco, 2026-12-04): `ragu` = Ragú Bodegón, `italica` = Trattoria Padella y `nonos` = Casa Nonnos. Se cargan en producción, en Precios y Carta → Ventas, en el local de cada marca;
     - **límite de la clave (TapTapChef, 2026-12-04):** `ratelimitSecs: 10` y `ratelimitDia: 50`. La 5A no tiene tope diario y con 3 locales hace 57 por día (27 de noche y 30 de día cada 4 h): la 5B suma un tope diario en la cola (primero la noche) y menos consultas de día;
     - **falta (Joaco):** qué es `price2` en `productosweb` y, de TapTapChef, a qué hora se reinician las 50, si una consulta rechazada cuenta y si son por clave o por local;
-    - sigue el plan de la 5B (modo plan, aprobación de Joaco). El Prompt 6 va después.
+    - **plan aprobado por Joaco (2026-12-04), ADR-0079, rama `feat/ventas-mapeo`:**
+      - decisiones: MAPEO_FALTANTE es un aviso aparte (campana y un mail por día al Gerente); solo de noche por defecto; la cobertura es la quinta tarjeta del Inicio;
+      - hecho: migraciones `20261228110000_sales_mapping_kinds.sql` y `20261228120000_sales_mapping.sql` (5 tablas, permiso `sales.map_items`, tope de 50 en 24 h con prioridad, noche de 5 consultas por local, notas de crédito, control de turnos, mapeo, cobertura, aviso diario y cambio de nombre); el panel «Sin mapear en TapTapChef» en Platos, la quinta tarjeta, la línea de TapTapChef en la ficha y el uso del tope en Ventas; el seed y `supabase/staging/demo-sales.sql` (incluido por `demo-menu.sql`); la fuente «archivo» con la estructura real;
+      - **revisiones** (`db-reviewer`, `security-auditor`, `ui-reviewer`), corregido todo lo grave y medio:
+        - las pruebas de ventas arrancan sin las ventas del seed (se sacan dentro de su transacción);
+        - la reserva de la noche crece con los locales (5 por local más 5; nunca menos de 10);
+        - un rechazo por límite espera 15 minutos;
+        - moneda en los importes importados, y un renglón se anula una sola vez;
+        - el motivo de los mapeos del seed y de staging;
+        - el celular no confirma mapeos (no tiene dónde guardarlos);
+        - el panel «Sin mapear» cuenta el total aunque traiga los 200 que más vendieron;
+        - «Sin tope» no se ve en verde, y controles de 36 px;
+        - los menores que quedan están en el ADR;
+      - pruebas: pgTAP 442 (50) y 443 (47), 440, 441 y 050 actualizadas; toda la pgTAP en verde (98 archivos, 4618); Vitest; Playwright `mapeo.spec.ts` y `ventas.spec.ts`; velocidad con un mes de ventas: cobertura 48 ms, «Sin mapear» 124 ms, Inicio 40 ms;
+      - **después de fusionar (Joaco, en staging):** «Crear el superadministrador de prueba» (permiso `sales.map_items`) y «Cargar platos y precios de prueba» (ahora suma las ventas);
+    - el Prompt 6 (matriz) va después: lee los rubros bloqueados de `sales.coverage`.
   - **Prompt 5A (ADR-0077): fusionado (#123, 2026-12-03).**
     - **para 5B (Joaco):** la estructura, el límite y las tiendas ya están (arriba);
     - **después de fusionar:**

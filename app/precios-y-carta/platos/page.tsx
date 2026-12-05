@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { UtensilsCrossed } from "lucide-react";
+import { Link2Off, UtensilsCrossed } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
 import { CreateModal } from "@/components/create-modal";
@@ -8,6 +8,7 @@ import { MenuTabs } from "@/components/menu/menu-tabs";
 import { NewItemForm } from "@/components/menu/new-item-form";
 import { PickPlace } from "@/components/menu/pick-place";
 import { RepricingTable, type RepricingRow } from "@/components/menu/repricing-table";
+import { UnmappedTable } from "@/components/menu/unmapped-table";
 import { Field, Input } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { GroupPanel } from "@/components/ui/group-panel";
@@ -32,17 +33,24 @@ import {
 } from "@/lib/menu-data";
 import type { VatCondition } from "@/lib/menu-math";
 import { menuPlaceOf as placeOf } from "@/lib/menu-place";
+import { getUnmappedProducts } from "@/lib/sales-data";
 
 // Precios y Carta, pestaña Platos (Fase 4, ADR-0075), listado tipo C del boceto aprobado: ¿qué platos ganan poco y a
 // cuánto hay que venderlos? A la izquierda, los rubros de menú; arriba, 4 indicadores; la tabla con su propio scroll y
 // la repreciación en planilla (mejora 1). El local sale del selector de arriba; con «Todos mis locales» se pide acá.
+// Debajo de los rubros, «Sin mapear en TapTapChef» (Prompt 5B, ADR-0079): los productos vendidos que no tienen plato.
 const PATH = "/precios-y-carta/platos";
+const PLATES_HEADING = "¿Qué platos ganan poco y a cuánto hay que venderlos?";
 
 export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta/platos">) {
   return (
     <AppShell
       title="Platos"
-      heading="¿Qué platos ganan poco y a cuánto hay que venderlos?"
+      heading={
+        <Suspense fallback={PLATES_HEADING}>
+          <Heading searchParams={searchParams} />
+        </Suspense>
+      }
       fill
       meta={
         <Suspense fallback={null}>
@@ -75,6 +83,18 @@ async function PlatesTabs({
 }
 
 // Cuántos platos tiene la carta del local, y de cuál (como el boceto).
+// Con «Sin mapear en TapTapChef», la pantalla responde otra pregunta.
+async function Heading({
+  searchParams,
+}: {
+  searchParams: PageProps<"/precios-y-carta/platos">["searchParams"];
+}) {
+  const raw = await searchParams;
+  return first(raw.estado) === "sin-mapear"
+    ? "¿Qué se vendió en TapTapChef sin plato de la carta?"
+    : PLATES_HEADING;
+}
+
 async function Meta({
   searchParams,
 }: {
@@ -152,16 +172,18 @@ async function Plates({
     Object.entries(plainParams(raw)).filter(([k]) => k !== "aviso"),
   );
   const info = await getPlaceInfo(place.id);
-  const [counts, channels, margins] = await Promise.all([
+  const [counts, channels, margins, unmapped] = await Promise.all([
     getCategoryCounts(place.id),
     getRestaurantChannels(place.id),
     canSeeMargins(place.id),
+    getUnmappedProducts(place.id),
   ]);
   const categoryId = uuidOrUndefined(first(raw.rubro));
   const category = counts.find((c) => c.category_id === categoryId);
   const channel = channels.find((c) => c.channel_id === first(raw.canal) && !c.is_base);
   const search = (first(raw.q) ?? "").trim().slice(0, 80);
   const stateRaw = first(raw.estado) ?? "";
+  const unmappedView = stateRaw === "sin-mapear" && unmapped !== null;
   // Desde el aviso de una factura (mejora 2): los platos de este local que pasaron la deriva con ella.
   const noticeId = uuidOrUndefined(first(raw.factura));
   const notice = noticeId && margins ? await getInvoiceNotice(noticeId, place.id) : null;
@@ -218,6 +240,57 @@ async function Plates({
       Object.entries(params).filter(([k, v]) => k !== omit && typeof v === "string"),
     ) as Record<string, string>;
   const rubroLabel = category ? `de ${category.name}` : "de la carta";
+  const panel = (
+    <GroupPanel
+      label="Rubros de menú"
+      icon={UtensilsCrossed}
+      allLabel="Todos"
+      allCount={counts.reduce((a, c) => a + c.item_count, 0)}
+      items={counts.map((c) => ({ id: c.category_id, name: c.name, count: c.item_count }))}
+      selected={category ? { id: category.category_id, name: category.name } : undefined}
+      hrefFor={(id) =>
+        listHref(PATH, params, {
+          rubro: id,
+          estado: stateFilter || undefined,
+        })
+      }
+      unit={{ one: "plato", many: "platos" }}
+      extra={
+        unmapped
+          ? {
+              href: listHref(PATH, { local: place.id }, { estado: "sin-mapear" }),
+              current: unmappedView,
+              icon: Link2Off,
+              name: "Sin mapear en TapTapChef",
+              value: unmapped.total,
+              unit: { one: "producto", many: "productos" },
+            }
+          : undefined
+      }
+    />
+  );
+
+  if (unmappedView) {
+    const menus = await getMenus();
+    const create =
+      menus.menuManage && unmapped.can_create && info
+        ? {
+            candidates: await getNewItemCandidates(place.id),
+            canPropose: (await proposeScope(place.id, info.brandId)) !== null,
+          }
+        : null;
+    return (
+      <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
+        <UnmappedTable
+          restaurantId={place.id}
+          placeName={place.name}
+          data={unmapped}
+          panel={panel}
+          create={create}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
@@ -317,18 +390,7 @@ async function Plates({
         vatCondition={vatCondition}
         terms={channelTerms}
         detailQuery={`?local=${place.id}&volver=${encodeURIComponent(here)}`}
-        panel={
-          <GroupPanel
-            label="Rubros de menú"
-            icon={UtensilsCrossed}
-            allLabel="Todos"
-            allCount={counts.reduce((a, c) => a + c.item_count, 0)}
-            items={counts.map((c) => ({ id: c.category_id, name: c.name, count: c.item_count }))}
-            selected={category ? { id: category.category_id, name: category.name } : undefined}
-            hrefFor={(id) => listHref(PATH, params, { rubro: id })}
-            unit={{ one: "plato", many: "platos" }}
-          />
-        }
+        panel={panel}
         filters={
           <>
             <FilterBar label="Filtros de platos" active={active}>

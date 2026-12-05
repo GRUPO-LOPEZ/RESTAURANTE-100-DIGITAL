@@ -2,6 +2,7 @@ import { cache } from "react";
 import { z } from "zod";
 
 import { ALERT_KINDS } from "@/lib/menu";
+import { coverageSchema } from "@/lib/sales-data";
 import { createClient } from "@/lib/supabase/server";
 
 // Lecturas de Precios y Carta (Fase 4, ADR-0074 y ADR-0075). Todo pasa por la base con la sesión de la persona: el
@@ -457,17 +458,20 @@ const homePanel = z.object({
       reason: z.string().nullable(),
     }),
   ),
+  // La cobertura de TapTapChef de los últimos 7 días (ADR-0079). null: no ve ventas en el local.
+  coverage: coverageSchema.nullable(),
 });
 export type HomePanel = z.infer<typeof homePanel>;
 // El Inicio: el aviso de factura de los últimos 7 días y los precios del local pendientes de aprobar.
-export async function getHomePanel(restaurantId: string): Promise<HomePanel | null> {
+// Con cache: el encabezado (hasta dónde llegan los datos) y el panel la leen en la misma carga.
+export const getHomePanel = cache(async (restaurantId: string): Promise<HomePanel | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .schema("menu")
     .rpc("home_panel", { p_restaurant_id: restaurantId });
   if (error) failed("el Inicio de la carta");
   return data ? homePanel.parse(data) : null;
-}
+});
 
 // El aviso de una factura (de ?factura= en Platos): su texto y los platos de ese local. La RLS deja verlo a quien ve
 // márgenes en alguno de sus locales.

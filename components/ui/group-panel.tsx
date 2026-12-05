@@ -23,6 +23,7 @@ export function GroupPanel({
   selected,
   hrefFor,
   unit,
+  extra,
 }: {
   // «Proveedores», «Rubros»: el título del panel y el nombre de su navegación.
   label: string;
@@ -38,6 +39,16 @@ export function GroupPanel({
   hrefFor: (id: string | undefined) => string;
   // Qué se cuenta, para el lector de pantalla: «Lácteos Demo, 2 facturas».
   unit: { one: string; many: string };
+  // Una vista aparte debajo de los grupos (Platos: «Sin mapear en TapTapChef», ADR-0079), con su cantidad en Atención
+  // si hay algo. Elegida, «Todos» deja de estar marcado.
+  extra?: {
+    href: string;
+    current: boolean;
+    icon: LucideIcon;
+    name: string;
+    value: number;
+    unit: { one: string; many: string };
+  };
 }) {
   const groups = panelGroups(items, selected);
   return (
@@ -51,7 +62,7 @@ export function GroupPanel({
         <li>
           <PanelLink
             href={hrefFor(undefined)}
-            current={!selected}
+            current={!selected && !extra?.current}
             icon={Icon}
             name={allLabel}
             value={allCount}
@@ -71,6 +82,21 @@ export function GroupPanel({
           </li>
         ))}
       </ul>
+      {extra ? (
+        <ul className="mt-1 flex flex-col gap-0.5 border-t border-line pt-1">
+          <li>
+            <PanelLink
+              href={extra.href}
+              current={extra.current}
+              icon={extra.icon}
+              name={extra.name}
+              value={extra.value}
+              unit={extra.unit}
+              warn={extra.value > 0}
+            />
+          </li>
+        </ul>
+      ) : null}
     </nav>
   );
 }
@@ -82,6 +108,7 @@ function PanelLink({
   name,
   value,
   unit,
+  warn,
 }: {
   href: string;
   current: boolean;
@@ -89,6 +116,7 @@ function PanelLink({
   name: string;
   value?: number;
   unit: { one: string; many: string };
+  warn?: boolean;
 }) {
   return (
     <Link
@@ -106,7 +134,12 @@ function PanelLink({
       {value === undefined ? null : (
         // El lector oye «(2 facturas)»; a la vista, el número solo. Entre paréntesis: no se confunde con el título de la
         // tabla («2 facturas»).
-        <span className="shrink-0 tabular-nums">
+        <span
+          className={cn(
+            "shrink-0 tabular-nums",
+            warn && "rounded-sm bg-warn px-1.5 font-medium text-warn-ink",
+          )}
+        >
           <span aria-hidden="true">{count.format(value)}</span>
           <span className="sr-only">
             {` (${count.format(value)} ${value === 1 ? unit.one : unit.many})`}
