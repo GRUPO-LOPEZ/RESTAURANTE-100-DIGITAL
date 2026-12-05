@@ -138,3 +138,151 @@ begin
   raise notice 'Ventas de prueba de Demo Pastas Centro cargadas: 4 tickets, 4 productos mapeados y 2 sin plato.';
 end
 $$;
+
+-- La matriz de la prueba (Prompt 6, ADR-0080). SOLO DATOS INVENTADOS. Dos meses de ventas de salón de Centro (desde el
+-- 1 del mes anterior al pasado hasta anteayer), para que la etapa 4.2 de la guía tenga matriz, alarmas con ventas e
+-- informe. En el mes cerrado, la Tagliatelle es Estrella (vende y deja mucho), los Ñoquis Caballo de batalla (venden
+-- mucho y dejan menos), la Carbonara Enigma (deja bien y vende poco) y el Fettuccine pomodoro Perro: en el mes anterior
+-- era el que más vendía, así que cambia de cuadrante. Los platos de la prueba se dieron de alta el día de la carga: su
+-- alta se corre dos meses antes del período (si no, quedan «en gracia» y con pocos días en carta, y no arma matriz). Los precios son los de hoy (staging no tiene precios viejos). Con los
+-- datos del mes de Centro (gastos fijos, cubiertos y ganancia), para la contribución por cubierto contra el objetivo.
+-- Si Centro ya tiene ventas de antes de ayer, no cambia nada.
+do $$
+declare
+  v_group  constant uuid := '00000000-0000-4000-8000-000000000001';
+  v_pastas constant uuid := '00000000-0000-4000-8000-000000000101';
+  v_centro constant uuid := '00000000-0000-4000-8000-000000000201';
+  v_reason constant text := coalesce(nullif(current_setting('pru.reason', true), ''), 'Prueba de la Fase 4 para Soy');
+  v_today  date := sales.today();
+  -- El mes cerrado es el pasado; la historia empieza el 1 del anterior.
+  v_m1     date := (date_trunc('month', sales.today()) - interval '1 month')::date;
+  v_from   date := (date_trunc('month', sales.today()) - interval '2 months')::date;
+  v_store  sales.pos_stores;
+  v_salon  uuid := menu.base_channel('00000000-0000-4000-8000-000000000001');
+  d        date;
+  v_up     text;
+  v_req    uuid;
+  v_raw    uuid;
+  v_b      record;
+  v_missing text;
+begin
+  select * into v_store from sales.pos_stores where restaurant_id = v_centro and deleted_at is null;
+  if v_store.id is null then
+    raise exception 'Demo Pastas Centro no tiene tienda de ventas. No se cargó nada.';
+  end if;
+  -- La marca propia de esta historia: sus tickets empiezan con «H» (las ventas reales de TapTapChef, no).
+  if exists (select 1 from sales.pos_tickets t where t.store_id = v_store.id and t.external_id like 'H%') then
+    raise notice 'Demo Pastas Centro ya tiene la historia de ventas: no se cambia.';
+    return;
+  end if;
+  create temp table pru_sales_plan (code text, name text, pos_name text, m2 integer, m1 integer) on commit drop;
+  insert into pru_sales_plan values
+    ('2001', 'Tagliatelle de la nonna', 'TAGLIATELLE NONNA', 130, 120),
+    ('2002', 'Fettuccine pomodoro e basilico', 'FETTUCCINE POMODORO', 170, 25),
+    ('2003', 'Carbonara romana', 'CARBONARA ROMANA', 30, 30),
+    ('2004', 'Ñoquis verdes a la salvia', 'ÑOQUIS VERDES', 40, 150);
+  select string_agg(p.name, ', ') into v_missing
+    from pru_sales_plan p
+   where not exists (select 1 from menu.menu_items i
+                      where i.brand_id = v_pastas and i.deleted_at is null and i.display_name = p.name);
+  if v_missing is not null then
+    raise exception 'Faltan estos platos de Demo Pastas: %. No se cargó nada.', v_missing;
+  end if;
+
+  perform core.set_change_context(v_reason, 'maintenance');
+  -- Dos meses antes del período: ni en gracia ni con pocos días en carta.
+  update menu.menu_items i set listed_on = (v_from - interval '2 months')::date
+    from pru_sales_plan p
+   where i.brand_id = v_pastas and i.deleted_at is null and i.display_name = p.name
+     and i.listed_on > (v_from - interval '2 months')::date;
+  -- Las condiciones de los canales (de solo inserción) rigen desde que se cargó la carta, después del comienzo de la
+  -- historia: una versión igual a la vigente, desde dos meses antes, vale para esos meses (sin ella, la contribución
+  -- queda sin calcular). Las de hoy siguen mandando desde su fecha.
+  insert into menu.channel_terms (group_id, restaurant_id, channel_id, iibb_rate, payment_fee_rate, channel_fee_rate,
+                                  packaging_amount, valid_from)
+  select t.group_id, t.restaurant_id, t.channel_id, t.iibb_rate, t.payment_fee_rate, t.channel_fee_rate,
+         t.packaging_amount, (v_from - interval '2 months')::date
+    from (select distinct on (x.channel_id) x.* from menu.channel_terms x
+           where x.restaurant_id = v_centro order by x.channel_id, x.valid_from, x.entry_number) t
+   where t.valid_from > (v_from - interval '2 months')::date;
+
+  for d in select g::date from generate_series(v_from, v_today - 2, interval '1 day') g loop
+    v_up := to_char(d + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00';
+    with q as (
+      -- Las unidades del día: el total del mes repartido parejo entre sus días.
+      select p.*, (floor(p.u * (p.k + 1)::numeric / p.l) - floor(p.u * p.k::numeric / p.l))::integer as qty
+        from (select s.*, i.id as item, case when d < v_m1 then s.m2 else s.m1 end as u,
+                     extract(day from d)::integer - 1 as k,
+                     extract(day from date_trunc('month', d) + interval '1 month - 1 day')::integer as l
+                from pru_sales_plan s
+                join menu.menu_items i on i.brand_id = v_pastas and i.deleted_at is null
+                                      and i.display_name = s.name) p),
+    priced as (
+      select q.*, coalesce((select x.list_value from menu.resolve_sale_price(q.item, v_centro, v_salon, d) x),
+                           (select x.list_value from menu.resolve_sale_price(q.item, v_centro, v_salon, v_today) x))
+                    as unit
+        from q where q.qty > 0),
+    lines as (
+      -- De a 3 platos por ticket, dos cubiertos por ticket.
+      select format('H%s-%s', to_char(d, 'YYYYMMDD'), (x.rn - 1) / 3) as ticket, x.code, x.pos_name, x.qty,
+             x.unit::numeric as unit, row_number() over (partition by (x.rn - 1) / 3 order by x.code) as n
+        from (select priced.*, row_number() over (order by priced.code) as rn from priced
+               where priced.unit is not null) x)
+    select jsonb_build_object('ventas', jsonb_agg(jsonb_build_object(
+             'groupid', 'demo-pce', 'uploaddate', v_up, 'orderdate', to_char(d, 'YYYY-MM-DD') || 'T21:00:00-03:00',
+             'turnoid', '', 'mesaname', '', 'tiponame', 'salon', 'productocode', l.code, 'productoname', l.pos_name,
+             'cantidad', l.qty, 'unitario', l.unit, 'total', l.qty * l.unit, 'ticketid', l.ticket,
+             'rubroname', 'Pastas', 'headid', l.ticket || '-H1', 'bodyid', l.ticket || '-' || l.n,
+             'tienda', 'demo-pce') order by l.ticket, l.n)) as ventas,
+           jsonb_build_object('tickets', (
+             select jsonb_agg(jsonb_build_object(
+                      'groupid', 'demo-pce', 'ticketid', k.ticket, 'turnoid', '', 'tiponame', 'salon', 'mesaname', '',
+                      'comensales', k.covers, 'total', k.total, 'factura', '',
+                      'ticketdate', to_char(d, 'YYYY-MM-DD') || 'T21:00:00-03:00', 'uploaddate', v_up)
+                      order by k.ticket)
+               from (select l2.ticket, sum(l2.qty * l2.unit) as total, greatest(1, sum(l2.qty)) as covers
+                       from lines l2 group by l2.ticket) k)) as tickets,
+           count(*) as n, count(distinct l.ticket) as tn
+      into v_b
+      from lines l;
+    continue when v_b.n = 0;
+    -- Primero los tickets (el canal sale de ahí), después sus renglones: como la sincronización.
+    insert into sales.pos_sync_requests (group_id, restaurant_id, store_id, table_name, requested_date, status, attempts,
+                                         started_at, finished_at, http_status, row_count, skipped_count, priority)
+    values (v_group, v_centro, v_store.id, 'tickets', d, 'done', 0, now(), now(), 200, v_b.tn, 0, 1)
+    returning id into v_req;
+    insert into sales.pos_raw_payloads (group_id, sync_request_id, store_id, table_name, requested_date, payload,
+                                        row_count)
+    values (v_group, v_req, v_store.id, 'tickets', d, v_b.tickets, v_b.tn)
+    returning id into v_raw;
+    perform sales.normalize(v_raw);
+    insert into sales.pos_sync_requests (group_id, restaurant_id, store_id, table_name, requested_date, status, attempts,
+                                         started_at, finished_at, http_status, row_count, skipped_count, priority)
+    values (v_group, v_centro, v_store.id, 'ventas', d, 'done', 0, now(), now(), 200, v_b.n, 0, 1)
+    returning id into v_req;
+    insert into sales.pos_raw_payloads (group_id, sync_request_id, store_id, table_name, requested_date, payload,
+                                        row_count)
+    values (v_group, v_req, v_store.id, 'ventas', d, v_b.ventas, v_b.n)
+    returning id into v_raw;
+    perform sales.normalize(v_raw);
+  end loop;
+
+  -- Los datos del mes de Centro: contribución objetivo por cubierto de $ 3.750 ((18.000.000 + 4.500.000) / 6.000).
+  perform core.set_change_context(v_reason, 'maintenance');
+  insert into org.restaurant_month_targets (group_id, restaurant_id, month, fixed_costs_amount, expected_covers,
+                                            target_profit_amount)
+  select v_group, v_centro, m.month, 18000000, 6000, 4500000
+    from (values (v_m1), (date_trunc('month', v_today)::date)) as m (month)
+   where not exists (select 1 from org.restaurant_month_targets t
+                      where t.restaurant_id = v_centro and t.month = m.month and t.deleted_at is null);
+
+  -- La matriz de los meses, en orden (cada una compara con la anterior). Cada mañana la recalcula el trabajo
+  -- programado (grupo-lf-carta-matriz).
+  perform menu.compute_matrix(v_centro, v_from);
+  perform menu.compute_matrix(v_centro, v_m1);
+  if date_trunc('month', v_today - 1)::date > v_m1 then
+    perform menu.compute_matrix(v_centro, date_trunc('month', v_today - 1)::date);
+  end if;
+  raise notice 'Historia de ventas de Demo Pastas Centro cargada desde el %, con la matriz.', v_from;
+end
+$$;
