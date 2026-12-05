@@ -10,6 +10,22 @@ set search_path = extensions, public;
 
 select plan(49);
 
+-- El historial de ventas del seed (Prompt 6, ADR-0080) es para la matriz: esta prueba arranca como antes de él, con
+-- los 4 tickets de ayer de Pastas Centro.
+set local session_replication_role = replica;
+delete from menu.menu_engineering_results;
+delete from menu.menu_engineering_runs;
+delete from sales.pos_ticket_lines l using sales.pos_stores s
+ where s.id = l.store_id and s.store_code = 'demo-pce' and l.ticket_ref not in ('T-1001', 'T-1002', 'T-1003', 'T-1004');
+delete from sales.pos_tickets t using sales.pos_stores s
+ where s.id = t.store_id and s.store_code = 'demo-pce' and t.external_id not in ('T-1001', 'T-1002', 'T-1003', 'T-1004');
+delete from sales.pos_raw_payloads r using sales.pos_sync_requests q
+ where q.id = r.sync_request_id and q.requested_date < sales.today() - 1;
+delete from sales.pos_sync_requests q where q.requested_date < sales.today() - 1;
+delete from sales.pos_channel_map where source = 'file' and type_name = 'PedidosYa';
+delete from menu.menu_item_tags where menu_item_id = '00000000-0000-4000-8000-000000002019' and tag = 'flagship';
+set local session_replication_role = origin;
+
 create function pg_temp.q(p_user uuid, p_sql text)
 returns text
 language plpgsql

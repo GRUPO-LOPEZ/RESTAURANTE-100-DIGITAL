@@ -3328,7 +3328,9 @@ export type Database = {
         | "sales_stale"
         | "sales_unknown_channel"
         | "menu_published"
-        | "sales_mapping_missing";
+        | "sales_mapping_missing"
+        | "menu_cover_margin_low"
+        | "menu_monthly_report";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -5698,6 +5700,58 @@ export type Database = {
           },
         ];
       };
+      engineering_settings: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          discount_leak_min_units: number;
+          discount_leak_rate: number;
+          group_id: string;
+          id: string;
+          min_availability_rate: number;
+          min_category_units: number;
+          popularity_drop_periods: number;
+          popularity_factor: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          discount_leak_min_units?: number;
+          discount_leak_rate?: number;
+          group_id: string;
+          id?: string;
+          min_availability_rate?: number;
+          min_category_units?: number;
+          popularity_drop_periods?: number;
+          popularity_factor?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          discount_leak_min_units?: number;
+          discount_leak_rate?: number;
+          group_id?: string;
+          id?: string;
+          min_availability_rate?: number;
+          min_category_units?: number;
+          popularity_drop_periods?: number;
+          popularity_factor?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       invoice_drift_notices: {
         Row: {
           created_at: string;
@@ -5732,6 +5786,198 @@ export type Database = {
           item_ids?: string[];
           restaurant_id?: string;
           title?: string;
+        };
+        Relationships: [];
+      };
+      menu_engineering_results: {
+        Row: {
+          category_id: string | null;
+          category_n: number | null;
+          category_status: string;
+          category_units: number | null;
+          channel_id: string;
+          charged_amount: number;
+          cm_total: number | null;
+          cm_unit: number | null;
+          cost_total: number | null;
+          cost_unit: number | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          days_listed: number;
+          exclusive_ingredient: boolean;
+          food_cost_rate: number | null;
+          group_id: string;
+          id: string;
+          list_amount: number | null;
+          listed_charged_amount: number | null;
+          listed_units: number;
+          margin_cut: number | null;
+          menu_item_id: string;
+          month: string;
+          net_sales: number | null;
+          opportunity_amount: number | null;
+          pavesic: string | null;
+          popularity_cut: number | null;
+          previous_quadrant: string | null;
+          quadrant: string | null;
+          restaurant_id: string;
+          run_id: string;
+          share: number | null;
+          status: string;
+          strategic_dog: boolean;
+          units: number;
+          variable_total: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id?: string | null;
+          category_n?: number | null;
+          category_status: string;
+          category_units?: number | null;
+          channel_id: string;
+          charged_amount: number;
+          cm_total?: number | null;
+          cm_unit?: number | null;
+          cost_total?: number | null;
+          cost_unit?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          days_listed: number;
+          exclusive_ingredient?: boolean;
+          food_cost_rate?: number | null;
+          group_id: string;
+          id?: string;
+          list_amount?: number | null;
+          listed_charged_amount?: number | null;
+          listed_units?: number;
+          margin_cut?: number | null;
+          menu_item_id: string;
+          month: string;
+          net_sales?: number | null;
+          opportunity_amount?: number | null;
+          pavesic?: string | null;
+          popularity_cut?: number | null;
+          previous_quadrant?: string | null;
+          quadrant?: string | null;
+          restaurant_id: string;
+          run_id: string;
+          share?: number | null;
+          status: string;
+          strategic_dog?: boolean;
+          units: number;
+          variable_total?: number | null;
+        };
+        Update: {
+          category_id?: string | null;
+          category_n?: number | null;
+          category_status?: string;
+          category_units?: number | null;
+          channel_id?: string;
+          charged_amount?: number;
+          cm_total?: number | null;
+          cm_unit?: number | null;
+          cost_total?: number | null;
+          cost_unit?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          days_listed?: number;
+          exclusive_ingredient?: boolean;
+          food_cost_rate?: number | null;
+          group_id?: string;
+          id?: string;
+          list_amount?: number | null;
+          listed_charged_amount?: number | null;
+          listed_units?: number;
+          margin_cut?: number | null;
+          menu_item_id?: string;
+          month?: string;
+          net_sales?: number | null;
+          opportunity_amount?: number | null;
+          pavesic?: string | null;
+          popularity_cut?: number | null;
+          previous_quadrant?: string | null;
+          quadrant?: string | null;
+          restaurant_id?: string;
+          run_id?: string;
+          share?: number | null;
+          status?: string;
+          strategic_dog?: boolean;
+          units?: number;
+          variable_total?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_engineering_results_channel_fkey";
+            columns: ["channel_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_engineering_results_item_fkey";
+            columns: ["menu_item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "menu_engineering_results_run_fkey";
+            columns: ["run_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_engineering_runs";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      menu_engineering_runs: {
+        Row: {
+          cost_source: string;
+          created_at: string;
+          created_by: string | null;
+          digest: string;
+          group_id: string;
+          id: string;
+          is_closed: boolean;
+          month: string;
+          period_from: string;
+          period_to: string;
+          restaurant_id: string;
+          settings: NonNullable<Json>;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_source: string;
+          created_at?: string;
+          created_by?: string | null;
+          digest: string;
+          group_id: string;
+          id?: string;
+          is_closed: boolean;
+          month: string;
+          period_from: string;
+          period_to: string;
+          restaurant_id: string;
+          settings: NonNullable<Json>;
+          version: number;
+        };
+        Update: {
+          cost_source?: string;
+          created_at?: string;
+          created_by?: string | null;
+          digest?: string;
+          group_id?: string;
+          id?: string;
+          is_closed?: boolean;
+          month?: string;
+          period_from?: string;
+          period_to?: string;
+          restaurant_id?: string;
+          settings?: NonNullable<Json>;
+          version?: number;
         };
         Relationships: [];
       };
@@ -6137,6 +6383,34 @@ export type Database = {
             referencedColumns: ["id", "group_id"];
           },
         ];
+      };
+      monthly_report_deliveries: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          group_id: string;
+          id: string;
+          month: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          group_id: string;
+          id?: string;
+          month: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          group_id?: string;
+          id?: string;
+          month?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       pricing_policies: {
         Row: {
@@ -6565,6 +6839,7 @@ export type Database = {
         Returns: boolean;
       };
       can_see_margins: { Args: { p_restaurant_id: string }; Returns: boolean };
+      can_see_matrix: { Args: { p_restaurant_id: string }; Returns: boolean };
       category_counts: {
         Args: { p_restaurant_id: string };
         Returns: {
@@ -6574,6 +6849,9 @@ export type Database = {
           name: string;
         }[];
       };
+      check_cover_margin: { Args: Record<PropertyKey, never>; Returns: number };
+      compute_all_matrices: { Args: Record<PropertyKey, never>; Returns: number };
+      compute_matrix: { Args: { p_month: string; p_restaurant_id: string }; Returns: string };
       create_channel: {
         Args: { p_code: string; p_group_id: string; p_name: string; p_sort_order?: number };
         Returns: Json;
@@ -6658,6 +6936,14 @@ export type Database = {
           missing: string;
           reliability: Database["costing"]["Enums"]["cost_reliability"];
           snapshot_id: string;
+        }[];
+      };
+      item_cost_at: {
+        Args: { p_as_of: string; p_menu_item_id: string; p_restaurant_id: string };
+        Returns: {
+          cost_value: number;
+          from_snapshot: boolean;
+          reliability: Database["costing"]["Enums"]["cost_reliability"];
         }[];
       };
       item_economics: {
@@ -6768,9 +7054,28 @@ export type Database = {
           vat_rate: number;
         }[];
       };
+      item_sales: {
+        Args: { p_from: string; p_menu_item_id?: string; p_restaurant_id: string; p_to: string };
+        Returns: {
+          channel_id: string;
+          charged_amount: number;
+          days_sold: number;
+          list_amount: number;
+          listed_charged_amount: number;
+          listed_units: number;
+          menu_item_id: string;
+          net_amount: number;
+          units: number;
+        }[];
+      };
+      item_sales_summary: {
+        Args: { p_menu_item_id: string; p_restaurant_id: string };
+        Returns: Json;
+      };
       item_section: { Args: { p_menu_item_id: string }; Returns: string };
       item_sheet: { Args: { p_menu_item_id: string; p_restaurant_id: string }; Returns: Json };
       items_for_recipes: { Args: { p_recipe_ids: string[] }; Returns: string[] };
+      latest_run: { Args: { p_month: string; p_restaurant_id: string }; Returns: string };
       margin_math: {
         Args: {
           p_channel_rate: number;
@@ -6791,6 +7096,19 @@ export type Database = {
           variable_costs: number;
         }[];
       };
+      matrix: {
+        Args: {
+          p_category_id?: string;
+          p_channel_id?: string;
+          p_month?: string;
+          p_restaurant_id: string;
+        };
+        Returns: Json;
+      };
+      matrix_compare: {
+        Args: { p_brand_id: string; p_channel_id?: string; p_month?: string };
+        Returns: Json;
+      };
       menu_has_new_prices: { Args: { p_menu_id: string }; Returns: boolean };
       menu_list_price: {
         Args: { p_menu_id: string; p_menu_item_id: string };
@@ -6808,6 +7126,7 @@ export type Database = {
       };
       menus_overview: { Args: { p_restaurant_id?: string }; Returns: Json };
       money_text: { Args: { p_value: number }; Returns: string };
+      monthly_report_text: { Args: { p_month: string; p_user_id: string }; Returns: string };
       new_item_candidates: {
         Args: { p_restaurant_id: string };
         Returns: {
@@ -6843,6 +7162,11 @@ export type Database = {
       notify_new_red: { Args: { p_alert_id: string }; Returns: undefined };
       process_alert_queue: { Args: { p_limit?: number }; Returns: number };
       propose_prices: { Args: { p_items: Json; p_reason: string }; Returns: Json };
+      quadrant_action: {
+        Args: { p_exclusive: boolean; p_quadrant: string; p_strategic: boolean };
+        Returns: string;
+      };
+      quadrant_label: { Args: { p_quadrant: string }; Returns: string };
       rate_text: { Args: { p_value: number }; Returns: string };
       resolve_policy: {
         Args: { p_channel_id: string; p_menu_item_id: string; p_restaurant_id: string };
@@ -6935,6 +7259,8 @@ export type Database = {
         Returns: Database["org"]["Enums"]["vat_condition"];
       };
       round_list_value: { Args: { p_rounding: string; p_value: number }; Returns: number };
+      sales_kpis: { Args: { p_month?: string; p_restaurant_id: string }; Returns: Json };
+      sales_summary: { Args: { p_month: string; p_restaurant_id: string }; Returns: Json };
       save_item_sheet: { Args: { p_changes: Json; p_id: string; p_reason: string }; Returns: Json };
       save_menu_draft: {
         Args: { p_changes: Json; p_reason: string; p_version_id: string };
@@ -6950,6 +7276,7 @@ export type Database = {
         Args: { p_changes: Json; p_group_id: string; p_reason: string; p_restaurant_id: string };
         Returns: Json;
       };
+      send_monthly_reports: { Args: { p_month?: string }; Returns: number };
       send_weekly_reports: { Args: { p_week_start?: string }; Returns: number };
       set_alert_status: {
         Args: {
@@ -13415,6 +13742,8 @@ export const Constants = {
         "sales_unknown_channel",
         "menu_published",
         "sales_mapping_missing",
+        "menu_cover_margin_low",
+        "menu_monthly_report",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],

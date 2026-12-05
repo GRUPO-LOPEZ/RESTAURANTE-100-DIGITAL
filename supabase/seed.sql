@@ -1339,9 +1339,9 @@ begin
   -- Condiciones de Pastas Centro: salón y PedidosYa.
   insert into menu.channel_terms (group_id, restaurant_id, channel_id, iibb_rate, payment_fee_rate, channel_fee_rate,
                                   packaging_amount, valid_from)
-  values (v_group, '00000000-0000-4000-8000-000000000201', v_salon, 0.03, 0.02, 0, 0, recipes.today() - 30),
+  values (v_group, '00000000-0000-4000-8000-000000000201', v_salon, 0.03, 0.02, 0, 0, recipes.today() - 120),
          (v_group, '00000000-0000-4000-8000-000000000201', '00000000-0000-4000-8000-000000002101', 0.03, 0, 0.28, 400,
-          recipes.today() - 30);
+          recipes.today() - 120);
 
   -- Políticas: del grupo (redondeo, gracia, deriva) y del rubro Pastas (food cost y contribución).
   insert into menu.pricing_policies (group_id, level, max_drift_rate, grace_days, rounding)
@@ -1559,6 +1559,154 @@ begin
                  ('1003', '00000000-0000-4000-8000-000000002002'), ('1004', '00000000-0000-4000-8000-000000002004'))
          as m (code, item)
     join sales.pos_products p on p.store_id = v_store.id and p.external_id = m.code;
+end
+$$;
+
+-- Matriz de ingeniería de menú (Prompt 6, ADR-0080): dos meses cerrados y lo que va del actual de ventas de Pastas
+-- Centro, por archivos inventados (fuente «file»), hasta anteayer (ayer son los 4 tickets de arriba). Pensadas para
+-- que el último mes cerrado tenga Estrellas, Caballos de batalla, Enigmas y Perros; un Perro estratégico (la Lasaña para
+-- dos es emblema); un plato en su gracia (los Sorrentinos); delivery con «Pocos datos» (PedidosYa, menos de 30
+-- unidades); platos que cambiaron de cuadrante (la Puttanesca y el Pesto vendían más el mes anterior) y una fuga por
+-- descuentos (el Spaghetti al fileto con 15 % de descuento la última semana). El mes en curso queda bloqueado por la
+-- «Pasta del día» sin mapear (caso 15). Las alarmas con ventas no se abren en el seed: las prueba la pgTAP 461.
+do $$
+declare
+  v_store sales.pos_stores;
+  v_salon uuid;
+  v_pya   uuid;
+  v_today date := sales.today();
+  v_m1    date := (date_trunc('month', sales.today()) - interval '1 month')::date;
+  v_from  date := (date_trunc('month', sales.today()) - interval '2 months')::date;
+  d       date;
+  v_up    text;
+  v_req   uuid;
+  v_raw   uuid;
+  v_b     record;
+begin
+  perform core.set_change_context('Datos de prueba locales', 'seed');
+  select * into v_store from sales.pos_stores where store_code = 'demo-pce' and deleted_at is null;
+  select id into v_salon from menu.sales_channels where group_id = v_store.group_id and is_base and deleted_at is null;
+  select id into v_pya from menu.sales_channels
+   where group_id = v_store.group_id and code = 'PEDIDOSYA' and deleted_at is null;
+  insert into sales.pos_channel_map (group_id, source, type_name, channel_id)
+  values (v_store.group_id, 'file', 'PedidosYa', v_pya);
+  -- La Lasaña para dos es emblema: queda Perro estratégico (caso 5).
+  insert into menu.menu_item_tags (group_id, menu_item_id, tag, reason, valid_from)
+  values (v_store.group_id, '00000000-0000-4000-8000-000000002019', 'flagship', 'Plato de la casa para compartir',
+          v_from);
+
+  -- El plan: unidades por mes (el anterior al cerrado y el cerrado; el actual sigue el ritmo del cerrado).
+  create temp table seed_sales_plan (code text, item uuid, name text, tipo text, m2 integer, m1 integer,
+                                     own_ticket boolean) on commit drop;
+  insert into seed_sales_plan values
+    ('1001', '00000000-0000-4000-8000-000000002001', 'SPAGHETTI AL FILETO', 'Salon', 140, 150, true),
+    ('1002', '00000000-0000-4000-8000-000000002003', 'ÑOQUIS DE PAPA', 'Salon', 100, 110, false),
+    ('1003', '00000000-0000-4000-8000-000000002002', 'RAVIOLES RICOTA NUEZ', 'Salon', 80, 70, false),
+    ('1004', '00000000-0000-4000-8000-000000002004', 'LASAÑA BOLOGNESA', 'Salon', 40, 40, false),
+    ('1007', '00000000-0000-4000-8000-000000002011', 'SPAGHETTI COMPARTIR', 'Salon', 60, 60, false),
+    ('1008', '00000000-0000-4000-8000-000000002012', 'RAVIOLES ESPINACA', 'Salon', 20, 20, false),
+    ('1009', '00000000-0000-4000-8000-000000002013', 'LASAÑA INDIVIDUAL', 'Salon', 35, 30, false),
+    ('1010', '00000000-0000-4000-8000-000000002014', 'SPAGHETTI PESTO', 'Salon', 50, 15, false),
+    ('1011', '00000000-0000-4000-8000-000000002015', 'RAVIOLES CREMA', 'Salon', 15, 15, false),
+    ('1012', '00000000-0000-4000-8000-000000002016', 'LASAÑA VERDURAS', 'Salon', 20, 20, false),
+    ('1013', '00000000-0000-4000-8000-000000002017', 'SPAGHETTI PUTTANESCA', 'Salon', 80, 25, false),
+    ('1014', '00000000-0000-4000-8000-000000002018', 'RAVIOLES AL FILETO', 'Salon', 10, 10, false),
+    ('1015', '00000000-0000-4000-8000-000000002019', 'LASAÑA PARA DOS', 'Salon', 12, 12, false),
+    ('1016', '00000000-0000-4000-8000-000000002020', 'SPAGHETTI ALBONDIGAS', 'Salon', 110, 120, false),
+    ('1017', '00000000-0000-4000-8000-000000002005', 'SORRENTINOS ZAPALLO', 'Salon', 0, 8, false),
+    ('1001', '00000000-0000-4000-8000-000000002001', 'SPAGHETTI AL FILETO', 'PedidosYa', 8, 8, false),
+    ('1002', '00000000-0000-4000-8000-000000002003', 'ÑOQUIS DE PAPA', 'PedidosYa', 6, 6, false),
+    ('1016', '00000000-0000-4000-8000-000000002020', 'SPAGHETTI ALBONDIGAS', 'PedidosYa', 6, 6, false);
+
+  for d in select g::date from generate_series(v_from, v_today - 2, interval '1 day') g loop
+    v_up := to_char(d + 1, 'YYYY-MM-DD') || 'T01:05:00-03:00';
+    with q as (
+      -- Las unidades del día: el total del mes repartido parejo entre sus días.
+      select p.*, (floor(p.u * (p.k + 1)::numeric / p.l) - floor(p.u * p.k::numeric / p.l))::integer as qty
+        from (select s.*, case when d < v_m1 then s.m2 else s.m1 end as u, extract(day from d)::integer - 1 as k,
+                     extract(day from date_trunc('month', d) + interval '1 month - 1 day')::integer as l
+                from seed_sales_plan s
+                join menu.menu_items i on i.id = s.item
+               where i.listed_on <= d) p),
+    priced as (
+      select q.*, coalesce((select x.list_value
+                              from menu.resolve_sale_price(q.item, v_store.restaurant_id,
+                                                           case q.tipo when 'Salon' then v_salon else v_pya end, d) x),
+                           -- Antes de su primer precio, el de hoy.
+                           (select x.list_value
+                              from menu.resolve_sale_price(q.item, v_store.restaurant_id,
+                                                           case q.tipo when 'Salon' then v_salon else v_pya end,
+                                                           v_today) x),
+                           9000) as unit
+        from q where q.qty > 0),
+    ticketed as (
+      select x.*, case when x.own_ticket then format('S%s-%s', to_char(d, 'YYYYMMDD'), x.code)
+                       else format('%s%s-%s', left(x.tipo, 1), to_char(d, 'YYYYMMDD'), (x.rn - 1) / 3) end as ticket
+        from (select priced.*, row_number() over (partition by priced.tipo, priced.own_ticket order by priced.code) as rn
+                from priced) x),
+    lines as (
+      select t.ticket, t.tipo, t.code, t.name, 'Pastas' as rubro, t.qty, t.unit::numeric as unit,
+             row_number() over (partition by t.ticket order by t.code) as n
+        from ticketed t
+      union all
+      -- La última semana, el Spaghetti al fileto de salón con 15 % de descuento: fuga por descuentos.
+      select t.ticket, t.tipo, '9002', 'Descuento 15 %', 'Descuentos', 1, -round(0.15 * t.qty * t.unit), 99
+        from ticketed t where t.own_ticket and d >= v_today - 7)
+    select jsonb_build_object('ventas', jsonb_agg(jsonb_build_object(
+             'groupid', 'demo-pce', 'uploaddate', v_up, 'orderdate', to_char(d, 'YYYY-MM-DD') || 'T20:30:00-03:00',
+             'turnoid', '', 'mesaname', '', 'tiponame', l.tipo, 'productocode', l.code, 'productoname', l.name,
+             'cantidad', l.qty, 'unitario', l.unit, 'total', l.qty * l.unit, 'ticketid', l.ticket,
+             'rubroname', l.rubro, 'headid', l.ticket || '-H1', 'bodyid', l.ticket || '-' || l.n,
+             'tienda', 'demo-pce') order by l.ticket, l.n)) as ventas,
+           jsonb_build_object('tickets', (
+             select jsonb_agg(jsonb_build_object(
+                      'groupid', 'demo-pce', 'ticketid', k.ticket, 'turnoid', '', 'tiponame', k.tipo, 'mesaname', '',
+                      'comensales', k.covers, 'total', k.total, 'factura', '',
+                      'ticketdate', to_char(d, 'YYYY-MM-DD') || 'T20:30:00-03:00', 'uploaddate', v_up)
+                      order by k.ticket)
+               from (select l2.ticket, min(l2.tipo) as tipo, sum(l2.qty * l2.unit) as total,
+                            greatest(1, sum(l2.qty) filter (where l2.unit > 0)) as covers
+                       from lines l2 group by l2.ticket) k)) as tickets,
+           count(*) as n, count(distinct l.ticket) as tn
+      into v_b
+      from lines l;
+    continue when v_b.n = 0;
+    -- Primero los tickets (el canal sale de ahí), después sus renglones.
+    insert into sales.pos_sync_requests (group_id, restaurant_id, store_id, table_name, requested_date, status, attempts,
+                                         started_at, finished_at, http_status, row_count, skipped_count, priority)
+    values (v_store.group_id, v_store.restaurant_id, v_store.id, 'tickets', d, 'done', 0, d + time '23:00',
+            d + time '23:00', 200, v_b.tn, 0, 1)
+    returning id into v_req;
+    insert into sales.pos_raw_payloads (group_id, sync_request_id, store_id, table_name, requested_date, payload,
+                                        row_count, received_at)
+    values (v_store.group_id, v_req, v_store.id, 'tickets', d, v_b.tickets, v_b.tn, d + time '23:00')
+    returning id into v_raw;
+    perform sales.normalize(v_raw);
+    insert into sales.pos_sync_requests (group_id, restaurant_id, store_id, table_name, requested_date, status, attempts,
+                                         started_at, finished_at, http_status, row_count, skipped_count, priority)
+    values (v_store.group_id, v_store.restaurant_id, v_store.id, 'ventas', d, 'done', 0, d + time '23:00',
+            d + time '23:00', 200, v_b.n, 0, 1)
+    returning id into v_req;
+    insert into sales.pos_raw_payloads (group_id, sync_request_id, store_id, table_name, requested_date, payload,
+                                        row_count, received_at)
+    values (v_store.group_id, v_req, v_store.id, 'ventas', d, v_b.ventas, v_b.n, d + time '23:00')
+    returning id into v_raw;
+    perform sales.normalize(v_raw);
+  end loop;
+
+  -- Los productos nuevos, mapeados a su plato (los de la 5B ya lo estaban).
+  perform core.set_change_context('Datos de prueba locales', 'seed');
+  insert into sales.pos_mappings (group_id, restaurant_id, pos_product_id, menu_item_id, confirmed_pos_name)
+  select distinct on (p.id) v_store.group_id, v_store.restaurant_id, p.id, s.item, p.pos_name
+    from seed_sales_plan s
+    join sales.pos_products p on p.store_id = v_store.id and p.external_id = s.code
+   where not exists (select 1 from sales.pos_mappings m where m.pos_product_id = p.id and m.is_active
+                       and m.deleted_at is null);
+
+  -- La matriz de los tres meses, en orden (cada una compara con la anterior).
+  perform menu.compute_matrix(v_store.restaurant_id, v_from);
+  perform menu.compute_matrix(v_store.restaurant_id, v_m1);
+  perform menu.compute_matrix(v_store.restaurant_id, date_trunc('month', v_today - 1)::date);
 end
 $$;
 
