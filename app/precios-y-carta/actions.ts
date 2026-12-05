@@ -234,6 +234,10 @@ export async function proposeLocalPriceAction(
 // montos con tope.
 const rate = z.number().min(0).lt(1).nullable();
 const money = z.number().min(0).max(MAX_AMOUNT).nullable();
+const ENG_MESSAGE =
+  "Revisá la metodología: el factor, la disponibilidad y la fuga van entre 50 y 100 %; las unidades, entre 1 y 10.000; los meses de caída, entre 2 y 6.";
+const engRate = z.number().min(0.5, ENG_MESSAGE).max(1, ENG_MESSAGE);
+const engUnits = z.number().int(ENG_MESSAGE).min(1, ENG_MESSAGE).max(10000, ENG_MESSAGE);
 const settingsSchema = z.object({
   groupId: uuid,
   restaurantId: uuid.nullable(),
@@ -285,6 +289,23 @@ const settingsSchema = z.object({
         .optional(),
       flagships: z
         .object({ on: z.array(uuid).max(200), off: z.array(uuid).max(200) })
+        .strict()
+        .optional(),
+      // La metodología de la matriz (ADR-0080): los mismos límites que la base.
+      engineering: z
+        .object({
+          popularity_factor: engRate.optional(),
+          min_availability_rate: engRate.optional(),
+          min_category_units: engUnits.optional(),
+          popularity_drop_periods: z
+            .number()
+            .int(ENG_MESSAGE)
+            .min(2, ENG_MESSAGE)
+            .max(6, ENG_MESSAGE)
+            .optional(),
+          discount_leak_rate: engRate.optional(),
+          discount_leak_min_units: engUnits.optional(),
+        })
         .strict()
         .optional(),
     })

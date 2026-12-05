@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell, Loading } from "@/components/app-shell";
 import { MenuTabs } from "@/components/menu/menu-tabs";
 import { PickPlace } from "@/components/menu/pick-place";
+import { SalesStrip } from "@/components/menu/sales-strip";
 import { Badge } from "@/components/ui/badge";
 import { Metric } from "@/components/ui/metric";
 import { Notice } from "@/components/ui/notice";
@@ -258,6 +259,8 @@ async function Home({ searchParams }: { searchParams: Params }) {
         />
       </div>
 
+      {margins && panel?.sales ? <SalesStrip sales={panel.sales} local={local} /> : null}
+
       {margins ? (
         <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-2 desk:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
           <ByCategory rows={rows} local={local} />
@@ -303,7 +306,7 @@ async function Home({ searchParams }: { searchParams: Params }) {
               )}
             />
           </Tile>
-          <Opportunities rows={rows} />
+          <Opportunities rows={rows} withSales={panel?.sales?.current != null} local={local} />
           <Tile
             scroll
             title="¿Qué decisiones tengo pendientes?"
@@ -411,16 +414,34 @@ function ByCategory({ rows, local }: { rows: Rows; local: string }) {
   );
 }
 
-// ¿Dónde están las oportunidades? Sin ventas no hay matriz: por ahora, los platos que más dejan por plato.
-function Opportunities({ rows }: { rows: Rows }) {
+// ¿Dónde están las oportunidades? Los platos que más dejan por plato; con ventas, el enlace a la matriz de cada rubro.
+function Opportunities({
+  rows,
+  withSales,
+  local,
+}: {
+  rows: Rows;
+  withSales: boolean;
+  local: string;
+}) {
   const best = rows
     .filter((r) => r.net_margin !== null && r.reliability !== "incomplete")
     .sort((a, b) => (b.net_margin ?? 0) - (a.net_margin ?? 0));
   return (
-    <Tile scroll title="¿Dónde están las oportunidades?" aside="sin ventas todavía">
+    <Tile
+      scroll
+      title="¿Dónde están las oportunidades?"
+      aside={withSales ? undefined : "sin ventas todavía"}
+      footer={
+        withSales
+          ? { href: `/precios-y-carta/matriz${local}`, label: "Ver la matriz por rubro" }
+          : undefined
+      }
+    >
       <p className="text-sm text-ink-muted">
-        La matriz de popularidad y contribución llega con las ventas de TapTapChef. Por ahora, los
-        que más dejan por plato:
+        {withSales
+          ? "Qué conviene empujar, sacar o reprecificar está en la matriz de cada rubro. Los que más dejan por plato:"
+          : "La matriz de popularidad y contribución llega con las ventas de TapTapChef. Por ahora, los que más dejan por plato:"}
       </p>
       <ShortList
         label="Platos que más dejan por plato"
