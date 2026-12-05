@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-05._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123). Prompt 5B (ventas ordenadas, tope diario y mapeo, ADR-0079) fusionado (#126, 2026-12-05). Prompt 6 (matriz de ingeniería de menú, ADR-0080) en curso, rama `feat/carta-matriz`. Prompt 7 (cartas versionadas, ADR-0078) fusionado (#124). `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-05._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123). Prompt 5B (ventas ordenadas, tope diario y mapeo, ADR-0079) fusionado (#126, 2026-12-05). Prompt 6 (matriz de ingeniería de menú, ADR-0080) terminado: PR #127 abierto, esperando GitHub (en local todo verde); falta fusionarlo y correr en staging «Crear el superadministrador de prueba» y «Cargar platos y precios de prueba». Prompt 7 (cartas versionadas, ADR-0078) fusionado (#124). `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -19,7 +19,7 @@ _Última actualización: 2026-12-05._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
-  - **Prompt 6 (ADR-0080): matriz de ingeniería de menú, alarmas con ventas e informe mensual, rama `feat/carta-matriz`.**
+  - **Prompt 6 (ADR-0080): matriz de ingeniería de menú, alarmas con ventas e informe mensual, PR #127 abierto, esperando GitHub para fusionar.**
     - **decisiones de Joaco (2026-12-05):**
       - un solo PR;
       - disponible = días en carta (afuera si no llega al 80 %); un rubro con menos de 30 unidades queda «Pocos datos»; los dos, en Configuración;
