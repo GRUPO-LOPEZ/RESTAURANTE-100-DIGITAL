@@ -19,6 +19,9 @@ const UNAUDITED = new Set<string>([
   "costing.recipe_cost_snapshots",
   // La cola de reevaluación de alarmas, como la de costos (ADR-0076).
   "menu.alert_queue",
+  // La matriz calculada: solo de inserción, como las fotos de costo; la corrida dice cuándo (ADR-0080).
+  "menu.menu_engineering_results",
+  "menu.menu_engineering_runs",
   "org.provinces",
   // Lo importado del POS no se audita fila por fila: la traza es lo crudo, solo de inserción (ADR-0077).
   "sales.pos_fiscal_docs",

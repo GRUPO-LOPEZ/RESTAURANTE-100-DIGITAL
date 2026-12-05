@@ -42,6 +42,8 @@ import { MissingValue } from "@/components/costs/missing-value";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { getItemChannels, getItemHistory, getItemMargins, getItemSheet } from "@/lib/menu-data";
 import { getItemPosProducts } from "@/lib/sales-data";
+import { getItemSales } from "@/lib/matrix-data";
+import { ItemSalesBlock } from "@/components/menu/item-sales";
 
 // Ficha del plato (Fase 4, ADR-0075), tipo B sin scroll del boceto aprobado: una línea de encabezado, 4 indicadores
 // y 6 tarjetas en 3 columnas que se editan donde se ven (nombre de fantasía, descripción y etiquetas, guardados juntos
@@ -199,10 +201,11 @@ async function Sheet(props: Props) {
     );
   const r = data.row;
   const place = data.place;
-  const [channels, history, pos] = await Promise.all([
+  const [channels, history, pos, sales] = await Promise.all([
     getItemChannels(s.id, place.id),
     getItemHistory(s.id, place.id),
     getItemPosProducts(s.id, place.id),
+    getItemSales(s.id, place.id),
   ]);
   const m = s.can_see_margins;
   const pendingHere = s.pending.filter(
@@ -606,10 +609,13 @@ async function Sheet(props: Props) {
                     ))}
                   </ul>
                 )}
-                <p className="text-ink-muted">
-                  El cuadrante, lo vendido y el precio real promedio llegan con la matriz de
-                  popularidad y contribución.
-                </p>
+                {sales ? (
+                  <ItemSalesBlock
+                    sales={sales}
+                    local={place.id}
+                    category={data.row?.category_id ?? null}
+                  />
+                ) : null}
               </div>
             </Tile>
 

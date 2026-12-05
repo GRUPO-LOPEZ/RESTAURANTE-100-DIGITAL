@@ -2,6 +2,7 @@ import { cache } from "react";
 import { z } from "zod";
 
 import { ALERT_KINDS } from "@/lib/menu";
+import { salesKpisSchema } from "@/lib/matrix-data";
 import { coverageSchema } from "@/lib/sales-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -261,6 +262,17 @@ const settingsSchema = z.object({
   group_id: z.string(),
   can_edit: z.boolean(),
   can_edit_local: z.boolean(),
+  // La metodología de la matriz (ADR-0080).
+  engineering: z
+    .object({
+      popularity_factor: num,
+      min_availability_rate: num,
+      min_category_units: num,
+      popularity_drop_periods: num,
+      discount_leak_rate: num,
+      discount_leak_min_units: num,
+    })
+    .nullable(),
   group_policy: z
     .object({
       rounding: z.enum(["00", "50"]).nullable(),
@@ -460,6 +472,8 @@ const homePanel = z.object({
   ),
   // La cobertura de TapTapChef de los últimos 7 días (ADR-0079). null: no ve ventas en el local.
   coverage: coverageSchema.nullable(),
+  // Los indicadores con ventas del mes contra el anterior (ADR-0080). null: no ve ventas o márgenes en el local.
+  sales: salesKpisSchema.nullable(),
 });
 export type HomePanel = z.infer<typeof homePanel>;
 // El Inicio: el aviso de factura de los últimos 7 días y los precios del local pendientes de aprobar.

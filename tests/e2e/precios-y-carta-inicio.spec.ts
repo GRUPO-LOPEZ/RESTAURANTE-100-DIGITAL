@@ -52,7 +52,12 @@ test.describe("en la computadora", () => {
     const fuera = page.getByRole("region", { name: "¿Qué está fuera de objetivo?" });
     await expect(fuera.getByRole("listitem").first()).toContainText("Crítico");
     await expect(fuera.getByRole("listitem").first()).toContainText("por plato");
-    await expect(page.getByText("Sin ventas todavía").first()).toBeVisible();
+    // Con las ventas del seed (ADR-0080): la franja del mes, con la contribución por cubierto y su estado con
+    // palabra, y el enlace a la matriz.
+    const ventas = page.getByRole("region", { name: /^Ventas de / });
+    await expect(ventas).toContainText("Contribución por cubierto");
+    await expect(ventas).toContainText(/Al día|Crítico|Sin objetivo|Sin datos/);
+    await expect(ventas.getByRole("link", { name: "Ver la matriz" })).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Secciones de Precios y Carta" }).getByRole("link", {
         name: /Alarmas \d+/,

@@ -82,6 +82,12 @@ test.describe("en la computadora", () => {
     const tile = page.getByRole("region", { name: "Cómo se vende" });
     await expect(tile).toContainText("En TapTapChef: «Spaghetti al fileto»");
     await expect(tile).toContainText("Mapeado");
+    // Con las ventas del seed (ADR-0080): lo vendido por canal y el cuadrante del mes cerrado, con la matriz a un clic.
+    await expect(tile.getByRole("list", { name: /^Ventas de / })).toContainText("Salón");
+    await expect(tile.getByRole("list", { name: /^Matriz de / })).toContainText(
+      "Caballo de batalla",
+    );
+    await expect(tile.getByRole("link", { name: "Ver la matriz" })).toBeVisible();
   });
 
   for (const who of [

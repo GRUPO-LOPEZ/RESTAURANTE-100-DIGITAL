@@ -58,17 +58,22 @@ select tables_are('menu', array['sales_channels', 'channel_terms', 'menu_items',
                                 'alerts', 'alert_events', 'alert_deliveries', 'invoice_drift_notices',
                                 'weekly_report_deliveries', 'alert_queue',
                                 -- Las cartas (Prompt 7, ADR-0078; se prueban en la 450).
-                                'service_periods', 'menus', 'menu_versions', 'menu_version_items'],
-                  'las 18 tablas del esquema menu');
+                                'service_periods', 'menus', 'menu_versions', 'menu_version_items',
+                                -- La matriz (Prompt 6, ADR-0080; se prueba en la 460 y la 461).
+                                'engineering_settings', 'menu_engineering_runs', 'menu_engineering_results',
+                                'monthly_report_deliveries'],
+                  'las 22 tablas del esquema menu');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'menu' and c.relkind = 'r' and c.relrowsecurity), 18, 'todas con RLS');
+            where n.nspname = 'menu' and c.relkind = 'r' and c.relrowsecurity), 22, 'todas con RLS');
 select is((select count(*)::int from pg_trigger g join pg_class c on c.oid = g.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'menu' and g.tgname = 'log_change'), 17, 'todas auditadas, salvo la cola de reevaluación');
+            where n.nspname = 'menu' and g.tgname = 'log_change'), 19,
+          'todas auditadas, salvo la cola de reevaluación y la matriz calculada (solo de inserción, como las fotos de costo)');
 select is((select array_agg(c.relname::text order by c.relname) from pg_trigger g join pg_class c on c.oid = g.tgrelid
              join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'menu' and g.tgname = 'insert_only'),
-          array['alert_deliveries', 'alert_events', 'channel_terms', 'invoice_drift_notices', 'sale_price_costs', 'sale_prices',
+          array['alert_deliveries', 'alert_events', 'channel_terms', 'invoice_drift_notices', 'menu_engineering_results',
+                'menu_engineering_runs', 'monthly_report_deliveries', 'sale_price_costs', 'sale_prices',
                 'weekly_report_deliveries'],
           'precios, costos al fijar, condiciones y la historia de las alarmas: solo de inserción');
 select ok(exists (select 1 from menu.sales_channels c where c.group_id = pg_temp.u(1) and c.is_base and c.code = 'SALON'),

@@ -100,7 +100,7 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 
 6. **Cartas:** la «Carta de salón» publicada (versión 1) y la «Carta de PedidosYa» en revisión. En la ficha, los platos, qué cambia, el impacto sin mix de ventas y las versiones. **Imprimir** abre la carta para imprimir o guardar como PDF: por sección, con el precio, los alérgenos y, al pie, la versión y quién la aprobó.
 
-7. **Productos sin plato (Prompt 5B):** en el Inicio, la tarjeta «Cobertura de datos» en Crítico (la mayor parte de lo vendido tiene plato, pero no el 98 %). «Ver cuáles» lleva a Platos → «Sin mapear en TapTapChef», con el Tiramisú y la Pasta del día. En Ventas, «Consultas a TapTapChef»: cuántas de las 50 del día se usaron.
+7. **Productos sin plato (Prompt 5B):** en el Inicio, la tarjeta «Cobertura de datos» en Atención (casi todo lo vendido en 7 días tiene plato, pero no el 98 %: ayer se vendieron 2 productos sin plato). «Ver cuáles» lleva a Platos → «Sin mapear en TapTapChef», con el Tiramisú y la Pasta del día. En Ventas, «Consultas a TapTapChef»: cuántas de las 50 del día se usaron.
 
 ### Las 3 tareas (la compuerta de la 4.1)
 
@@ -120,11 +120,39 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 2. **Crear un plato desde un producto.** Para «Tiramisú de la casa», «Crear plato» abre el alta con el nombre de TapTapChef ya puesto. Hay que elegir una receta: como no hay receta de postre, alcanza con ver el formulario y cancelar.
 3. **Ver la ficha.** En la ficha del Tagliatelle de la nonna, «Cómo se vende» dice «En TapTapChef: «Tagliatelle de la nonna» · Mapeado».
 
+### La matriz (Prompt 6, etapa 4.2)
+
+Centro tiene dos meses de ventas de salón inventadas, hasta anteayer, más las de ayer. En el mes cerrado (el pasado), Pastas tiene un plato en cada grupo:
+
+| Plato                          | Grupo              | El mes anterior    |
+| ------------------------------ | ------------------ | ------------------ |
+| Tagliatelle de la nonna        | Estrella           | Estrella           |
+| Ñoquis verdes a la salvia      | Caballo de batalla | Enigma             |
+| Carbonara romana               | Enigma             | Enigma             |
+| Fettuccine pomodoro e basilico | Perro              | Caballo de batalla |
+
+1. **Ver la matriz.** En **Matriz**, el mes pasado, Salón: el gráfico de Pastas con los 4 grupos, los dos cortes en «Cómo se calculó» y el consejo de cada plato en «Qué hacer» (en el Fettuccine, «Antes: Caballo de batalla → Perro»).
+2. **El mes en curso.** Con el botón del mes actual («en curso»), Pastas dice **«Sin mapear»**: ayer se vendió la «Pasta del día» sin plato. Después de mapearla (tarea 1 de las ventas), la matriz del mes se rearma a la mañana siguiente.
+3. **El Inicio.** La franja «Ventas de {mes}»: ventas netas, contribución total, food cost real y la contribución por cubierto contra el objetivo del mes ($ 3.750), en **Al día**.
+4. **La ficha.** En la ficha del Fettuccine pomodoro, «Cómo se vende»: lo vendido en el mes, el precio real contra el de lista y «Perro (Caballo de batalla → Perro)», con el consejo.
+5. **Configuración.** En la tarjeta de políticas, abajo, «Metodología de la matriz» tiene 6 valores: factor 70 %, días en carta 80 %, 30 unidades, 2 meses de caída, fuga 95 % y 10 unidades.
+
+Las alarmas con ventas (cambio de grupo, Enigma con poca exposición) las abre el control de la mañana siguiente a la carga. El informe mensual sale el día 2.
+
 ## Cómo está hecho
 
 El script es `supabase/staging/demo-menu.sql`. Como los de las Fases 2 y 3, no escribe en las tablas directamente: llama a las funciones de la app (`menu.create_channel`, `menu.save_settings`, `menu.create_menu_item_with_price`, `menu.save_menu_item`, `menu.propose_prices` y `menu.decide_price_batch`; para las cartas, `menu.create_menu`, `menu.save_menu_draft` y `menu.submit_menu_version` en `demo-menu-cards.sql`; para la factura, las de Compras) con la sesión de cada persona de prueba. Así pasa por el control de permisos (si alguna dice «sin permiso», se corta todo), la doble firma y la auditoría. Al final corre la cola de costos y la de alarmas, como hace la base cada minuto.
 
 **Las ventas** (`supabase/staging/demo-sales.sql`) son la excepción: no hay una pantalla que cargue ventas. El script deja lo crudo como si hubiera corrido la noche y lo ordena con las mismas funciones de la sincronización (`sales.normalize` y `sales.check_shifts`). Nunca llama a TapTapChef: staging no tiene la clave.
+
+Para la matriz, el script también:
+
+- carga dos meses de historia, día por día;
+- corre el alta de los 4 platos a dos meses antes del período (si no, quedan «en gracia»);
+- carga los datos del mes de Centro;
+- arma la matriz con `menu.compute_matrix`, como hace la base cada mañana.
+
+Los precios de la historia son los de hoy, porque staging no tiene precios viejos.
 
 En la historia, cada paso lleva el motivo «Prueba de la Fase 4 para Soy (corrida N de GitHub Actions): …».
 

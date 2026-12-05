@@ -7,6 +7,7 @@ import { saveSettingsAction } from "@/app/precios-y-carta/actions";
 import { FormNotice } from "@/components/form-notice";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Tile } from "@/components/ui/tile";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 import type { ActionState } from "@/lib/auth/results";
@@ -21,6 +22,30 @@ import { cn } from "@/lib/utils";
 
 type CatDraft = { target: string; max: string; minMargin: string; drift: string; spread: string };
 type ChanDraft = { inUse: boolean; fee: string; packaging: string };
+// La metodología de la matriz (ADR-0080): factor, disponibilidad y fuga en %; unidades y meses, enteros.
+type EngDraft = {
+  factor: string;
+  availability: string;
+  units: string;
+  periods: string;
+  leak: string;
+  leakUnits: string;
+};
+// [campo, columna, unidad, etiqueta (frase entera), unidad para el lector de pantalla]
+const ENG_FIELDS: [keyof EngDraft, string, "%" | "u", string, string][] = [
+  ["factor", "popularity_factor", "%", "Popular si vende al menos el", "por ciento de lo esperado"],
+  [
+    "availability",
+    "min_availability_rate",
+    "%",
+    "En la carta al menos el",
+    "por ciento de los días",
+  ],
+  ["units", "min_category_units", "u", "Rubro con al menos", "platos vendidos en el mes"],
+  ["periods", "popularity_drop_periods", "u", "Caída de popularidad: meses seguidos", "meses"],
+  ["leak", "discount_leak_rate", "%", "Fuga: se cobra menos del", "por ciento de la lista"],
+  ["leakUnits", "discount_leak_min_units", "u", "Fuga: con al menos", "platos en 7 días"],
+];
 type Draft = {
   rounding: "00" | "50" | "";
   cats: Record<string, CatDraft>;
@@ -28,6 +53,7 @@ type Draft = {
   payment: string;
   chans: Record<string, ChanDraft>;
   flagships: Record<string, boolean>;
+  eng: EngDraft | null;
 };
 
 const pctText = (v: number | null | undefined) =>
@@ -41,6 +67,11 @@ function parsePct(raw: string): number | null | undefined {
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return undefined;
   const n = Number(t) / 100;
   return n >= 0 && n < 1 ? n : undefined;
+}
+// Un entero positivo: «30». Vacío o inválido → undefined (la metodología no tiene casillas vacías).
+function parseInt10(raw: string): number | undefined {
+  const t = raw.trim();
+  return /^\d{1,5}$/.test(t) && Number(t) > 0 ? Number(t) : undefined;
 }
 function parseMoney(raw: string): number | null | undefined {
   if (raw.trim() === "") return null;
@@ -78,6 +109,16 @@ function initialDraft(s: MenuSettings): Draft {
       ]),
     ),
     flagships: Object.fromEntries(s.brands.flatMap((b) => b.items.map((i) => [i.id, i.flagship]))),
+    eng: s.engineering
+      ? {
+          factor: pctText(s.engineering.popularity_factor),
+          availability: pctText(s.engineering.min_availability_rate),
+          units: String(s.engineering.min_category_units),
+          periods: String(s.engineering.popularity_drop_periods),
+          leak: pctText(s.engineering.discount_leak_rate),
+          leakUnits: String(s.engineering.discount_leak_min_units),
+        }
+      : null,
   };
 }
 
@@ -178,13 +219,24 @@ export function SettingsEditor({
     (id) => !draft.flagships[id] && saved.flagships[id],
   );
   if (on.length > 0 || off.length > 0) changes.flagships = { on, off };
+  const eng: Record<string, number> = {};
+  if (draft.eng && saved.eng) {
+    for (const [k, col, unit, label] of ENG_FIELDS) {
+      if (draft.eng[k] === saved.eng[k]) continue;
+      const v = unit === "%" ? parsePct(draft.eng[k]) : parseInt10(draft.eng[k]);
+      if (v === undefined || v === null) errors.push(`Metodología: «${label}» no es válido`);
+      else eng[col] = v;
+    }
+  }
+  if (Object.keys(eng).length > 0) changes.engineering = eng;
   const count =
     (changes.group ? 1 : 0) +
     cats.length +
     Object.keys(local).length +
     chans.length +
     on.length +
-    off.length;
+    off.length +
+    Object.keys(eng).length;
   useUnsavedWarning(count > 0);
 
   const save = () => {
@@ -231,6 +283,63 @@ export function SettingsEditor({
           scroll
           className="desk:row-span-3"
         >
+          {draft.eng && saved.eng ? (
+            <section
+              aria-labelledby="config-metodologia"
+              className="mb-3 flex flex-col gap-2 border-b border-line pb-3 text-sm"
+            >
+              <div className="flex items-center gap-1">
+                <h3 id="config-metodologia" className="font-medium text-ink">
+                  Metodología de la matriz
+                </h3>
+                <InfoTip label="Metodología de la matriz" className="desk:size-8">
+                  Con qué reglas se arma la matriz de cada rubro. Un plato es popular si vende al
+                  menos ese porcentaje de lo que le tocaría si todos vendieran igual. Queda afuera
+                  si estuvo en la carta menos días que el mínimo, y el rubro no arma matriz con
+                  menos platos vendidos. La caída de popularidad avisa tras esos meses seguidos; la
+                  fuga, cuando en 7 días se cobra menos que ese porcentaje de la lista.
+                </InfoTip>
+              </div>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-4 gap-y-2">
+                {ENG_FIELDS.map(([k, , unit, label, spoken]) => {
+                  const value = draft.eng![k];
+                  const changed = value !== saved.eng![k];
+                  const invalid =
+                    (unit === "%" ? (parsePct(value) ?? undefined) : parseInt10(value)) ===
+                    undefined;
+                  return (
+                    <label key={k} className="flex items-center justify-between gap-2 text-ink">
+                      <span>{label}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Input
+                          aria-invalid={invalid || undefined}
+                          aria-label={`${label} (${spoken})${changed ? ", cambio sin guardar" : ""}`}
+                          inputMode={unit === "%" ? "decimal" : "numeric"}
+                          autoComplete="off"
+                          disabled={!canEdit}
+                          value={value}
+                          onChange={(e) =>
+                            setDraft((d) => ({
+                              ...d,
+                              eng: d.eng ? { ...d.eng, [k]: e.target.value } : d.eng,
+                            }))
+                          }
+                          className={cn(
+                            "w-16 text-right tabular-nums",
+                            changed && "border-2 border-dashed border-ink",
+                            invalid && "border-2 border-bad-ink",
+                          )}
+                        />
+                        <span aria-hidden="true" className="w-6 text-ink-muted">
+                          {unit === "%" ? "%" : k === "periods" ? "" : "u."}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Políticas por rubro de menú</caption>
             <thead>

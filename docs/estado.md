@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123). Prompt 5B (ventas ordenadas, tope diario y mapeo, ADR-0079) en el PR #126 (rama `feat/ventas-mapeo`), esperando GitHub Actions para fusionar. Prompt 7 (cartas versionadas, ADR-0078) fusionado (#124). `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-05._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123). Prompt 5B (ventas ordenadas, tope diario y mapeo, ADR-0079) fusionado (#126, 2026-12-05). Prompt 6 (matriz de ingeniería de menú, ADR-0080) terminado: PR #127 abierto, esperando GitHub (en local todo verde); falta fusionarlo y correr en staging «Crear el superadministrador de prueba» y «Cargar platos y precios de prueba». Prompt 7 (cartas versionadas, ADR-0078) fusionado (#124). `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
@@ -19,6 +19,19 @@ _Última actualización: 2026-12-04._ **Fase 4, Módulo 3 «Precios y Carta»: p
   - **Etapa 4.2:** 5. TapTapChef y mapeo; 6. matriz, alarmas con ventas e informe mensual.
   - **Etapa 4.3:** 7. cartas versionadas; 8. simulador, decisiones y objetivos.
 - **Pendiente:**
+  - **Prompt 6 (ADR-0080): matriz de ingeniería de menú, alarmas con ventas e informe mensual, PR #127 abierto, esperando GitHub para fusionar.**
+    - **decisiones de Joaco (2026-12-05):**
+      - un solo PR;
+      - disponible = días en carta (afuera si no llega al 80 %); un rubro con menos de 30 unidades queda «Pocos datos»; los dos, en Configuración;
+      - los descuentos del ticket se reparten entre sus platos;
+      - CM_CUBIERTO_BAJO es un aviso aparte (campana y mail semanal a Dirección; solo con los datos del mes cargados);
+    - **hecho:**
+      - migraciones `20261229110000_menu_matrix_kinds.sql` y `20261229120000_menu_matrix.sql`: 4 tablas, la matriz guardada con versiones (`menu.compute_matrix`, trabajo `grupo-lf-carta-matriz` a las 9:30 UTC), las lecturas (`menu.matrix`, `matrix_compare`, `sales_kpis`, `item_sales_summary`), 4 alarmas con ventas en `menu.alert_findings`, el aviso del cubierto (lunes) y el informe mensual (día 2);
+      - la pestaña Matriz, la franja «Ventas de {mes}» del Inicio, «Cómo se vende» en la ficha y «Metodología de la matriz» en Configuración;
+      - el seed suma dos meses de ventas de Pastas Centro (las 4 clases, un Perro estratégico, uno en gracia, PedidosYa con pocos datos y una fuga por descuentos). Las pgTAP 434, 440 y 441 arrancan sin esa historia;
+      - staging: dos meses de historia en `demo-sales.sql`, ensayada en una copia sin seed (los 4 cuadrantes en el mes cerrado), y la etapa 4.2 en la guía de Soy;
+      - pruebas: pgTAP 460, 461 y 462 (80 platos y 22.772 renglones: el cálculo en 374 ms, las lecturas en menos de 300 ms), Vitest `matrix.test.ts` y Playwright `matriz.spec.ts`;
+    - **después de fusionar (Joaco, en staging):** «Crear el superadministrador de prueba» y «Cargar platos y precios de prueba».
   - **Prompt 7 (ADR-0078): fusionado (#124, 2026-12-04), con GitHub Actions en verde.** Se adelantó porque el 5B y el 6 esperaban la estructura de TapTapChef.
     - **después de fusionar (Joaco, en staging):** «Crear el superadministrador de prueba» (permiso `menu.publish_menus`) y «Cargar platos y precios de prueba»;
     - **decisiones de Joaco (2026-12-04):**
