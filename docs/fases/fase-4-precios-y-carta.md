@@ -191,22 +191,22 @@ carga_estacion        = platos activos por estacion_cocina
 
 ## 10. ALARMAS
 
-| Código                  | Regla                                                 | Severidad                          | Responsable       | Cadencia          |
-| ----------------------- | ----------------------------------------------------- | ---------------------------------- | ----------------- | ----------------- |
-| MAPEO_FALTANTE          | ítem POS sin plato                                    | roja                               | encargada         | diaria            |
-| SIN_RECETA / SIN_PRECIO | plato activo sin receta validada o sin precio vigente | roja                               | chef / gerencia   | diaria            |
-| DERIVA_COSTO            | deriva_costo > deriva_costo_max                       | roja al pasar el umbral (ADR-0082) | dirección         | al entrar factura |
-| FOOD_COST_ALTO          | food_cost > food_cost_max                             | roja al pasar el máximo (ADR-0082) | chef              | semanal           |
-| CM_BAJO_PISO            | cm_neta < cm_min                                      | roja                               | dirección         | quincenal         |
-| CANAL_NO_RENTABLE       | cumple en salón, no en apps                           | amarilla                           | dirección         | quincenal         |
-| PRECIO_INCONSISTENTE    | diferencia entre canales fuera de política            | amarilla                           | gerencia          | semanal           |
-| FUGA_DESCUENTO          | precio_real_promedio < 0,95 × precio lista            | amarilla                           | encargada         | semanal           |
-| CAIDA_POPULARIDAD       | participación cae N períodos seguidos                 | amarilla                           | gerencia          | mensual           |
-| ENIGMA_BAJA_EXPOSICION  | rentable y poco vendido                               | informativa                        | salón + marketing | mensual           |
-| CAMBIO_CUADRANTE        | cambió vs período anterior                            | informativa                        | dirección         | mensual           |
-| CM_CUBIERTO_BAJO        | CM por cubierto < objetivo                            | roja                               | dirección         | semanal           |
-| TEORICO_VS_REAL         | desvío informado por Recetario/stock                  | según origen                       | chef + encargada  | semanal (fase 4)  |
-| DATO_VENCIDO            | fuente sin sincronizar > X horas                      | amarilla                           | sistemas          | diaria            |
+| Código                  | Regla                                                 | Severidad                                                                      | Responsable       | Cadencia          |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------- | ----------------- |
+| MAPEO_FALTANTE          | ítem POS sin plato                                    | roja                                                                           | encargada         | diaria            |
+| SIN_RECETA / SIN_PRECIO | plato activo sin receta validada o sin precio vigente | roja                                                                           | chef / gerencia   | diaria            |
+| DERIVA_COSTO            | deriva_costo > deriva_costo_max                       | roja al pasar el umbral (ADR-0082); amarilla desde «Atención desde» (ADR-0083) | dirección         | al entrar factura |
+| FOOD_COST_ALTO          | food_cost > food_cost_max                             | roja al pasar el máximo (ADR-0082); amarilla desde «Atención desde» (ADR-0083) | chef              | semanal           |
+| CM_BAJO_PISO            | cm_neta < cm_min                                      | roja; amarilla desde «Atención desde» (ADR-0083)                               | dirección         | quincenal         |
+| CANAL_NO_RENTABLE       | cumple en salón, no en apps                           | roja (ADR-0082); amarilla desde «Atención desde» (ADR-0083)                    | dirección         | quincenal         |
+| PRECIO_INCONSISTENTE    | diferencia entre canales fuera de política            | roja (ADR-0082); amarilla desde «Atención desde» (ADR-0083)                    | gerencia          | semanal           |
+| FUGA_DESCUENTO          | precio_real_promedio < 0,95 × precio lista            | roja (ADR-0082)                                                                | encargada         | semanal           |
+| CAIDA_POPULARIDAD       | participación cae N períodos seguidos                 | amarilla                                                                       | gerencia          | mensual           |
+| ENIGMA_BAJA_EXPOSICION  | rentable y poco vendido                               | informativa                                                                    | salón + marketing | mensual           |
+| CAMBIO_CUADRANTE        | cambió vs período anterior                            | informativa                                                                    | dirección         | mensual           |
+| CM_CUBIERTO_BAJO        | CM por cubierto < objetivo                            | roja                                                                           | dirección         | semanal           |
+| TEORICO_VS_REAL         | desvío informado por Recetario/stock                  | según origen                                                                   | chef + encargada  | semanal (fase 4)  |
+| DATO_VENCIDO            | fuente sin sincronizar > X horas                      | amarilla                                                                       | sistemas          | diaria            |
 
 **Reglas del motor:**
 

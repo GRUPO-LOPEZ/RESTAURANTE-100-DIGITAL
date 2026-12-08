@@ -67,11 +67,13 @@ select exists (select 1 from menu.menu_items
      and not exists (select 1 from storage.objects o
                       where o.bucket_id = 'purchasing-documents' and o.name = a.storage_path
                         and o.metadata ->> 'size' is not null);
-  -- Las cartas (Prompt 7, ADR-0078) y las ventas (Prompt 5B, ADR-0079) llegaron después: se cargan si faltan.
+  -- Las cartas (Prompt 7, ADR-0078), las ventas (Prompt 5B, ADR-0079) y la banda amarilla (ADR-0083) llegaron después:
+  -- se cargan si faltan.
   begin;
   select set_config('pru.reason', :'change_reason', true);
   \ir demo-menu-cards.sql
   \ir demo-sales.sql
+  \ir demo-menu-bands.sql
   \if :{?dry_run}
     rollback;
     \echo 'Ensayo (DRY_RUN) de las cartas: se hizo todo y se deshizo.'
@@ -454,6 +456,7 @@ $$;
 -- Centro, con 2 productos sin plato (Prompt 5B, ADR-0079).
 \ir demo-menu-cards.sql
 \ir demo-sales.sql
+\ir demo-menu-bands.sql
 
 -- Control: lo que quedó cargado en Centro, en el salón, para comparar con la guía (los costos son los de este
 -- ambiente). Se lee como la ve la Directora General.

@@ -57,6 +57,10 @@ const marginRow = z.object({
     .nullable()
     .transform((v) => v ?? []),
   pending_request: z.boolean(),
+  // «Atención desde» de cada límite (ADR-0083).
+  warn_food_cost_rate: numOrNull,
+  warn_margin_amount: numOrNull,
+  warn_drift_rate: numOrNull,
 });
 export type MarginRow = z.infer<typeof marginRow>;
 
@@ -304,6 +308,10 @@ const settingsSchema = z.object({
       min_margin_amount: numOrNull,
       max_drift_rate: numOrNull,
       max_channel_spread_rate: numOrNull,
+      warn_food_cost_rate: numOrNull,
+      warn_margin_amount: numOrNull,
+      warn_drift_rate: numOrNull,
+      warn_channel_spread_rate: numOrNull,
     }),
   ),
   channels: z
