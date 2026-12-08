@@ -238,6 +238,9 @@ const ENG_MESSAGE =
   "Revisá la metodología: el factor, la disponibilidad y la fuga van entre 50 y 100 %; las unidades, entre 1 y 10.000; los meses de caída, entre 2 y 6.";
 const engRate = z.number().min(0.5, ENG_MESSAGE).max(1, ENG_MESSAGE);
 const engUnits = z.number().int(ENG_MESSAGE).min(1, ENG_MESSAGE).max(10000, ENG_MESSAGE);
+const BAND_MESSAGE =
+  "Revisá los «Atención desde»: van mayores que 0 y antes de su límite (menores que un máximo, mayores que un mínimo).";
+const warnRate = rate.refine((v) => v === null || v > 0, BAND_MESSAGE);
 const settingsSchema = z.object({
   groupId: uuid,
   restaurantId: uuid.nullable(),
@@ -262,8 +265,28 @@ const settingsSchema = z.object({
                   "La diferencia entre canales va de 0,01 % para arriba.",
                 )
                 .optional(),
+              // «Atención desde» de cada límite (ADR-0083): vacío, sin banda.
+              warn_food_cost_rate: warnRate.optional(),
+              warn_margin_amount: money.refine((v) => v === null || v > 0, BAND_MESSAGE).optional(),
+              warn_drift_rate: warnRate.optional(),
+              warn_channel_spread_rate: warnRate.optional(),
             })
-            .strict(),
+            .strict()
+            // La banda va antes de su límite, como en el navegador (bandClash) y en la base.
+            .refine(
+              (c) =>
+                (
+                  [
+                    [c.warn_food_cost_rate, c.max_food_cost_rate, "max"],
+                    [c.warn_margin_amount, c.min_margin_amount, "min"],
+                    [c.warn_drift_rate, c.max_drift_rate, "max"],
+                    [c.warn_channel_spread_rate, c.max_channel_spread_rate, "max"],
+                  ] as [number | null | undefined, number | null | undefined, "max" | "min"][]
+                ).every(([w, l, d]) =>
+                  w == null || l == null ? true : d === "max" ? w < l : w > l,
+                ),
+              BAND_MESSAGE,
+            ),
         )
         .max(50)
         .optional(),
@@ -329,6 +352,9 @@ export async function saveSettingsAction(
   revalidatePath("/precios-y-carta/configuracion");
   revalidateMenu();
   const result = data as DbResult;
+  // Una banda del lado equivocado de su límite (por ejemplo, contra el límite de otro nivel) choca con un control de la tabla.
+  if (error?.code === "23514" && error.message?.includes("_warn_"))
+    return { status: "bad", message: BAND_MESSAGE };
   if (error || result?.result !== "applied") return toActionState(result, error);
   return { status: "ok", message: "Cambios guardados." };
 }

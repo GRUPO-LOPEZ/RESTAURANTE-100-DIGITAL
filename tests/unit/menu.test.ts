@@ -53,6 +53,30 @@ describe("el estado de un plato, con palabra", () => {
     expect(rowState(row({ cost_value: null, net_margin: null }), false)).toBe("no_data");
     expect(rowState(row({ list_value: null }), false)).toBe("no_price");
   });
+  it("cerca del límite (ADR-0083): amarillo desde el «Atención desde», rojo al pasarlo", () => {
+    // Food cost 30 % con máximo 32 % y atención desde 29 %: cerca.
+    expect(rowState(row({ warn_food_cost_rate: 0.29 }), true)).toBe("near");
+    // Contribución $ 7.000 con mínima $ 6.000 y atención desde $ 7.500: cerca.
+    expect(rowState(row({ warn_margin_amount: 7500 }), true)).toBe("near");
+    // Suba del costo 9 % con máxima 10 % y atención desde 8 %: cerca.
+    expect(rowState(row({ drift_rate: 0.09, warn_drift_rate: 0.08 }), true)).toBe("near");
+    // Sin banda, o lejos de ella, al día; pasar el límite manda sobre la banda.
+    expect(rowState(row({ warn_food_cost_rate: 0.31 }), true)).toBe("ok");
+    expect(rowState(row({ food_cost_rate: 0.35, warn_food_cost_rate: 0.29 }), true)).toBe(
+      "out_of_policy",
+    );
+    const m = platesMetrics(
+      [
+        row({ warn_food_cost_rate: 0.29 }),
+        row({ food_cost_rate: 0.35, warn_food_cost_rate: 0.29 }),
+        row(),
+        row({ drift_rate: 0.09, warn_drift_rate: 0.08 }),
+      ],
+      true,
+    );
+    // La suba del costo cerca de su máximo va a su propio indicador, no a «Fuera de política».
+    expect([m.outOfPolicy, m.nearPolicy, m.lostMargin, m.nearDrift]).toEqual([1, 1, 0, 1]);
+  });
   it("sin política no hay «fuera de política»", () => {
     expect(
       rowState(
