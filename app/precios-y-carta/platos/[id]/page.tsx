@@ -28,10 +28,12 @@ import {
 import { getMySession, requireMenu } from "@/lib/auth/session";
 import { resolveMenuPlace } from "@/lib/costs";
 import { first } from "@/lib/data";
+import { thresholdState } from "@/lib/metrics";
 import {
   ITEM_STATUS_BADGE,
   ITEM_STATUS_LABELS,
   ROW_STATE,
+  SETTINGS_WHERE,
   money,
   percent,
   rowState,
@@ -208,6 +210,27 @@ async function Sheet(props: Props) {
     getItemSales(s.id, place.id),
   ]);
   const m = s.can_see_margins;
+  // El semáforo único contra cada parámetro (regla 2 de Soy, ADR-0082 y ADR-0083): ninguna comparación a mano.
+  const driftState = thresholdState({
+    value: r?.drift_rate ?? null,
+    limit: r?.max_drift_rate ?? null,
+    direction: "max",
+    warnAt: r?.warn_drift_rate,
+  });
+  const marginState = thresholdState({
+    value: r?.net_margin ?? null,
+    limit: r?.min_margin_amount ?? null,
+    direction: "min",
+    warnAt: r?.warn_margin_amount,
+  });
+  const foodCostState = thresholdState({
+    value: r?.food_cost_rate ?? null,
+    limit: r?.max_food_cost_rate ?? null,
+    direction: "max",
+    warnAt: r?.warn_food_cost_rate,
+  });
+  const band = (warn: number | null | undefined, fmt: (n: number) => string) =>
+    warn === null || warn === undefined ? "" : ` · atención desde ${fmt(warn)}`;
   const pendingHere = s.pending.filter(
     (p) => p.restaurant_id === null || p.restaurant_id === place.id,
   );
@@ -267,18 +290,28 @@ async function Sheet(props: Props) {
                   : "No ves costos con tu rol"
               }
               status={
-                r?.reliability === "stale"
-                  ? "warn"
-                  : r?.drift_rate && r.max_drift_rate && r.drift_rate > r.max_drift_rate
-                    ? "bad"
+                driftState.status === "bad"
+                  ? "bad"
+                  : r?.reliability === "stale" || driftState.status === "warn"
+                    ? "warn"
                     : "ok"
               }
               statusLabel={
-                r?.reliability === "stale"
-                  ? "Desactualizado"
-                  : r?.drift_rate && r.max_drift_rate && r.drift_rate > r.max_drift_rate
-                    ? "Perdió margen"
-                    : "Al día"
+                driftState.status === "bad"
+                  ? "Perdió margen"
+                  : r?.reliability === "stale"
+                    ? "Desactualizado"
+                    : driftState.status === "warn"
+                      ? "Cerca del límite"
+                      : "Al día"
+              }
+              policy={
+                m && r?.max_drift_rate !== null && r?.max_drift_rate !== undefined
+                  ? {
+                      text: `Suba máxima del costo ${percent(r.max_drift_rate)}${band(r.warn_drift_rate, percent)}`,
+                      where: SETTINGS_WHERE,
+                    }
+                  : undefined
               }
               comparison={
                 r?.drift_rate !== null && r?.drift_rate !== undefined
@@ -296,19 +329,18 @@ async function Sheet(props: Props) {
               }
               emptyLabel={m ? "Sin contribución" : "No ves márgenes"}
               missingReason={m ? r?.missing[0] : "No ves márgenes con tu rol"}
-              status={
-                r?.min_margin_amount === null || r?.min_margin_amount === undefined
-                  ? "none"
-                  : (r.net_margin ?? 0) < r.min_margin_amount
-                    ? "bad"
-                    : "ok"
-              }
-              statusLabel={
-                r?.min_margin_amount === null || r?.min_margin_amount === undefined
-                  ? "Sin política"
-                  : (r.net_margin ?? 0) < r.min_margin_amount
-                    ? "Crítico"
-                    : "Al día"
+              status={marginState.status}
+              statusLabel={marginState.label}
+              policy={
+                m
+                  ? {
+                      text:
+                        r?.min_margin_amount !== null && r?.min_margin_amount !== undefined
+                          ? `Mínima ${money(r.min_margin_amount)}${band(r.warn_margin_amount, money)}`
+                          : "Sin contribución mínima cargada",
+                      where: SETTINGS_WHERE,
+                    }
+                  : undefined
               }
               comparison={
                 r?.min_margin_amount ? `Mínima del rubro ${money(r.min_margin_amount)}` : undefined
@@ -324,19 +356,18 @@ async function Sheet(props: Props) {
               }
               emptyLabel={m ? "Sin food cost" : "No ves márgenes"}
               missingReason={m ? r?.missing[0] : "No ves márgenes con tu rol"}
-              status={
-                r?.max_food_cost_rate === null || r?.max_food_cost_rate === undefined
-                  ? "none"
-                  : (r.food_cost_rate ?? 0) > r.max_food_cost_rate
-                    ? "bad"
-                    : "ok"
-              }
-              statusLabel={
-                r?.max_food_cost_rate === null || r?.max_food_cost_rate === undefined
-                  ? "Sin política"
-                  : (r.food_cost_rate ?? 0) > r.max_food_cost_rate
-                    ? "Crítico"
-                    : "Al día"
+              status={foodCostState.status}
+              statusLabel={foodCostState.label}
+              policy={
+                m
+                  ? {
+                      text:
+                        r?.max_food_cost_rate !== null && r?.max_food_cost_rate !== undefined
+                          ? `Máximo ${percent(r.max_food_cost_rate)}${band(r.warn_food_cost_rate, percent)}`
+                          : "Sin máximo cargado",
+                      where: SETTINGS_WHERE,
+                    }
+                  : undefined
               }
               comparison={
                 r?.max_food_cost_rate

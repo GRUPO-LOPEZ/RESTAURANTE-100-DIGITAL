@@ -39,7 +39,7 @@ En Platos, «Perdió margen» salía en amarillo con el costo un 23,1 % arriba, 
 
    Las alarmas abiertas toman el color nuevo en el próximo control. La migración anota una revisión por grupo en la cola de siempre, y las que pasan a rojas avisan como cualquier otra.
 
-2. **El PR siguiente:** la banda amarilla configurable (`warn_margin` junto a cada parámetro de la política, en Configuración) y las alarmas de «cerca del límite». La función ya la acepta (`warnMargin`); hoy no hay banda cargada, así que no hay amarillo por cercanía.
+2. **El PR siguiente:** la banda amarilla configurable y las alarmas de «cerca del límite». Hecho en el [ADR-0083](0083-atencion-desde.md): se carga como «Atención desde» (`warnAt`), no como fracción del límite.
 
 ## Inventario de indicadores con parámetro
 

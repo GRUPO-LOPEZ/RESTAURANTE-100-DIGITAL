@@ -40,6 +40,9 @@ export const TAG_LABELS: Record<MenuTag, string> = {
 };
 export const TAGS = Object.keys(TAG_LABELS) as MenuTag[];
 
+// Dónde se cambian los parámetros de la carta: lo dice el tooltip de cada indicador (regla 2 de Soy, ADR-0082).
+export const SETTINGS_WHERE = "Precios y Carta → Configuración";
+
 // Lo que la pantalla necesita de una fila de menu.item_margins.
 export type MarginRow = {
   list_value: number | null;
@@ -51,12 +54,24 @@ export type MarginRow = {
   max_food_cost_rate: number | null;
   min_margin_amount: number | null;
   max_drift_rate: number | null;
+  // «Atención desde» de cada límite (ADR-0083). Vacío: sin banda.
+  warn_food_cost_rate?: number | null;
+  warn_margin_amount?: number | null;
+  warn_drift_rate?: number | null;
   pending_request: boolean;
   missing: string[];
 };
 
 export type RowState =
-  "pending" | "no_price" | "incomplete" | "out_of_policy" | "drift" | "stale" | "ok" | "no_data";
+  | "pending"
+  | "no_price"
+  | "incomplete"
+  | "out_of_policy"
+  | "drift"
+  | "near"
+  | "stale"
+  | "ok"
+  | "no_data";
 
 export const ROW_STATE: Record<RowState, { label: string; status: BadgeStatus }> = {
   pending: { label: "Pendiente de aprobación", status: "review" },
@@ -65,6 +80,8 @@ export const ROW_STATE: Record<RowState, { label: string; status: BadgeStatus }>
   out_of_policy: { label: "Fuera de política", status: "bad" },
   // Pasó la suba máxima del costo: fuera del parámetro, rojo (regla 2 de Soy, ADR-0082).
   drift: { label: "Perdió margen", status: "bad" },
+  // Desde el «Atención desde» de algún límite, sin pasarlo: amarillo (ADR-0083).
+  near: { label: "Cerca del límite", status: "warn" },
   stale: { label: "Costo desactualizado", status: "warn" },
   ok: { label: "Al día", status: "ok" },
   // Quien no ve márgenes: el plato tiene precio, y nada más que decir.
@@ -90,6 +107,42 @@ export function lostMargin(r: MarginRow): boolean {
   );
 }
 
+// Cerca de la política: dentro de la banda amarilla del food cost o de la contribución (ADR-0083). La misma regla
+// que menu.band_severity en las alarmas.
+export function nearPolicy(r: MarginRow): boolean {
+  return [
+    thresholdState({
+      value: r.food_cost_rate,
+      limit: r.max_food_cost_rate,
+      direction: "max",
+      warnAt: r.warn_food_cost_rate,
+    }),
+    thresholdState({
+      value: r.net_margin,
+      limit: r.min_margin_amount,
+      direction: "min",
+      warnAt: r.warn_margin_amount,
+    }),
+  ].some((t) => t.status === "warn");
+}
+
+// Cerca de la suba máxima del costo (ADR-0083).
+export function nearDrift(r: MarginRow): boolean {
+  return (
+    thresholdState({
+      value: r.drift_rate,
+      limit: r.max_drift_rate,
+      direction: "max",
+      warnAt: r.warn_drift_rate,
+    }).status === "warn"
+  );
+}
+
+// Cerca del límite: en la banda amarilla de algún límite, sin pasar ninguno.
+export function nearLimit(r: MarginRow): boolean {
+  return nearPolicy(r) || nearDrift(r);
+}
+
 // El estado de una fila, con palabra. El orden decide cuál se ve cuando pasan varias cosas.
 export function rowState(r: MarginRow, canSeeMargins: boolean): RowState {
   if (r.pending_request) return "pending";
@@ -98,6 +151,7 @@ export function rowState(r: MarginRow, canSeeMargins: boolean): RowState {
   if (r.cost_value === null || r.reliability === "incomplete") return "incomplete";
   if (outOfPolicy(r)) return "out_of_policy";
   if (lostMargin(r)) return "drift";
+  if (nearLimit(r)) return "near";
   if (r.reliability === "stale") return "stale";
   return "ok";
 }
@@ -108,9 +162,15 @@ export type PlatesMetrics = {
   foodCost: number | null;
   foodCostBase: number;
   maxFoodCost: number | null;
+  // El «Atención desde» del food cost, si todos los platos tienen el mismo (como maxFoodCost).
+  warnFoodCost: number | null;
   outOfPolicy: number;
+  // Los platos dentro de la política pero cerca del food cost máximo o de la contribución mínima (ADR-0083).
+  nearPolicy: number;
   withPolicy: number;
   lostMargin: number;
+  // Los que no perdieron margen pero están cerca de la suba máxima del costo.
+  nearDrift: number;
   withDrift: number;
   missing: number;
   total: number;
@@ -132,14 +192,21 @@ export function platesMetrics(
   const maxes = new Set(
     rows.map((r) => r.max_food_cost_rate).filter((x): x is number => x !== null),
   );
+  // Solo los platos con máximo: un rubro sin política no borra la banda del resto.
+  const warns = new Set(
+    rows.filter((r) => r.max_food_cost_rate !== null).map((r) => r.warn_food_cost_rate ?? null),
+  );
   return {
     foodCost: canSeeMargins && sumNet > 0 ? sumCost / sumNet : null,
     foodCostBase: priced.length,
     maxFoodCost: maxes.size === 1 ? [...maxes][0]! : null,
+    warnFoodCost: maxes.size === 1 && warns.size === 1 ? ([...warns][0] ?? null) : null,
     outOfPolicy: rows.filter((r) => outOfPolicy(r)).length,
+    nearPolicy: rows.filter((r) => !outOfPolicy(r) && nearPolicy(r)).length,
     withPolicy: rows.filter((r) => r.max_food_cost_rate !== null || r.min_margin_amount !== null)
       .length,
     lostMargin: rows.filter((r) => lostMargin(r)).length,
+    nearDrift: rows.filter((r) => !lostMargin(r) && nearDrift(r)).length,
     withDrift: rows.filter((r) => r.max_drift_rate !== null && r.drift_rate !== null).length,
     missing: rows.filter(
       (r) =>
