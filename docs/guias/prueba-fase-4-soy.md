@@ -10,7 +10,7 @@ La trattoria inventada de las Fases 2 y 3 (en **Demo Pastas Centro**) ahora tien
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Canal                  | **PedidosYa**, además del salón: en Demo Pastas Centro cobra 28 % de comisión y $ 400 de packaging por plato                                                                                                                                                                  |
 | Datos del local        | Demo Pastas Centro: 3 % de IIBB y 2 % de medio de pago                                                                                                                                                                                                                        |
-| Política del grupo     | Deriva máxima 10 % (cuánto puede subir el costo desde que se fijó el precio), 35 días de gracia para un plato en prueba y redondeo a $ 100                                                                                                                                    |
+| Política del grupo     | Suba máxima del costo 10 % (cuánto puede subir el costo desde que se fijó el precio), 35 días de gracia para un plato en prueba y redondeo a $ 100                                                                                                                            |
 | Política de los rubros | Pastas, Risottos y Vegetarianos: food cost objetivo 28 %, máximo 32 % y contribución mínima $ 4.500. Carnes: 30 %, 34 % y $ 5.000. En todos, hasta 15 % de diferencia entre canales                                                                                           |
 | Platos                 | 9, de las recetas de la Fase 2. Los carga la Directora de Marca. Todos «Activo» salvo el Pollo al romero, «En prueba»                                                                                                                                                         |
 | Precios                | De marca, que propone la Directora de Marca y aprueba la Directora General. Uno propio de PedidosYa y una **excepción de Centro** (la Lasaña), que propone el Gerente de Centro y aprueba Dirección                                                                           |
@@ -22,17 +22,17 @@ El osobuco va en el ragú, y el ragú en los Tagliatelle: con la factura, el pla
 
 ## Los 9 platos en el salón de Demo Pastas Centro
 
-| Plato                          | Receta (Fase 2)        | Precio de carta   | Costo         | Food cost | Contribución | Sugerido | Alarma                               |
-| ------------------------------ | ---------------------- | ----------------- | ------------- | --------- | ------------ | -------- | ------------------------------------ |
-| Tagliatelle de la nonna        | Tagliatelle al ragú    | $ 15.900          | $ 3.526,39    | 26,8 %    | $ 8.957,08   | $ 19.600 | **Perdió margen** (deriva 22,7 %)    |
-| Fettuccine pomodoro e basilico | Fettuccine al pomodoro | $ 9.900           | $ 1.455,03    | 17,8 %    | $ 6.317,70   | $ 7.600  | **Precio inconsistente** (PedidosYa) |
-| Carbonara romana               | Carbonara              | $ 13.500          | $ 2.313,24    | 20,7 %    | $ 8.285,94   | $ 10.000 | —                                    |
-| Fettuccine Alfredo             | Alfredo                | **sin precio**    | $ 1.698,03    | —         | —            | $ 7.900  | **Sin precio**                       |
-| Ñoquis verdes a la salvia      | Ñoquis                 | $ 11.500          | $ 1.251,16    | 13,2 %    | $ 7.777,77   | $ 7.400  | — (costo desactualizado)             |
-| Risotto alla milanese          | Risotto                | $ 12.900          | **sin costo** | —         | —            | —        | **Sin receta completa**              |
-| Pollo al romero                | Pollo                  | $ 9.500           | $ 2.882,07    | 36,7 %    | $ 4.576,61   | $ 11.700 | — (en prueba: período de gracia)     |
-| Lasaña de berenjenas           | Lasaña                 | $ 15.500 (Centro) | $ 2.874,91    | 22,4 %    | $ 9.294,51   | $ 12.500 | —                                    |
-| Peceto al vino blanco          | Peceto                 | $ 13.500          | $ 4.117,35    | 36,9 %    | $ 6.481,82   | $ 16.700 | **Food cost alto**                   |
+| Plato                          | Receta (Fase 2)        | Precio de carta   | Costo         | Food cost | Contribución | Sugerido | Alarma                                   |
+| ------------------------------ | ---------------------- | ----------------- | ------------- | --------- | ------------ | -------- | ---------------------------------------- |
+| Tagliatelle de la nonna        | Tagliatelle al ragú    | $ 15.900          | $ 3.526,39    | 26,8 %    | $ 8.957,08   | $ 19.600 | **Perdió margen**, en rojo (suba 22,7 %) |
+| Fettuccine pomodoro e basilico | Fettuccine al pomodoro | $ 9.900           | $ 1.455,03    | 17,8 %    | $ 6.317,70   | $ 7.600  | **Precio inconsistente** (PedidosYa)     |
+| Carbonara romana               | Carbonara              | $ 13.500          | $ 2.313,24    | 20,7 %    | $ 8.285,94   | $ 10.000 | —                                        |
+| Fettuccine Alfredo             | Alfredo                | **sin precio**    | $ 1.698,03    | —         | —            | $ 7.900  | **Sin precio**                           |
+| Ñoquis verdes a la salvia      | Ñoquis                 | $ 11.500          | $ 1.251,16    | 13,2 %    | $ 7.777,77   | $ 7.400  | — (costo desactualizado)                 |
+| Risotto alla milanese          | Risotto                | $ 12.900          | **sin costo** | —         | —            | —        | **Sin receta completa**                  |
+| Pollo al romero                | Pollo                  | $ 9.500           | $ 2.882,07    | 36,7 %    | $ 4.576,61   | $ 11.700 | — (en prueba: período de gracia)         |
+| Lasaña de berenjenas           | Lasaña                 | $ 15.500 (Centro) | $ 2.874,91    | 22,4 %    | $ 9.294,51   | $ 12.500 | —                                        |
+| Peceto al vino blanco          | Peceto                 | $ 13.500          | $ 4.117,35    | 36,9 %    | $ 6.481,82   | $ 16.700 | **Food cost alto**                       |
 
 Son **5 alarmas abiertas** en Demo Pastas Centro: perdió margen, precio inconsistente, sin precio, sin receta completa y food cost alto.
 
@@ -44,7 +44,7 @@ Son **5 alarmas abiertas** en Demo Pastas Centro: perdió margen, precio inconsi
 2. **Costos variables del salón:** 3 % de IIBB + 2 % de medio de pago = 5 % del neto = **$ 657,02**.
 3. **Contribución:** $ 13.140,50 − $ 657,02 − $ 3.526,39 (costo de la receta) = **$ 8.957,08**. Es lo que deja cada plato para pagar sueldos, alquiler y ganancia.
 4. **Food cost:** $ 3.526,39 / $ 13.140,50 = **26,8 %** (el costo sobre el neto). Está bajo el máximo de Pastas (32 %).
-5. **Deriva:** cuando se aprobó el precio, el plato costaba unos $ 2.873; con el osobuco nuevo cuesta $ 3.526,39: **subió 22,7 %**, más que el 10 % que permite el grupo. Son **$ 653 menos por plato**.
+5. **Suba del costo:** cuando se aprobó el precio, el plato costaba unos $ 2.873; con el osobuco nuevo cuesta $ 3.526,39: **subió 22,7 %**, más que el 10 % que permite el grupo. Por eso va en rojo: fuera del parámetro, siempre en rojo (regla 2). Son **$ 653 menos por plato**.
 6. **Sugerido:** el mayor de tres precios, redondeado hacia arriba a $ 100:
    - por food cost objetivo: $ 3.526,39 / 28 % = $ 12.594 neto → × 1,21 = $ 15.239 → **$ 15.300**;
    - por contribución mínima: ($ 3.526,39 + $ 4.500) / 95 % = $ 8.449 neto → × 1,21 = $ 10.223 → **$ 10.300**;
@@ -93,7 +93,7 @@ Es todo o nada: antes de confirmar, el script controla los estados, los precios 
 En la dirección de staging, con el **superadministrador de prueba** (la contraseña la tiene Joaco) y el local **Demo Pastas Centro** elegido arriba.
 
 1. **Inicio de Precios y Carta:** el aviso «Requiere atención» con la factura del osobuco, los indicadores de la carta y las alarmas.
-2. **Platos:** la planilla con el precio, el costo, la contribución, el food cost, la deriva y el sugerido de cada plato. El Tagliatelle con su deriva en rojo; el Pollo con «En prueba»; el Alfredo sin precio.
+2. **Platos:** la planilla con el precio, el costo, la contribución, el food cost, la suba del costo y el sugerido de cada plato. El Tagliatelle en rojo («Perdió margen») y el Peceto en rojo («Fuera de política», por el food cost); el Pollo con «En prueba»; el Alfredo sin precio.
 3. **La ficha de un plato** (el Fettuccine pomodoro e basilico): el precio y el margen en cada canal; en PedidosYa, la comisión y el packaging.
 4. **Alarmas:** las 5, con su prioridad, el plato y qué hacer.
 5. **Configuración:** el canal PedidosYa, los datos del local y la política de cada rubro.
@@ -105,7 +105,7 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 ### Las 3 tareas (la compuerta de la 4.1)
 
 1. **Repreciar el plato que perdió margen.** En Platos, cambiar el precio del Tagliatelle de la nonna por el **sugerido ($ 19.600)**: la contribución y el food cost se recalculan al instante. «Enviar a aprobación» con un motivo.
-2. **Aprobarlo con otra persona.** Nunca aprueba quien propuso, y el superadministrador de prueba no aprueba precios: entrar con la cuenta de **Dirección General de prueba** (`direccion@ejemplo.test`, con su doble verificación: la contraseña la tiene Joaco), ir a **Aprobaciones** y aprobar el precio del Tagliatelle. Volviendo a Platos, el Tagliatelle queda en $ 19.600, con food cost 21,8 %, contribución $ 11.862,04 y deriva 0 %, y **su alarma se cierra sola** (puede tardar hasta un minuto: la cola corre cada minuto). Quedan 4 alarmas abiertas.
+2. **Aprobarlo con otra persona.** Nunca aprueba quien propuso, y el superadministrador de prueba no aprueba precios: entrar con la cuenta de **Dirección General de prueba** (`direccion@ejemplo.test`, con su doble verificación: la contraseña la tiene Joaco), ir a **Aprobaciones** y aprobar el precio del Tagliatelle. Volviendo a Platos, el Tagliatelle queda en $ 19.600, con food cost 21,8 %, contribución $ 11.862,04 y suba del costo 0 %, y **su alarma se cierra sola** (puede tardar hasta un minuto: la cola corre cada minuto). Quedan 4 alarmas abiertas.
 3. **Posponer una alarma.** En Alarmas, la del Peceto: «Gestionar» → «Posponer», con una fecha y un motivo. Pasa a «Pospuestas» y quedan 3 abiertas. Si para esa fecha el Peceto sigue igual, vuelve a abrirse.
 
 ### Las cartas (Prompt 7)

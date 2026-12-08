@@ -70,6 +70,7 @@ Supabase (PostgreSQL, Auth, Storage, Edge Functions) · Next.js 16 App Router + 
 - [ ] RLS activo y probado para cada rol que toca la tabla
 - [ ] Auditoría registrando cambios, probada
 - [ ] Pruebas nuevas escritas y todas en verde, en local y en GitHub Actions
+- [ ] Las tres pruebas de Soy (ADR-0081): con datos inventados por parte, con sus datos reales disfrazados (pedírselos; nunca al repositorio) y en staging con datos cargados y guía. Nunca una pantalla vacía
 - [ ] Pantalla revisada en celular y computadora según `.claude/rules/design.md`
 - [ ] Tipos regenerados y sin errores de TypeScript
 - [ ] Revisión de los subagentes sin hallazgos graves abiertos

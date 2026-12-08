@@ -79,7 +79,7 @@ select is(
         'imports.visible_job_ids', 'inventory.movement_list',
         'menu.alert_assignees', 'menu.alert_needs_sales', 'menu.alerts_list',
         'menu.can_see_margins', 'menu.can_see_matrix', 'menu.category_counts', 'menu.create_channel', 'menu.create_menu', 'menu.create_menu_item',
-        'menu.create_menu_item_with_price', 'menu.decide_price_batch', 'menu.home_panel', 'menu.item_channel_margins', 'menu.item_margins',
+        'menu.create_menu_item_with_price', 'menu.critical_alert_count', 'menu.decide_price_batch', 'menu.home_panel', 'menu.item_channel_margins', 'menu.item_margins',
         'menu.item_price_history', 'menu.item_sales_summary', 'menu.item_sheet', 'menu.matrix', 'menu.matrix_compare', 'menu.menu_print', 'menu.menu_sheet', 'menu.menus_overview',
         'menu.new_item_candidates', 'menu.new_menu_version', 'menu.propose_prices',
         'menu.restaurant_channels', 'menu.sales_kpis', 'menu.save_item_sheet', 'menu.save_menu_draft', 'menu.save_menu_item', 'menu.save_policy',

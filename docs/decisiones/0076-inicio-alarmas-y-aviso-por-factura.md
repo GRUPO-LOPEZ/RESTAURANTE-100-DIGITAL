@@ -42,7 +42,7 @@ Todavía no hay ventas (TapTapChef llega en la etapa 4.2). Todo lo que necesita 
 ## Decisiones de diseño
 
 1. **Una sola alarma abierta por plato, local, tipo y canal** (índice único parcial). El estado cambia en `menu.alerts`; la historia va en `menu.alert_events`, solo de inserción.
-2. **Reglas** (`menu.alert_findings`, con el motor de márgenes de siempre, sin cuentas nuevas):
+2. **Reglas** (`menu.alert_findings`, con el motor de márgenes de siempre, sin cuentas nuevas). Las severidades de esta tabla las reemplaza el [ADR-0082](0082-semaforo-de-los-indicadores.md): todo lo que pasa su parámetro (deriva, food cost alto, canal no rentable, precio inconsistente) es Crítico, sin «1,5 ×» ni «5 puntos».
 
    | Tipo                             | Regla                                                                | Severidad                                | Actúa           |
    | -------------------------------- | -------------------------------------------------------------------- | ---------------------------------------- | --------------- |

@@ -200,7 +200,7 @@ export function RepricingTable({
                         <Th right>Costo</Th>
                         <Th right>Contribución</Th>
                         <Th right>Food cost</Th>
-                        <Th right>Deriva</Th>
+                        <Th right>Suba del costo</Th>
                       </>
                     ) : null}
                     <Th>Estado</Th>

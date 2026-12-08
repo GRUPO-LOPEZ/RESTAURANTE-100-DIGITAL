@@ -16,6 +16,7 @@ import { RELIABILITY, formatMoneyDifference, type Reliability } from "@/lib/cost
 import { getRecalcStatus } from "@/lib/costs";
 import { formatDate, formatDateTime, getInbox } from "@/lib/data";
 import { getHomeBoard, getRecentImports, type HomeBoard, type HomeRow } from "@/lib/home";
+import { getCriticalAlertCount } from "@/lib/menu-data";
 import { shortcutStates, type ShortcutKey, type ShortcutState } from "@/lib/home-shortcuts";
 import { formatMoney } from "@/lib/money";
 import type { NavIcon } from "@/lib/nav";
@@ -290,12 +291,13 @@ async function Board({
   menus: HomeMenus;
   ranking: string;
 }) {
-  const [counts, board, inbox, imports, recalc] = await Promise.all([
+  const [counts, board, inbox, imports, recalc, menuReds] = await Promise.all([
     safely(() => loadQuality(placeId)),
     safely(() => loadHomeBoard(placeId)),
     menus.approvals ? safely(() => getInbox(true, INBOX_LIMIT)) : Promise.resolve(null),
     safely(() => getRecentImports(1)),
     safely(getRecalcStatus),
+    safely(() => getCriticalAlertCount(placeId)),
   ]);
   if (!counts || !board) {
     return <Notice status="warn">No pudimos cargar el tablero de este local.</Notice>;
@@ -377,7 +379,24 @@ async function Board({
 
   return (
     <>
-      <AttentionStrip parts={parts} href={`/calidad?local=${placeId}`} />
+      <AttentionStrip
+        parts={parts}
+        href={`/calidad?local=${placeId}`}
+        links={
+          // Lo rojo sube solo (regla 2 de Soy, ADR-0082): las alarmas críticas abiertas de la carta, con su enlace.
+          menuReds
+            ? [
+                {
+                  text:
+                    menuReds === 1
+                      ? "1 alarma crítica de la carta"
+                      : `${menuReds} alarmas críticas de la carta`,
+                  href: `/precios-y-carta/alarmas?local=${placeId}`,
+                },
+              ]
+            : []
+        }
+      />
       <div className="grid grid-cols-2 gap-3 desk:grid-cols-4 desk:gap-4">
         <Missing
           label="Sin aprobar"

@@ -1,5 +1,5 @@
 -- Fase 4, Prompt 3 (ADR-0076): las alarmas de la carta, sin ventas. Las reglas con los números del seed, el caso 7.7
--- (deriva 16,7 % roja, 13,3 % amarilla, y se resuelve sola al recuperar), sin política no hay alarma, un plato en
+-- (deriva 16,7 % y 13,3 % rojas, ADR-0082, y se resuelve sola al recuperar), sin política no hay alarma, un plato en
 -- prueba no dispara las de margen, una sola abierta por plato, quién ve qué, las acciones con motivo, el tope de 5 en
 -- la campana y el mail de las 8:00 sin repetir (2 puntos o 7 días).
 -- Personas: 402 Dirección, 403 Director de Marca (Pastas), 404 Gerente (Centro 0201), 407 Controller, 408 Compras,
@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(49);
+select plan(51);
 
 -- El historial de ventas del seed (Prompt 6, ADR-0080) es para la matriz: esta prueba arranca como antes de él, con
 -- los 4 tickets de ayer de Pastas Centro.
@@ -79,17 +79,17 @@ grant execute on function pg_temp.k(text) to authenticated;
 -- ---------------------------------------------------------------------------
 select is((select severity || '/' || observed_margin_value || '/' || threshold_margin_value
              from pg_temp.a('CAR-PAS-001', 'cost_drift')),
-          'yellow/0.150000/0.100000', 'deriva 15 % con máxima 10 %: amarilla (no pasa 1,5 veces la máxima)');
+          'red/0.150000/0.100000', 'deriva 15 % con máxima 10 %: pasó la máxima, roja (regla 2, ADR-0082)');
 select is((select string_agg(a.kind || ':' || a.severity, ',' order by a.kind)
              from menu.alerts a where a.menu_item_id = pg_temp.u(2001) and a.restaurant_id = pg_temp.u(201)),
-          'cost_drift:yellow,food_cost_high:red,margin_below_floor:red,price_inconsistent:yellow',
+          'cost_drift:red,food_cost_high:red,margin_below_floor:red,price_inconsistent:red',
           'el Spaghetti en Centro: deriva, food cost alto, contribución bajo el mínimo y precio inconsistente');
 select is((select a.observed_margin_value || '/' || a.threshold_margin_value || '/' || ch.name
              from pg_temp.a('CAR-PAS-001', 'price_inconsistent') a join menu.sales_channels ch on ch.id = a.channel_id),
           '0.173554/0.150000/PedidosYa', 'PedidosYa a $ 14.200 contra $ 12.100 en salón: 17,4 % con máxima 15 %');
-select is((select a.value_unit || '/' || a.threshold_margin_value || '/' || ch.name
+select is((select a.severity || '/' || a.value_unit || '/' || a.threshold_margin_value || '/' || ch.name
              from pg_temp.a('CAR-PAS-003', 'channel_unprofitable') a join menu.sales_channels ch on ch.id = a.channel_id),
-          'amount/7000.000000/PedidosYa', 'los Ñoquis cumplen en salón y no en PedidosYa: canal no rentable');
+          'red/amount/7000.000000/PedidosYa', 'los Ñoquis cumplen en salón y no en PedidosYa: canal no rentable, en rojo');
 select is((select string_agg(distinct a.kind::text, ',') from menu.alerts a where a.restaurant_id = pg_temp.u(203)),
           'no_recipe', 'Parrilla Centro no tiene política: solo la alarma de costo, ninguna de margen');
 select is((select count(*)::int from menu.alerts a where a.restaurant_id = pg_temp.u(202)
@@ -112,7 +112,7 @@ select pg_temp.drift_to(0.166667);
 select pg_temp.ev(2001);
 select ok((select severity = 'red' and observed_margin_value between 0.1666 and 0.1668 and summary like '%16,7 %%'
              from pg_temp.a('CAR-PAS-001', 'cost_drift')),
-          '7.7 el costo sube 16,7 % con máxima 10 %: pasa 1,5 veces la máxima, roja');
+          '7.7 el costo sube 16,7 % con máxima 10 %: roja');
 select ok((select a.suggested_list_value = e.suggested_to_recover and a.suggested_action like 'Subí el precio a $%'
              from pg_temp.a('CAR-PAS-001', 'cost_drift') a,
                   menu.item_economics(pg_temp.u(2001), pg_temp.u(201), menu.base_channel(pg_temp.u(1)), recipes.today()) e),
@@ -120,22 +120,43 @@ select ok((select a.suggested_list_value = e.suggested_to_recover and a.suggeste
 select ok(exists (select 1 from menu.alert_events e join pg_temp.a('CAR-PAS-001', 'cost_drift') a on a.id = e.alert_id
                    where e.severity = 'red' and e.reason like 'Cambió el valor:%'),
           'la historia guarda el cambio de valor');
-select ok(exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(402) and n.kind = 'menu_alert'
-                   and n.created_at = now() and n.title = 'Perdió margen: Spaghetti al fileto')
+select ok(not exists (select 1 from core.notifications n where n.kind = 'menu_alert' and n.created_at = now()),
+          'ya era roja: cambia el valor, pero la campana no vuelve a avisar');
+-- Lo que hace la migración de ADR-0082 con las amarillas abiertas: al reevaluarlas pasan a rojas y avisan.
+set local session_replication_role = replica;
+update menu.alerts set severity = 'yellow' where id = (select id from pg_temp.a('CAR-PAS-001', 'cost_drift'));
+set local session_replication_role = origin;
+select pg_temp.ev(2001);
+select ok((select severity = 'red' from pg_temp.a('CAR-PAS-001', 'cost_drift'))
+          and (select count(*) from menu.alert_events e join pg_temp.a('CAR-PAS-001', 'cost_drift') a on a.id = e.alert_id
+                where e.severity = 'red' and e.reason like 'Cambió el valor:%') >= 2
+          and exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(402)
+                       and n.kind = 'menu_alert' and n.created_at = now() and n.title = 'Perdió margen: Spaghetti al fileto')
           and not exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(404)
                            and n.kind = 'menu_alert' and n.created_at = now()),
-          'pasó a roja: la campana le avisa a Dirección en el momento (no al Gerente: la deriva es de Dirección)');
+          'una amarilla abierta que sigue fuera del parámetro pasa a roja, queda en la historia y avisa a Dirección');
+-- El aviso de este paso no se confunde con el de la reapertura de más abajo.
+delete from core.notifications where kind = 'menu_alert' and created_at = now();
 select pg_temp.drift_to(0.133333);
 select pg_temp.ev(2001);
-select ok((select severity = 'yellow' and observed_margin_value between 0.1332 and 0.1334
+select ok((select severity = 'red' and observed_margin_value between 0.1332 and 0.1334
              from pg_temp.a('CAR-PAS-001', 'cost_drift')),
-          '7.7 con 13,3 % vuelve a amarilla');
+          '7.7 con 13,3 % sigue roja: sigue arriba de la máxima (regla 2, ADR-0082)');
 select pg_temp.drift_to(0);
 select pg_temp.ev(2001);
 select ok(not exists (select 1 from pg_temp.a('CAR-PAS-001', 'cost_drift'))
           and exists (select 1 from menu.alerts a where a.menu_item_id = pg_temp.u(2001) and a.restaurant_id = pg_temp.u(201)
                        and a.kind = 'cost_drift' and a.status = 'resolved' and a.resolution = 'auto'),
           'recupera el costo de cuando fijó el precio: la alarma se resuelve sola');
+select pg_temp.drift_to(0.166667);
+select pg_temp.ev(2001);
+select ok(exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(402) and n.kind = 'menu_alert'
+                   and n.created_at = now() and n.title = 'Perdió margen: Spaghetti al fileto')
+          and not exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(404)
+                           and n.kind = 'menu_alert' and n.created_at = now()),
+          'vuelve a pasar la máxima: se abre roja y la campana le avisa a Dirección en el momento (no al Gerente)');
+select pg_temp.drift_to(0);
+select pg_temp.ev(2001);
 
 -- ---------------------------------------------------------------------------
 -- 3. Un plato en prueba dentro de su gracia no dispara las de margen

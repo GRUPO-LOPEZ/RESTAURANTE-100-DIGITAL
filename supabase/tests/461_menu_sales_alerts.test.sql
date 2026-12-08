@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(24);
+select plan(27);
 
 set local session_replication_role = replica;
 delete from menu.menu_engineering_results;
@@ -134,12 +134,38 @@ $$;
 select ok(menu.evaluate_alerts(pg_temp.u(1), array[pg_temp.k('centro')]) > 0, 'corre el control de Pastas Centro');
 select is((pg_temp.alert(2001, 'discount_leak')).severity::text || ':'
           || (pg_temp.alert(2001, 'discount_leak')).observed_margin_value,
-          'yellow:0.850000', 'FUGA_DESCUENTO: el Spaghetti se cobró al 85 % de la carta la última semana (amarilla)');
+          'red:0.850000', 'FUGA_DESCUENTO: el Spaghetti se cobró al 85 % de la carta la última semana (roja, ADR-0082)');
 select ok((pg_temp.alert(2001, 'discount_leak')).summary like '%12 unidades%por mes%',
           'dice cuántas unidades y cuánto se pierde por mes');
 select is(pg_temp.q(pg_temp.u(402), format($s$select audience from menu.alerts_list(%L) a
             where a.menu_item_id = %L and a.kind = 'discount_leak'$s$, pg_temp.k('centro'), pg_temp.u(2001))),
           'Gerente', 'la fuga por descuentos le toca al Gerente');
+
+-- La fuga ahora es roja (ADR-0082): al pasar de amarilla a roja avisa en la campana, y solo a quien ve ventas.
+create temp table cnt as
+select pg_temp.q(pg_temp.u(404), format('select menu.critical_alert_count(%L)', pg_temp.k('centro')))::int as n;
+set local session_replication_role = replica;
+delete from core.role_permissions rp using core.roles r, core.permissions p
+ where rp.role_id = r.id and rp.permission_id = p.id and r.code = 'restaurant_manager' and p.code = 'sales.view';
+update menu.alerts set severity = 'yellow' where id = (pg_temp.alert(2001, 'discount_leak')).id;
+delete from core.notifications where recipient_user_id = pg_temp.u(404);
+set local session_replication_role = origin;
+select menu.evaluate_alerts(pg_temp.u(1), array[pg_temp.k('centro')]);
+select ok((pg_temp.alert(2001, 'discount_leak')).severity = 'red'
+          and not exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(404)
+                           and n.kind = 'menu_alert' and n.body like '%unidades%'),
+          'pasa a roja, pero el Gerente sin ventas no recibe en la campana los precios cobrados ni las unidades');
+select is(pg_temp.q(pg_temp.u(404), format('select menu.critical_alert_count(%L)', pg_temp.k('centro')))::int,
+          (select n - 1 from cnt), 'y el Inicio no se la cuenta: el conteo sigue la RLS de las alarmas');
+set local session_replication_role = replica;
+insert into core.role_permissions (role_id, permission_id)
+select r.id, p.id from core.roles r, core.permissions p where r.code = 'restaurant_manager' and p.code = 'sales.view';
+update menu.alerts set severity = 'yellow' where id = (pg_temp.alert(2001, 'discount_leak')).id;
+set local session_replication_role = origin;
+select menu.evaluate_alerts(pg_temp.u(1), array[pg_temp.k('centro')]);
+select ok(exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(404)
+                   and n.kind = 'menu_alert' and n.body like '%unidades%'),
+          'con ventas, el Gerente sí recibe el aviso cuando pasa de amarilla a roja');
 select is((pg_temp.alert(2002, 'popularity_drop')).severity::text, 'yellow',
           'CAIDA_POPULARIDAD: los Ravioles cayeron 2 meses cerrados seguidos (amarilla)');
 select is((pg_temp.alert(2017, 'puzzle_low_exposure')).severity::text, 'info',

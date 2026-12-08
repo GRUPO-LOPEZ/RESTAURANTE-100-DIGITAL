@@ -1,6 +1,38 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-05._ **Fase 4, Módulo 3 «Precios y Carta»: plan aprobado por Joaco el 2026-12-01, con P1 a P12 según las recomendaciones (Prompt 0, #113, `docs/fases/fase-4-plan.md`, ADR-0073). Prompts 1 a 3 fusionados (#114, #119 y #120; el Prompt 3, Inicio, alarmas, aviso por factura e informe semanal, con ADR-0076). Prompt 4 (prueba de Soy en staging) fusionado (#122). Prompt 5A (ventas de TapTapChef sin la estructura de las tablas, ADR-0077) fusionado (#123). Prompt 5B (ventas ordenadas, tope diario y mapeo, ADR-0079) fusionado (#126, 2026-12-05). Prompt 6 (matriz de ingeniería de menú, ADR-0080) terminado: PR #127 abierto, esperando GitHub (en local todo verde); falta fusionarlo y correr en staging «Crear el superadministrador de prueba» y «Cargar platos y precios de prueba». Prompt 7 (cartas versionadas, ADR-0078) fusionado (#124). `main` protegida con un ruleset de GitHub desde el 2026-12-02. Correcciones de Compras: A a E fusionados (#107 a #111).**
+_Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. PR 1 (reglas 1 y 2, ADR-0081 y ADR-0082) en curso. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
+
+## Revisión de staging de Soy (2026-12-08)
+
+- **Plan de PRs (aprobado por Joaco el 2026-12-08):**
+  1. reglas 1 y 2 (tres pruebas y semáforo): **en curso**, rama `feat/reglas-pruebas-y-semaforo`;
+     - 1b: la banda amarilla configurable (`warn_margin` junto a cada parámetro de la política);
+  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas;
+  3. A2 y A3: lectura del PDF de facturas y listas;
+  4. A4 y A5: pantalla sin permiso, rol con vencimiento y sesión de 30 minutos;
+  5. y 6. S1 a S6 y P1 a P5;
+  6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);
+  7. C2 a C7 y PC1 a PC3 (incluye cambiar «deriva» por «suba del costo» en el aviso por factura);
+  8. C1, facturas con IA: primero el ADR y la charla con Imanol;
+  - en paralelo, A6 (TapTapChef); la sección 8 (lo del 2/12) se verifica en staging y se suma al PR que corresponda.
+- **PR 1, hecho:**
+  - `thresholdState` (`lib/metrics.ts`) y `policy` en `Metric`/`Kpi`;
+  - migración `20261230120000_menu_alerts_red_out_of_policy.sql`: las alarmas de la carta que pasan su límite, rojas;
+  - Platos en rojo («Perdió margen» y food cost teórico) y con tooltips;
+  - «N alarmas críticas de la carta» en «Requiere atención» del Inicio, con su propio enlace a las alarmas; lo cuenta la base (`menu.critical_alert_count`, con la RLS de las alarmas);
+  - migración `20261230130000_menu_alerts_sales_recipients.sql`: las alarmas de ventas (la fuga por descuentos, ahora roja) avisan en la campana solo a quien tiene `sales.view` (hallazgo medio de la auditoría de seguridad);
+  - «Deriva» pasa a «Suba del costo» en la planilla, en Configuración y en la guía de Soy de la Fase 4;
+  - pgTAP 434 y 461 actualizadas a la regla nueva, con el paso de amarilla a roja y el aviso sin `sales.view`; 050 con la función nueva; Vitest `threshold.test.ts`.
+  - Pruebas: Vitest 813, pgTAP 4698 (la 432 en verde en la corrida completa), Playwright completa 414 bien y 4 fallas por tiempo que pasaron solas. Revisores de base, seguridad y pantalla sin graves; los medios, corregidos. Capturas en las 4 pantallas y en el celular, con quien edita y quien solo lee.
+  - Staging: no hace falta otro plato; el Tagliatelle y el Peceto ya pasan su parámetro y quedan en rojo con la migración.
+  - Quedan para otro PR: el tooltip no abre con un toque en el celular; decidir si una alarma pospuesta que pasa a roja avisa.
+- **Riesgo anotado:** la pgTAP 432 (control de alarmas sin cambios < 300 ms) dio 343 ms en la corrida completa y 257 a 259 ms sola, en esta máquina con poca memoria. Está cerca del límite.
+- **TapTapChef (A6), 2026-12-08:**
+  - Joaco probó la clave (tienda `ragu`, autorizada) y la cargó, junto con `SYNC_SECRET`, en los secretos de Edge Functions del proyecto de producción;
+  - **producción no está publicada:** no tiene funciones ni existe un proceso de publicación (solo `deploy-staging.yml`), y Supabase la había pausado (plan gratis);
+  - Vault (`sales_sync_secret`, `sales_sync_url` → `/functions/v1/sync-sales`) queda para cuando se publique;
+  - decidir con Soy e Imanol el plan de Supabase y el proceso de publicación con aprobación de Soy.
+- **Sección 9, respuestas pendientes de Joaco:** si el SMTP y Vault de ADR-0072 están cargados en staging, y la fecha para A1.
 
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
