@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Kpi } from "@/components/ui/kpi";
+import { Kpi, type KpiPolicy } from "@/components/ui/kpi";
 import { metricView, type MetricInput } from "@/lib/metrics";
 
 // Métrica confiable (ADR-0036): una tarjeta de KPI que nunca muestra un estado positivo sin datos.
@@ -14,6 +14,7 @@ function Metric({
   comparison,
   action,
   compact,
+  policy,
   className,
   ...input
 }: MetricInput & {
@@ -26,6 +27,8 @@ function Metric({
   hrefLabel?: string;
   action?: React.ReactNode;
   compact?: boolean;
+  // El parámetro del semáforo y dónde se cambia (ADR-0082).
+  policy?: KpiPolicy;
   className?: string;
 }) {
   const view = metricView(input);
@@ -46,6 +49,7 @@ function Metric({
       hrefLabel={hrefLabel}
       action={action}
       compact={compact}
+      policy={policy}
       className={className}
     />
   );

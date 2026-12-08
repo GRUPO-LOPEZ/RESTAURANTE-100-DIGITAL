@@ -2,6 +2,7 @@
 // indicadores de la pestaña Platos y los nombres. Las cuentas son las del motor (la base) y su copia en
 // lib/menu-math.ts. Se prueban con Vitest (tests/unit/menu.test.ts).
 import type { BadgeStatus } from "@/components/ui/badge";
+import { thresholdState } from "@/lib/metrics";
 
 export type MenuItemStatus = "active" | "seasonal" | "trial" | "retired";
 export type MenuTag =
@@ -62,7 +63,8 @@ export const ROW_STATE: Record<RowState, { label: string; status: BadgeStatus }>
   no_price: { label: "Sin precio", status: "bad" },
   incomplete: { label: "Costo incompleto", status: "none" },
   out_of_policy: { label: "Fuera de política", status: "bad" },
-  drift: { label: "Perdió margen", status: "warn" },
+  // Pasó la suba máxima del costo: fuera del parámetro, rojo (regla 2 de Soy, ADR-0082).
+  drift: { label: "Perdió margen", status: "bad" },
   stale: { label: "Costo desactualizado", status: "warn" },
   ok: { label: "Al día", status: "ok" },
   // Quien no ve márgenes: el plato tiene precio, y nada más que decir.
@@ -70,18 +72,22 @@ export const ROW_STATE: Record<RowState, { label: string; status: BadgeStatus }>
 };
 
 // Fuera de política: food cost por encima del máximo o contribución por debajo de la mínima (solo si hay política).
+// El semáforo lo decide thresholdState (lib/metrics.ts), la misma regla en todo el sistema.
 export function outOfPolicy(r: MarginRow): boolean {
   return (
-    (r.max_food_cost_rate !== null &&
-      r.food_cost_rate !== null &&
-      r.food_cost_rate > r.max_food_cost_rate) ||
-    (r.min_margin_amount !== null && r.net_margin !== null && r.net_margin < r.min_margin_amount)
+    thresholdState({ value: r.food_cost_rate, limit: r.max_food_cost_rate, direction: "max" })
+      .status === "bad" ||
+    thresholdState({ value: r.net_margin, limit: r.min_margin_amount, direction: "min" }).status ===
+      "bad"
   );
 }
 
-// Perdió margen: el costo subió más que la deriva máxima desde que se fijó el precio.
+// Perdió margen: el costo subió más que la suba máxima desde que se fijó el precio.
 export function lostMargin(r: MarginRow): boolean {
-  return r.max_drift_rate !== null && r.drift_rate !== null && r.drift_rate > r.max_drift_rate;
+  return (
+    thresholdState({ value: r.drift_rate, limit: r.max_drift_rate, direction: "max" }).status ===
+    "bad"
+  );
 }
 
 // El estado de una fila, con palabra. El orden decide cuál se ve cuando pasan varias cosas.

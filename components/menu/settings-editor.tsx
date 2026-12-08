@@ -357,7 +357,7 @@ export function SettingsEditor({
                   Contribución mínima
                 </th>
                 <th scope="col" className="py-1 pl-3 text-right font-medium">
-                  Deriva máxima
+                  Suba máxima del costo
                 </th>
                 <th scope="col" className="py-1 pl-3 text-right font-medium">
                   Diferencia máxima entre canales
@@ -386,7 +386,7 @@ export function SettingsEditor({
                         ["target", "%", `Food cost objetivo de ${c.name}`],
                         ["max", "%", `Food cost máximo de ${c.name}`],
                         ["minMargin", "$", `Contribución mínima de ${c.name}`],
-                        ["drift", "%", `Deriva máxima de ${c.name}`],
+                        ["drift", "%", `Suba máxima del costo de ${c.name}`],
                         ["spread", "%", `Diferencia máxima entre canales de ${c.name}`],
                       ] as const
                     ).map(([k, unit, label]) => (

@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/states";
 import { getMenus, requireMenu } from "@/lib/auth/session";
 import { first, uuidOrUndefined } from "@/lib/data";
 import { listHref, plainParams } from "@/lib/list-params";
+import { thresholdState } from "@/lib/metrics";
 import { outOfPolicy, percent, platesMetrics, type MenuTag } from "@/lib/menu";
 import {
   canSeeMargins,
@@ -40,6 +41,8 @@ import { getUnmappedProducts } from "@/lib/sales-data";
 // la repreciación en planilla (mejora 1). El local sale del selector de arriba; con «Todos mis locales» se pide acá.
 // Debajo de los rubros, «Sin mapear en TapTapChef» (Prompt 5B, ADR-0079): los productos vendidos que no tienen plato.
 const PATH = "/precios-y-carta/platos";
+// Dónde se cambian los parámetros del semáforo (tooltip de cada indicador, ADR-0082).
+const SETTINGS_WHERE = "Precios y Carta → Configuración";
 const PLATES_HEADING = "¿Qué platos ganan poco y a cuánto hay que venderlos?";
 
 export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta/platos">) {
@@ -207,6 +210,12 @@ async function Plates({
     )
     .map((r) => ({ ...r, tags: (tags.get(r.menu_item_id) ?? []) as MenuTag[] }));
   const m = platesMetrics(all, margins);
+  // El semáforo único (regla 2 de Soy, ADR-0082): por encima del máximo, rojo.
+  const foodCostState = thresholdState({
+    value: m.foodCost,
+    limit: m.maxFoodCost,
+    direction: "max",
+  });
 
   // Las condiciones del canal de la tabla, para recalcular la contribución mientras se edita.
   const terms = settings?.channels?.find(
@@ -304,19 +313,12 @@ async function Plates({
           value={m.foodCost === null ? null : percent(m.foodCost)}
           total={margins ? m.foodCostBase : 0}
           emptyLabel={margins ? "Sin platos con costo y precio" : "Sin datos de costo para vos"}
-          status={
-            m.foodCost === null || m.maxFoodCost === null
-              ? "none"
-              : m.foodCost > m.maxFoodCost
-                ? "warn"
-                : "ok"
-          }
-          statusLabel={
-            m.foodCost === null || m.maxFoodCost === null
-              ? "Sin política"
-              : m.foodCost > m.maxFoodCost
-                ? "Atención"
-                : "Al día"
+          status={foodCostState.status}
+          statusLabel={foodCostState.label}
+          policy={
+            m.maxFoodCost !== null
+              ? { text: `Máximo ${percent(m.maxFoodCost)}`, where: SETTINGS_WHERE }
+              : undefined
           }
           comparison={
             m.maxFoodCost !== null
@@ -334,6 +336,10 @@ async function Plates({
           }
           status={m.outOfPolicy > 0 ? "bad" : "ok"}
           statusLabel={m.outOfPolicy > 0 ? "Crítico" : "Al día"}
+          policy={{
+            text: "Food cost por encima del máximo o contribución debajo de la mínima",
+            where: SETTINGS_WHERE,
+          }}
           comparison={`de ${m.withPolicy} con política`}
           action={
             m.outOfPolicy > 0 ? (
@@ -352,11 +358,14 @@ async function Plates({
           value={margins ? m.lostMargin : null}
           total={margins ? m.withDrift : 0}
           emptyLabel={
-            margins ? "Sin deriva máxima o sin costo al fijar" : "Sin datos de costo para vos"
+            margins
+              ? "Sin suba máxima del costo o sin costo al fijar"
+              : "Sin datos de costo para vos"
           }
           status={m.lostMargin > 0 ? "bad" : "ok"}
           statusLabel={m.lostMargin > 0 ? "Crítico" : "Al día"}
-          comparison="el costo subió más que la deriva máxima"
+          policy={{ text: "El costo subió más que la suba máxima", where: SETTINGS_WHERE }}
+          comparison="el costo subió más que la suba máxima"
         />
         <Metric
           compact

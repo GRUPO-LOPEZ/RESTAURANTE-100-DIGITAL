@@ -64,6 +64,19 @@ Fondo pastel + texto oscuro del mismo tono, **siempre con una palabra** (nunca s
 
 Cada estado sale de una regla verificable y cada tarjeta enlaza a los registros que originan su número.
 
+### El semáforo contra un parámetro (regla 2 de Soy, ADR-0082)
+
+| Estado              | Cuándo                                                               |
+| ------------------- | -------------------------------------------------------------------- |
+| Verde «Al día»      | Dentro del parámetro                                                 |
+| Amarillo «Atención» | Cerca del límite: la banda se configura junto con cada parámetro     |
+| Rojo «Crítico»      | **Fuera del parámetro, siempre** (no «1,5 veces», no «5 puntos más») |
+| Gris «Sin política» | Sin parámetro cargado. Nunca verde                                   |
+
+- **Una sola pieza decide el color:** `thresholdState` (`lib/metrics.ts`). Ninguna pantalla compara por su cuenta.
+- **Tooltip en cada indicador** con su parámetro y dónde se cambia: `policy` de `Metric` («Máximo 32 % · se cambia en Precios y Carta → Configuración»).
+- **Lo rojo sube solo** a «Requiere atención» del Inicio.
+
 ## Gráficos
 
 - Series pastel (`chart-1` a `chart-5`): `#93B4E8`, `#9ED9B8`, `#F4A9A0`, `#C4B5FD`, `#F6D59A`, para rellenos suaves.

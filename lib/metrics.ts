@@ -40,6 +40,41 @@ export function missingState(missing: number, total: number): MissingState {
   return { status: missing * 2 > total ? "bad" : "warn", label };
 }
 
+// El semáforo de un valor contra su parámetro (regla 2 de Soy, ADR-0082): una sola regla para todo el sistema.
+// Sin parámetro, gris «Sin política» (nunca verde). Fuera del parámetro, rojo, siempre. Cerca del límite (dentro de
+// la banda que se configura con el parámetro), amarillo. Si no, verde. Igual al límite está dentro.
+// «max»: el valor no puede pasar el límite (food cost, suba del costo). «min»: no puede quedar debajo (contribución).
+export type ThresholdInput = {
+  value: number | null;
+  limit: number | null;
+  direction: "max" | "min";
+  // La banda amarilla, como fracción del límite (0,1 = el 10 % antes del límite). Sin banda, no hay amarillo.
+  warnMargin?: number | null;
+};
+
+export type ThresholdState = {
+  status: "ok" | "warn" | "bad" | "none";
+  label: "Al día" | "Atención" | "Crítico" | "Sin política" | "Sin datos";
+};
+
+export function thresholdState({
+  value,
+  limit,
+  direction,
+  warnMargin,
+}: ThresholdInput): ThresholdState {
+  if (limit === null) return { status: "none", label: "Sin política" };
+  if (value === null) return { status: "none", label: "Sin datos" };
+  const out = direction === "max" ? value > limit : value < limit;
+  if (out) return { status: "bad", label: "Crítico" };
+  if (warnMargin !== null && warnMargin !== undefined && warnMargin > 0) {
+    const band = Math.abs(limit) * warnMargin;
+    const near = direction === "max" ? value >= limit - band : value <= limit + band;
+    if (near) return { status: "warn", label: "Atención" };
+  }
+  return { status: "ok", label: "Al día" };
+}
+
 export function metricView(m: MetricInput): MetricView {
   // Sin denominador no hay porcentaje ni "todo al día": no hay datos.
   if (m.total === 0) {

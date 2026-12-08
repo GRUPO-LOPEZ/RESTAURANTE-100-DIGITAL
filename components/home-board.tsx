@@ -16,6 +16,8 @@ import { RELIABILITY, formatMoneyDifference, type Reliability } from "@/lib/cost
 import { getRecalcStatus } from "@/lib/costs";
 import { formatDate, formatDateTime, getInbox } from "@/lib/data";
 import { getHomeBoard, getRecentImports, type HomeBoard, type HomeRow } from "@/lib/home";
+import { ALERT_TABS, inTab } from "@/lib/menu";
+import { canSeeMargins, getAlerts } from "@/lib/menu-data";
 import { shortcutStates, type ShortcutKey, type ShortcutState } from "@/lib/home-shortcuts";
 import { formatMoney } from "@/lib/money";
 import type { NavIcon } from "@/lib/nav";
@@ -281,6 +283,13 @@ function rankingLists(board: HomeBoard, placeId: string): RankingList[] {
     .map((l) => ({ key: l.key, label: l.label, empty: l.empty, rows: l.rows }));
 }
 
+// Las alarmas rojas abiertas de la carta del local. Quien no ve márgenes no las ve (como en Precios y Carta).
+async function loadMenuReds(placeId: string): Promise<number> {
+  if (!(await canSeeMargins(placeId))) return 0;
+  const alerts = await getAlerts(placeId);
+  return alerts.filter((a) => a.severity === "red" && inTab(a.status, ALERT_TABS[0])).length;
+}
+
 async function Board({
   placeId,
   menus,
@@ -290,12 +299,13 @@ async function Board({
   menus: HomeMenus;
   ranking: string;
 }) {
-  const [counts, board, inbox, imports, recalc] = await Promise.all([
+  const [counts, board, inbox, imports, recalc, menuReds] = await Promise.all([
     safely(() => loadQuality(placeId)),
     safely(() => loadHomeBoard(placeId)),
     menus.approvals ? safely(() => getInbox(true, INBOX_LIMIT)) : Promise.resolve(null),
     safely(() => getRecentImports(1)),
     safely(getRecalcStatus),
+    safely(() => loadMenuReds(placeId)),
   ]);
   if (!counts || !board) {
     return <Notice status="warn">No pudimos cargar el tablero de este local.</Notice>;
@@ -315,6 +325,12 @@ async function Board({
       decide === 1 && !capped
         ? "1 revisión espera tu decisión"
         : `${decideText} revisiones esperan tu decisión`,
+    );
+  }
+  // Lo rojo sube solo (regla 2 de Soy, ADR-0082): las alarmas rojas abiertas de la carta, para quien ve márgenes.
+  if (menuReds) {
+    parts.push(
+      menuReds === 1 ? "1 alarma roja de la carta" : `${menuReds} alarmas rojas de la carta`,
     );
   }
   if (has("reliability") && recalc && (recalc.pending > 0 || recalc.failed > 0)) {

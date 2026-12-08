@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 
 import { Badge, type BadgeStatus } from "@/components/ui/badge";
+import { InfoTip } from "@/components/ui/info-tip";
 import { internalHref } from "@/lib/internal-href";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ function Kpi({
   hrefLabel = "Ver detalle",
   note,
   action,
+  policy,
   compact = false,
   className,
 }: {
@@ -40,6 +42,9 @@ function Kpi({
   action?: React.ReactNode;
   // Compacta (tableros de una pantalla, ADR-0045 y ADR-0046): el dato corto que acompaña («de 12») va al lado del número.
   compact?: boolean;
+  // El parámetro que decide el color y dónde se cambia (regla 2 de Soy, ADR-0082): «Máximo 32 %», «Precios y Carta →
+  // Configuración». Va en un tooltip al lado del nombre.
+  policy?: KpiPolicy;
   className?: string;
 }) {
   // Compacta: el dato que acompaña va en el mismo renglón del número; si no entra, pasa al siguiente (nunca se corta).
@@ -56,7 +61,15 @@ function Kpi({
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-sm font-medium text-ink-muted">{label}</p>
+        <p className="flex items-center gap-1 text-sm font-medium text-ink-muted">
+          {label}
+          {policy ? (
+            <InfoTip label={`el parámetro de ${label}`} className="-my-2">
+              <span>{policy.text}</span>
+              <span className="text-ink-muted">Se cambia en {policy.where}.</span>
+            </InfoTip>
+          ) : null}
+        </p>
         {period ? <p className="text-xs text-ink-muted">{period}</p> : null}
       </div>
       <p
@@ -101,4 +114,5 @@ function Kpi({
 
 // El estado vacío vive con los demás estados (components/ui/states.tsx); se reexporta por las pantallas de siempre.
 export { EmptyState } from "@/components/ui/states";
+export type KpiPolicy = { text: string; where: string };
 export { Kpi };

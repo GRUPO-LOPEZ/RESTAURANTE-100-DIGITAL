@@ -134,7 +134,7 @@ $$;
 select ok(menu.evaluate_alerts(pg_temp.u(1), array[pg_temp.k('centro')]) > 0, 'corre el control de Pastas Centro');
 select is((pg_temp.alert(2001, 'discount_leak')).severity::text || ':'
           || (pg_temp.alert(2001, 'discount_leak')).observed_margin_value,
-          'yellow:0.850000', 'FUGA_DESCUENTO: el Spaghetti se cobró al 85 % de la carta la última semana (amarilla)');
+          'red:0.850000', 'FUGA_DESCUENTO: el Spaghetti se cobró al 85 % de la carta la última semana (roja, ADR-0082)');
 select ok((pg_temp.alert(2001, 'discount_leak')).summary like '%12 unidades%por mes%',
           'dice cuántas unidades y cuánto se pierde por mes');
 select is(pg_temp.q(pg_temp.u(402), format($s$select audience from menu.alerts_list(%L) a
