@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(50);
+select plan(51);
 
 -- El historial de ventas del seed (Prompt 6, ADR-0080) es para la matriz: esta prueba arranca como antes de él, con
 -- los 4 tickets de ayer de Pastas Centro.
@@ -87,9 +87,9 @@ select is((select string_agg(a.kind || ':' || a.severity, ',' order by a.kind)
 select is((select a.observed_margin_value || '/' || a.threshold_margin_value || '/' || ch.name
              from pg_temp.a('CAR-PAS-001', 'price_inconsistent') a join menu.sales_channels ch on ch.id = a.channel_id),
           '0.173554/0.150000/PedidosYa', 'PedidosYa a $ 14.200 contra $ 12.100 en salón: 17,4 % con máxima 15 %');
-select is((select a.value_unit || '/' || a.threshold_margin_value || '/' || ch.name
+select is((select a.severity || '/' || a.value_unit || '/' || a.threshold_margin_value || '/' || ch.name
              from pg_temp.a('CAR-PAS-003', 'channel_unprofitable') a join menu.sales_channels ch on ch.id = a.channel_id),
-          'amount/7000.000000/PedidosYa', 'los Ñoquis cumplen en salón y no en PedidosYa: canal no rentable');
+          'red/amount/7000.000000/PedidosYa', 'los Ñoquis cumplen en salón y no en PedidosYa: canal no rentable, en rojo');
 select is((select string_agg(distinct a.kind::text, ',') from menu.alerts a where a.restaurant_id = pg_temp.u(203)),
           'no_recipe', 'Parrilla Centro no tiene política: solo la alarma de costo, ninguna de margen');
 select is((select count(*)::int from menu.alerts a where a.restaurant_id = pg_temp.u(202)
@@ -122,6 +122,21 @@ select ok(exists (select 1 from menu.alert_events e join pg_temp.a('CAR-PAS-001'
           'la historia guarda el cambio de valor');
 select ok(not exists (select 1 from core.notifications n where n.kind = 'menu_alert' and n.created_at = now()),
           'ya era roja: cambia el valor, pero la campana no vuelve a avisar');
+-- Lo que hace la migración de ADR-0082 con las amarillas abiertas: al reevaluarlas pasan a rojas y avisan.
+set local session_replication_role = replica;
+update menu.alerts set severity = 'yellow' where id = (select id from pg_temp.a('CAR-PAS-001', 'cost_drift'));
+set local session_replication_role = origin;
+select pg_temp.ev(2001);
+select ok((select severity = 'red' from pg_temp.a('CAR-PAS-001', 'cost_drift'))
+          and (select count(*) from menu.alert_events e join pg_temp.a('CAR-PAS-001', 'cost_drift') a on a.id = e.alert_id
+                where e.severity = 'red' and e.reason like 'Cambió el valor:%') >= 2
+          and exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(402)
+                       and n.kind = 'menu_alert' and n.created_at = now() and n.title = 'Perdió margen: Spaghetti al fileto')
+          and not exists (select 1 from core.notifications n where n.recipient_user_id = pg_temp.u(404)
+                           and n.kind = 'menu_alert' and n.created_at = now()),
+          'una amarilla abierta que sigue fuera del parámetro pasa a roja, queda en la historia y avisa a Dirección');
+-- El aviso de este paso no se confunde con el de la reapertura de más abajo.
+delete from core.notifications where kind = 'menu_alert' and created_at = now();
 select pg_temp.drift_to(0.133333);
 select pg_temp.ev(2001);
 select ok((select severity = 'red' and observed_margin_value between 0.1332 and 0.1334

@@ -28,7 +28,7 @@ En Platos, «Perdió margen» salía en amarillo con el costo un 23,1 % arriba, 
   - en la base, las alarmas de la carta (`menu.alert_findings`).
   - Igual al límite está dentro.
 - **Cada indicador lleva un tooltip** con su parámetro y dónde se cambia (`policy` de `Metric` y `Kpi`): «Máximo 32 % · se cambia en Precios y Carta → Configuración».
-- **Lo rojo sube solo** a «Requiere atención» del Inicio (las alarmas rojas abiertas de la carta, para quien ve márgenes).
+- **Lo rojo sube solo** a «Requiere atención» del Inicio: «N alarmas críticas de la carta», con su propio enlace a las alarmas. Lo cuenta la base (`menu.critical_alert_count`, con la RLS de las alarmas: márgenes, costos y, en las de ventas, `sales.view`).
 - Las alarmas que no comparan contra un límite siguen amarillas: cambió el nombre en TapTapChef y cae la popularidad (una tendencia). Las de la matriz siguen informativas.
 
 ## En dos partes
@@ -57,5 +57,8 @@ Los que faltan se corrigen en el PR de su módulo, con su tooltip.
 
 ## Consecuencias
 
-- Habrá más rojo que antes, y es lo buscado. La primera revisión después de publicar puede mandar a Dirección varios avisos de alarmas que pasan a rojas.
+- Habrá más rojo que antes, y es lo buscado. La primera revisión después de publicar puede mandar varios avisos de alarmas que pasan a rojas (hasta 5 por persona en ese control; el resto queda en la bandeja y en el mail de las 8:00).
+- Como la fuga por descuentos ahora avisa en la campana, el aviso pide lo mismo que la bandeja y el mail: las alarmas que salen de las ventas llegan solo a quien tiene `sales.view` en el local (`menu.notify_new_red` y el aviso de `menu.set_alert_status`, migración 20261230130000; lo encontró la auditoría de seguridad de este PR).
+- Pendiente aparte: el tooltip no se abre con un toque en el celular (Radix lo cierra al tocar). Se arregla en el componente compartido, en otro PR.
+- Una alarma pospuesta que pasa a roja también avisa (así era antes). Queda para decidir con Joaco si la posposición la calla.
 - Todo indicador nuevo con parámetro usa `thresholdState` y `policy`; ninguna pantalla decide su color sola.

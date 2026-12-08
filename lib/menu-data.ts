@@ -118,6 +118,20 @@ export async function canSeeMargins(restaurantId: string): Promise<boolean> {
   return data === true;
 }
 
+// Las alarmas críticas (rojas) abiertas de la carta que la sesión ve en el local, para «Requiere atención» del Inicio
+// (regla 2 de Soy, ADR-0082). La base cuenta con la RLS de las alarmas: márgenes, costos y, en las de ventas, ventas.
+export async function getCriticalAlertCount(restaurantId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("menu")
+    .rpc("critical_alert_count", { p_restaurant_id: restaurantId });
+  if (error) failed("las alarmas de la carta");
+  return z
+    .number()
+    .int()
+    .parse(data ?? 0);
+}
+
 // ---------------------------------------------------------------------------
 // Ficha del plato
 // ---------------------------------------------------------------------------

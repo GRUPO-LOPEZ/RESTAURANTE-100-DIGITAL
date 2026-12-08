@@ -64,7 +64,7 @@ function Kpi({
         <p className="flex items-center gap-1 text-sm font-medium text-ink-muted">
           {label}
           {policy ? (
-            <InfoTip label={`el parámetro de ${label}`} className="-my-2">
+            <InfoTip label={`el parámetro de ${label}`} className="-my-3 desk:-my-1.5 desk:size-8">
               <span>{policy.text}</span>
               <span className="text-ink-muted">Se cambia en {policy.where}.</span>
             </InfoTip>

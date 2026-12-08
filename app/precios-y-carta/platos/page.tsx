@@ -216,6 +216,8 @@ async function Plates({
     limit: m.maxFoodCost,
     direction: "max",
   });
+  // La suba máxima del costo es del grupo: la misma en todos los platos.
+  const maxDrift = all.find((r) => r.max_drift_rate !== null)?.max_drift_rate ?? null;
 
   // Las condiciones del canal de la tabla, para recalcular la contribución mientras se edita.
   const terms = settings?.channels?.find(
@@ -315,11 +317,11 @@ async function Plates({
           emptyLabel={margins ? "Sin platos con costo y precio" : "Sin datos de costo para vos"}
           status={foodCostState.status}
           statusLabel={foodCostState.label}
-          policy={
-            m.maxFoodCost !== null
-              ? { text: `Máximo ${percent(m.maxFoodCost)}`, where: SETTINGS_WHERE }
-              : undefined
-          }
+          policy={{
+            text:
+              m.maxFoodCost !== null ? `Máximo ${percent(m.maxFoodCost)}` : "Sin máximo cargado",
+            where: SETTINGS_WHERE,
+          }}
           comparison={
             m.maxFoodCost !== null
               ? `Máximo del rubro ${percent(m.maxFoodCost)} · sin ventas, cada plato pesa igual`
@@ -337,7 +339,7 @@ async function Plates({
           status={m.outOfPolicy > 0 ? "bad" : "ok"}
           statusLabel={m.outOfPolicy > 0 ? "Crítico" : "Al día"}
           policy={{
-            text: "Food cost por encima del máximo o contribución debajo de la mínima",
+            text: "El food cost máximo y la contribución mínima que fija cada rubro",
             where: SETTINGS_WHERE,
           }}
           comparison={`de ${m.withPolicy} con política`}
@@ -364,7 +366,17 @@ async function Plates({
           }
           status={m.lostMargin > 0 ? "bad" : "ok"}
           statusLabel={m.lostMargin > 0 ? "Crítico" : "Al día"}
-          policy={{ text: "El costo subió más que la suba máxima", where: SETTINGS_WHERE }}
+          policy={
+            margins
+              ? {
+                  text:
+                    maxDrift !== null
+                      ? `Suba máxima del costo ${percent(maxDrift)}`
+                      : "Sin suba máxima del costo cargada",
+                  where: SETTINGS_WHERE,
+                }
+              : undefined
+          }
           comparison="el costo subió más que la suba máxima"
         />
         <Metric

@@ -6783,6 +6783,10 @@ export type Database = {
         Args: { p_kind: Database["menu"]["Enums"]["alert_kind"] };
         Returns: string;
       };
+      alert_needs_sales: {
+        Args: { p_kind: Database["menu"]["Enums"]["alert_kind"] };
+        Returns: boolean;
+      };
       alert_recipients: { Args: { p_restaurant_id: string; p_roles: string[] }; Returns: string[] };
       alert_value_moved: {
         Args: { p_before: number; p_now: number; p_threshold: number; p_unit: string };
@@ -6887,6 +6891,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      critical_alert_count: { Args: { p_restaurant_id: string }; Returns: number };
       decide_price_batch: {
         Args: { p_batch_id: string; p_comment?: string; p_decision: string };
         Returns: Json;

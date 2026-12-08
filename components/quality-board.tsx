@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Metric } from "@/components/ui/metric";
 import { missingState } from "@/lib/metrics";
 import type { QualityCount } from "@/lib/quality";
+import { cn } from "@/lib/utils";
 
 // Piezas de calidad de datos que comparten Inicio y Calidad (ADR-0033 y ADR-0036): la misma regla y el
 // mismo aspecto en las dos pantallas.
@@ -98,8 +99,62 @@ export function Attention({
 
 // La franja compacta del Inicio (ADR-0045): una sola línea de 44 px que lleva a lo que falta corregir. Las partes ya
 // vienen armadas (calidad, revisiones y recálculo) para que nada agregue otra fila.
-export function AttentionStrip({ parts, href }: { parts: string[]; href: string }) {
-  if (parts.length === 0) return null;
+// links: avisos que llevan a otra pantalla (por ejemplo, las alarmas críticas de la carta, regla 2 de Soy). Van con su
+// propio enlace, a la derecha y sin cortarse, para que cada aviso lleve a los registros que lo originan.
+export function AttentionStrip({
+  parts,
+  href,
+  links = [],
+}: {
+  parts: string[];
+  href: string;
+  links?: { text: string; href: string }[];
+}) {
+  if (parts.length === 0 && links.length === 0) return null;
+  if (links.length > 0) {
+    return (
+      <div
+        role="region"
+        aria-label="Requiere atención"
+        className="flex min-h-touch flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-warn px-4 py-2 text-sm text-warn-ink desk:flex-nowrap"
+      >
+        <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
+        <span className="font-medium">Requiere atención:</span>
+        {parts.length > 0 ? (
+          <Link
+            href={href}
+            title={`${parts.join(" · ")}.`}
+            className="flex min-h-touch min-w-0 basis-full items-center underline-offset-4 hover:underline desk:block desk:min-h-0 desk:flex-1 desk:basis-auto desk:truncate"
+          >
+            {parts.join(" · ")}
+          </Link>
+        ) : null}
+        <span
+          className={cn(
+            "flex basis-full flex-wrap gap-x-2 desk:shrink-0 desk:basis-auto",
+            parts.length === 0 && "desk:flex-1",
+          )}
+        >
+          {links.map((l, i) => (
+            <span key={l.href} className="inline-flex items-center gap-2">
+              {parts.length > 0 || i > 0 ? (
+                <span aria-hidden="true" className={i === 0 ? "hidden desk:inline" : undefined}>
+                  ·
+                </span>
+              ) : null}
+              <Link
+                href={l.href}
+                className="inline-flex min-h-touch items-center gap-1 font-medium underline underline-offset-4 desk:min-h-0"
+              >
+                {l.text}
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+              </Link>
+            </span>
+          ))}
+        </span>
+      </div>
+    );
+  }
   return (
     <div role="region" aria-label="Requiere atención">
       <Link
