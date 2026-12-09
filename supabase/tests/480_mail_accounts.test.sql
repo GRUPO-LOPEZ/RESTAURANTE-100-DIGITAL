@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(33);
+select plan(42);
 
 create function pg_temp.q(p_user uuid, p_sql text)
 returns text
@@ -70,7 +70,7 @@ select is((select count(*)::int from audit.audit_events e where e.table_name = '
   0, 'la auditoría no tiene la contraseña');
 select is(pg_temp.q(pg_temp.u(401), 'select vault_secret_id::text from org.mail_accounts limit 1'),
   'ERROR permission denied for table mail_accounts', 'nadie lee el id del secreto');
-select is(pg_temp.q(pg_temp.u(401), format('select count(*)::text from org.mail_account_credentials(%L)', pg_temp.acc('Compras del grupo'))),
+select is(pg_temp.q(pg_temp.u(401), format('select count(*)::text from purchasing.mail_account_credentials(%L)', pg_temp.acc('Compras del grupo'))),
   'ERROR permission denied for function mail_account_credentials', 'ni las credenciales, que son solo de la función de envío');
 select is(pg_temp.q(pg_temp.u(401), format('select count(*)::text from vault.decrypted_secrets')),
   'ERROR permission denied for schema vault', 'ni Vault');
@@ -78,7 +78,7 @@ select ok(pg_temp.q(pg_temp.u(401), 'select count(*)::text from org.mail_account
   'el Superadministrador ve las tres cuentas (sin la contraseña)');
 
 -- Cambiar sin contraseña deja la anterior; con una nueva, la cambia y queda «sin probar».
-select org.mark_mail_account(pg_temp.acc('Compras del grupo'), 'connected', null);
+select purchasing.mark_mail_account(pg_temp.acc('Compras del grupo'), 'connected', null);
 select is(pg_temp.save(401, pg_temp.acc('Compras del grupo'), '{"name": "Compras del grupo LF"}', ''),
   'applied', 'se cambia el nombre sin tocar la contraseña');
 select is((select s.decrypted_secret || '/' || a.status from vault.decrypted_secrets s
@@ -114,6 +114,22 @@ select alike(pg_temp.q(pg_temp.u(401), format('select org.archive_mail_account(%
 select alike(pg_temp.q(pg_temp.u(401), format('select org.archive_mail_account(%L, %L) ->> ''result''',
                                                pg_temp.acc('Compras Pastas'), 'Ya no se usa')),
   'ERROR Es el correo principal%', 'ni el principal');
+-- Uno sin uso se da de baja, y su contraseña se borra de Vault (no es historia).
+create temp table baja as select id, vault_secret_id from org.mail_accounts where name = 'De Direccion';
+select is(pg_temp.q(pg_temp.u(402), format('select org.archive_mail_account(%L, %L) ->> ''result''',
+                                            (select id from baja), 'Ya no se usa')),
+  'applied', 'Dirección da de baja un correo sin uso');
+select is((select count(*)::int from vault.secrets where id = (select vault_secret_id from baja))
+          + (select count(*)::int from org.mail_accounts where id = (select id from baja) and vault_secret_id is not null),
+  0, 'y su contraseña ya no está en Vault');
+
+-- El servidor: un nombre de verdad, nunca una dirección interna (la función de servidor se conecta a él).
+select alike(pg_temp.save(401, null, '{"name": "IP", "from_address": "a@ejemplo.test", "smtp_host": "10.0.0.5", "smtp_port": 25, "username": "a@ejemplo.test"}', 'clave'),
+  'ERROR Revisá los datos del correo%', 'una IP como servidor no se acepta');
+select alike(pg_temp.save(401, null, '{"name": "Interno", "from_address": "a@ejemplo.test", "smtp_host": "kong", "smtp_port": 587, "username": "a@ejemplo.test"}', 'clave'),
+  'ERROR Revisá los datos del correo%', 'ni un nombre interno sin punto');
+select alike(pg_temp.save(401, null, '{"name": "Prueba fuera", "from_address": "a@ejemplo.test", "smtp_host": "smtp.ejemplo.test", "smtp_port": 1025, "username": "a@ejemplo.test"}', 'clave'),
+  'ERROR Revisá los datos del correo%', 'el puerto de prueba (1025) solo con el Mailpit local');
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Con qué cuenta sale cada mensaje
@@ -123,24 +139,42 @@ select pg_temp.u(48001), pg_temp.u(1), 'email', 'proveedor@ejemplo.test', 'Pedid
   from purchasing.price_lists l limit 1;
 select is((select mail_account_id from purchasing.message_mail_accounts(array[pg_temp.u(48001)])),
   pg_temp.acc('Compras Pastas'), 'un pedido de lista (sin local) sale por el principal');
+insert into purchasing.outbound_messages (id, group_id, channel, target, subject, body, source_table, source_id)
+select pg_temp.u(48002), pg_temp.u(1), 'email', 'proveedor@ejemplo.test', 'Orden de compra', 'Cuerpo', 'purchase_orders', o.id
+  from purchasing.purchase_orders o where o.restaurant_id = pg_temp.u(201) limit 1;
+select is((select mail_account_id from purchasing.message_mail_accounts(array[pg_temp.u(48002)])),
+  pg_temp.acc('Compras del grupo LF'), 'una orden de compra de Demo Pastas Centro sale por el correo del local');
 -- Un mensaje de un local con correo propio sale por el suyo (una fuente con local: un aviso por factura).
 select is(purchasing.message_restaurant('restaurants', pg_temp.u(201)), null::uuid,
-  'una tabla fuera de los esquemas de mensajes no se consulta');
+  'una tabla que no está en la lista no se consulta');
 update org.mail_accounts set is_primary = false where is_primary;
 select is((select mail_account_id from purchasing.message_mail_accounts(array[pg_temp.u(48001)])),
   null::uuid, 'sin principal ni correo del local, ninguno: queda en cola');
+update purchasing.outbound_messages set attempts = 2 where id = pg_temp.u(48001);
+select purchasing.release_messages(array[pg_temp.u(48001)]);
+select is((select attempts || '/' || (next_attempt_at > now()) from purchasing.outbound_messages where id = pg_temp.u(48001)),
+  '1/true', 'sin cuenta vuelve a la cola sin gastar el intento');
+select is(has_function_privilege('authenticated', 'purchasing.message_mail_accounts(uuid[])', 'execute')
+          or has_function_privilege('authenticated', 'purchasing.release_messages(uuid[])', 'execute'),
+  false, 'las funciones del envío no son de las personas');
+select ok(has_function_privilege('service_role', 'purchasing.message_mail_accounts(uuid[])', 'execute')
+          and has_function_privilege('service_role', 'purchasing.release_messages(uuid[])', 'execute'),
+  'son de la clave de servidor');
 
 -- La lista de funciones con grant a authenticated (la 050) suma las nuevas; esta prueba lo deja anotado.
 select ok(has_function_privilege('authenticated', 'org.can_manage_mail_account(uuid)', 'execute'),
   'probar la conexión lo pregunta la sesión de la persona');
 
--- La función de envío entra a org solo para pedir las credenciales y marcar el estado: ninguna tabla.
-select ok(has_schema_privilege('service_role', 'org', 'usage'), 'la clave de servidor entra al esquema org');
+-- La función de envío no entra a org (M5): sus funciones del correo están en purchasing, y no toca tablas de org.
+select ok(not has_schema_privilege('service_role', 'org', 'usage')
+          and has_function_privilege('service_role', 'purchasing.mail_account_credentials(uuid)', 'execute')
+          and not has_function_privilege('authenticated', 'purchasing.mail_account_credentials(uuid)', 'execute'),
+  'la clave de servidor pide las credenciales desde purchasing, sin entrar a org');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'org' and c.relkind in ('r', 'v', 'm')
               and (has_table_privilege('service_role', c.oid, 'select') or has_table_privilege('service_role', c.oid, 'insert')
                    or has_table_privilege('service_role', c.oid, 'update') or has_table_privilege('service_role', c.oid, 'delete'))),
-  0, 'pero no lee ni escribe ninguna tabla de org');
+  0, 'y no lee ni escribe ninguna tabla de org');
 
 select * from finish();
 rollback;

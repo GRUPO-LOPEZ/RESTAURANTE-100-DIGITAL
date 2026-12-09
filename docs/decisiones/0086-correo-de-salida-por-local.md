@@ -40,9 +40,9 @@
   - `save_mail_account`, `archive_mail_account` y `set_restaurant_mail_account`, con motivo y auditoría;
   - la baja se rechaza si la cuenta es la principal o la usa un local, y dice cuáles.
 - **Funciones solo para la clave de servidor:**
-  - `mail_account_credentials` (la contraseña descifrada) y `mark_mail_account`;
+  - `purchasing.mail_account_credentials` (la contraseña descifrada) y `purchasing.mark_mail_account`;
   - `purchasing.message_mail_accounts` (la cuenta de cada mensaje: la del local, sacada de la fila de origen, o la principal) y `release_messages` (devuelve a la cola sin gastar el intento);
-  - para eso la clave de servidor entra al esquema `org` (`usage`), sin permisos sobre ninguna tabla. La pgTAP 480 lo controla.
+  - van en `purchasing`, como el resto de la función de envío: la clave de servidor no entra al esquema `org` (M5; lo controlan la 030 y la 040). Una primera versión le daba `usage` sobre `org` y esas pruebas lo frenaron.
 - **No se agregó `outbound_messages.restaurant_id`** (desvío del plan): el local se calcula al despachar desde la fila que originó el mensaje.
 
 ### Las funciones de servidor

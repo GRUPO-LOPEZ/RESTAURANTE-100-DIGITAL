@@ -7,6 +7,10 @@ import { ToggleField } from "@/components/ui/toggle-field";
 import { MAIL_PORTS } from "@/lib/forms/schemas";
 import type { MailAccountRow } from "@/lib/mail-accounts";
 
+// El 1025 es el Mailpit de la máquina de desarrollo: en staging y producción no se ofrece (la base tampoco lo acepta).
+const LOCAL = /127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+const PORTS = MAIL_PORTS.filter((p) => LOCAL || p !== "1025");
+
 const PORT_LABELS: Record<(typeof MAIL_PORTS)[number], string> = {
   "465": "465 (Gmail)",
   "587": "587",
@@ -73,7 +77,7 @@ export function MailAccountForm({
           hint={
             account
               ? "Guardada. Escribí una nueva solo para cambiarla."
-              : "Las 16 letras que da Google (la guía dice cómo)."
+              : "Las 16 letras que da Google."
           }
           type="password"
           autoComplete="new-password"
@@ -85,7 +89,7 @@ export function MailAccountForm({
           id={`${p}-principal`}
           name="is_primary"
           label="Principal del grupo"
-          hint="Lo usan los mails que no son de un local y los locales sin correo propio."
+          hint="Para los mails sin local y los locales sin correo."
           defaultValue={account?.isPrimary ?? Boolean(firstOne)}
         />
         <FormTextarea
@@ -112,7 +116,7 @@ export function MailAccountForm({
             id={`${p}-puerto`}
             name="smtp_port"
             label="Puerto"
-            options={MAIL_PORTS.map((v) => ({ value: v, label: PORT_LABELS[v] }))}
+            options={PORTS.map((v) => ({ value: v, label: PORT_LABELS[v] }))}
             defaultValue={String(account?.smtpPort ?? 465)}
           />
         </div>

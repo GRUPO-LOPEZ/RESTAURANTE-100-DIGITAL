@@ -27,6 +27,7 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
        - pantallas: solapa «Correos» del Panel y «Correo de salida» en la ficha del local (aparte del guardado de la ficha, por el PR 5);
        - probado: envío real contra Mailpit desde la cuenta cargada, pgTAP 480 (33) y completa, Vitest, Playwright `correos.spec.ts` y las del Panel;
        - guía de Soy: `docs/guias/correo-de-salida-soy.md`. Al publicar: Soy carga el principal y después se borran los secretos `SMTP_*`; publicar `mail-check`;
+  - **Para un PR aparte (decisión de Joaco del 2026-12-09):** los rubros de Recetas, al panel fijo de la izquierda (criterio 7 de Soy). Hoy son tarjetas: 15 rubros ocupan 3 filas y, para que la tabla no quede en 0 px, el PR 5 le dio un mínimo de 24 rem, así que el listado puede necesitar scroll de página;
   6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);
   7. C2 a C7 y PC1 a PC3 (incluye cambiar «deriva» por «suba del costo» en el aviso por factura);
   8. C1, facturas con IA: primero el ADR y la charla con Imanol;

@@ -122,7 +122,7 @@ export async function setRestaurantMailAccountAction(
   const raw = formData.get("mail_account_id");
   const account = raw === "" || raw === null ? null : uuid.safeParse(raw);
   if (account && !account.success) return { status: "bad", message: "Elegí el correo." };
-  const fields = schemas.mailAccountArchive.safeParse(formValues(formData));
+  const fields = schemas.restaurantMailAccount.safeParse(formValues(formData));
   if (!fields.success) return invalid(fields.error);
   const client = await createClient();
   const { data, error } = await client.schema("org").rpc("set_restaurant_mail_account", {

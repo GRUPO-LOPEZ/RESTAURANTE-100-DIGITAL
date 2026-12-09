@@ -136,6 +136,7 @@ async function Accounts() {
           <ActionForm
             action={checkMailAccountAction}
             submitLabel="Probar conexión"
+            submitName={`Probar conexión de ${a.name}`}
             variant="outline"
             pendingLabel="Probando…"
           >

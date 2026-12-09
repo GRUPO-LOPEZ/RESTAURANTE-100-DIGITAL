@@ -3,15 +3,22 @@
 //      (DISPATCH_SECRET). Cualquier otra llamada recibe 401.
 //   2) Toma hasta 20 mensajes con purchasing.next_messages_to_send (clave de servidor, que solo vive acá).
 //   3) Pregunta con qué cuenta sale cada uno (purchasing.message_mail_accounts: la del local o la principal del
-//      grupo), pide las credenciales de esa cuenta (org.mail_account_credentials, la contraseña sale de Vault) y los
-//      manda por SMTP. Marca cada mensaje (purchasing.mark_message) y el estado de la cuenta (org.mark_mail_account).
+//      grupo), pide las credenciales de esa cuenta (purchasing.mail_account_credentials, la contraseña sale de Vault) y los
+//      manda por SMTP. Marca cada mensaje (purchasing.mark_message) y el estado de la cuenta (purchasing.mark_mail_account).
 //   4) Un mensaje sin cuenta vuelve a la cola sin gastar intentos (purchasing.release_messages).
 // La contraseña nunca llega al repo, a la app, al navegador ni a los errores que se guardan (se ocultan con safeError).
 import nodemailer from "npm:nodemailer@10.6.1";
 
 import { SUPABASE_URL, json, serviceHeaders } from "../_shared/http.ts";
 import { safeError as redact, sameSecret, usableSecret } from "../_shared/guard.ts";
-import { type MailAccount, groupByAccount, transportOptions } from "../_shared/mail.ts";
+import {
+  type MailAccount,
+  accountSecrets,
+  groupByAccount,
+  mailErrorLabel,
+  serverProblem,
+  transportOptions,
+} from "../_shared/mail.ts";
 
 // Solo en la máquina de desarrollo (la base local se llama kong:8000): una clave de prueba y, para los mensajes sin
 // cuenta, Mailpit. En staging y producción los mensajes sin cuenta quedan en cola hasta que se cargue el correo.
@@ -44,12 +51,15 @@ async function rpc(schema: string, fn: string, args: Record<string, unknown>): P
 type Message = { id: string; target: string; subject: string; body: string };
 
 async function sendAll(account: MailAccount, messages: Message[]) {
-  const hide = (e: unknown) => redact(e, [account.password, account.username]);
+  const hide = (e: unknown) => redact(e, accountSecrets(account));
   const transport = nodemailer.createTransport(transportOptions(account, LOCAL));
   let sent = 0;
   let failed = 0;
-  let lastError = "";
-  for (const m of messages) {
+  // Fuera de local, nunca a una dirección interna (ADR-0086). Lo que se guarda es un texto fijo en español; el error
+  // real va al registro de la función, sin datos de la cuenta.
+  const problem = await serverProblem(account.smtp_host, LOCAL, (h, t) => Deno.resolveDns(h, t));
+  let lastError = problem ?? "";
+  for (const m of problem ? [] : messages) {
     // El envío y la marca van separados: si el mail salió y falla la marca, no se lo da por fallido (se reenviaría).
     // La entrega es «al menos una vez» (ADR-0072).
     let delivered = false;
@@ -63,7 +73,8 @@ async function sendAll(account: MailAccount, messages: Message[]) {
       delivered = true;
     } catch (e) {
       failed++;
-      lastError = hide(e);
+      lastError = mailErrorLabel(e);
+      console.error(`dispatch-messages: ${m.id}: ${hide(e)}`);
       await rpc("purchasing", "mark_message", {
         p_id: m.id,
         p_sent: false,
@@ -83,12 +94,17 @@ async function sendAll(account: MailAccount, messages: Message[]) {
   }
   // El estado que ve el Panel: conectado si salió alguno; si fallaron todos, el último motivo.
   if (account.id) {
-    await rpc("org", "mark_mail_account", {
+    await rpc("purchasing", "mark_mail_account", {
       p_id: account.id,
       p_status: sent > 0 ? "connected" : "failing",
       p_detail: sent > 0 ? null : lastError,
     }).catch(() => null);
   }
+  // Con un servidor que no se usa, los mensajes vuelven a la cola sin gastar intentos: salen cuando se corrija.
+  if (problem)
+    await rpc("purchasing", "release_messages", { p_ids: messages.map((m) => m.id) }).catch(
+      () => null,
+    );
   return { sent, failed };
 }
 
@@ -118,7 +134,7 @@ Deno.serve(async (req) => {
   for (const [accountId, list] of byAccount) {
     let account: MailAccount | undefined;
     try {
-      const rows = (await rpc("org", "mail_account_credentials", {
+      const rows = (await rpc("purchasing", "mail_account_credentials", {
         p_id: accountId,
       })) as MailAccount[];
       account = rows[0];

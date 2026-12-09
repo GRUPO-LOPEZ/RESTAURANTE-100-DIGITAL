@@ -2,24 +2,36 @@
 //   1) La llama la app con la sesión de la persona. La base decide si puede (org.can_manage_mail_account, con su JWT).
 //   2) Con la clave de servidor pide las credenciales (la contraseña sale de Vault) y entra al servidor de correo sin
 //      mandar nada (verify).
-//   3) Guarda «Conectado» o «No conecta» con la fecha (org.mark_mail_account) y devuelve solo eso y el motivo, sin el
+//   3) Guarda «Conectado» o «No conecta» con la fecha (purchasing.mark_mail_account) y devuelve solo eso y el motivo, sin el
 //      usuario ni la contraseña.
 import nodemailer from "npm:nodemailer@10.6.1";
 
 import { ANON_KEY, SUPABASE_URL, json, serviceHeaders } from "../_shared/http.ts";
 import { safeError } from "../_shared/guard.ts";
-import { type MailAccount, transportOptions } from "../_shared/mail.ts";
+import {
+  type MailAccount,
+  accountSecrets,
+  mailErrorLabel,
+  serverProblem,
+  transportOptions,
+} from "../_shared/mail.ts";
 
 const LOCAL = SUPABASE_URL.startsWith("http://kong:8000");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// La pregunta del permiso va a org con la sesión de la persona; las credenciales y el estado, a purchasing con la clave
+// de servidor (que no entra a org, M5).
 async function orgRpc(fn: string, args: Record<string, unknown>, userToken?: string) {
   const headers: Record<string, string> = userToken
     ? { apikey: ANON_KEY, authorization: `Bearer ${userToken}` }
     : serviceHeaders();
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { ...headers, "content-type": "application/json", "content-profile": "org" },
+    headers: {
+      ...headers,
+      "content-type": "application/json",
+      "content-profile": userToken ? "org" : "purchasing",
+    },
     body: JSON.stringify(args),
   });
   if (!res.ok) throw new Error(`${fn}: ${res.status}`);
@@ -57,14 +69,18 @@ Deno.serve(async (req) => {
   }
   if (!account) return json(404, { error: "not_found", message: "No encontramos ese correo." });
 
-  let status: "connected" | "failing" = "connected";
-  let detail: string | null = null;
-  try {
-    await nodemailer.createTransport(transportOptions(account, LOCAL)).verify();
-  } catch (e) {
-    status = "failing";
-    detail = safeError(e, [account.password, account.username]);
+  // Fuera de local, nunca a una dirección interna. El motivo que se guarda es un texto fijo; el error real va al
+  // registro de la función, sin datos de la cuenta.
+  let detail = await serverProblem(account.smtp_host, LOCAL, (h, t) => Deno.resolveDns(h, t));
+  if (!detail) {
+    try {
+      await nodemailer.createTransport(transportOptions(account, LOCAL)).verify();
+    } catch (e) {
+      detail = mailErrorLabel(e);
+      console.error(`mail-check: ${safeError(e, accountSecrets(account))}`);
+    }
   }
+  const status: "connected" | "failing" = detail ? "failing" : "connected";
   try {
     await orgRpc("mark_mail_account", { p_id: id, p_status: status, p_detail: detail });
   } catch {

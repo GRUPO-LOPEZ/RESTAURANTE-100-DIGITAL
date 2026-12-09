@@ -8352,21 +8352,6 @@ export type Database = {
       };
       legal_entity_sheet_stamp_internal: { Args: { p_id: string }; Returns: string };
       legal_entity_sheet_state: { Args: { p_id: string }; Returns: Json };
-      mail_account_credentials: {
-        Args: { p_id: string };
-        Returns: {
-          from_address: string;
-          id: string;
-          password: string;
-          smtp_host: string;
-          smtp_port: number;
-          username: string;
-        }[];
-      };
-      mark_mail_account: {
-        Args: { p_detail: string; p_id: string; p_status: Database["org"]["Enums"]["mail_status"] };
-        Returns: undefined;
-      };
       peek_brand_code: { Args: { p_group_id: string; p_word: string }; Returns: string };
       peek_restaurant: { Args: { p_brand_id: string; p_zone: string }; Returns: Json };
       reopen_restaurant: { Args: { p_id: string; p_reason: string }; Returns: undefined };
@@ -10628,6 +10613,21 @@ export type Database = {
       list_frequency_days: {
         Args: { p_frequency: Database["purchasing"]["Enums"]["list_frequency"] };
         Returns: number;
+      };
+      mail_account_credentials: {
+        Args: { p_id: string };
+        Returns: {
+          from_address: string;
+          id: string;
+          password: string;
+          smtp_host: string;
+          smtp_port: number;
+          username: string;
+        }[];
+      };
+      mark_mail_account: {
+        Args: { p_detail: string; p_id: string; p_status: string };
+        Returns: undefined;
       };
       mark_message: { Args: { p_error?: string; p_id: string; p_sent: boolean }; Returns: Json };
       match_article: {

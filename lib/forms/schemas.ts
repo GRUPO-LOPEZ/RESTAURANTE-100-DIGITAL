@@ -797,6 +797,7 @@ export const schemas = {
   mailAccountNew: mailAccountSchema(true),
   mailAccountEdit: mailAccountSchema(false),
   mailAccountArchive: z.object({ reason: reasonField }),
+  restaurantMailAccount: z.object({ reason: reasonField }),
 } as const;
 
 export type FormSchemaName = keyof typeof schemas;

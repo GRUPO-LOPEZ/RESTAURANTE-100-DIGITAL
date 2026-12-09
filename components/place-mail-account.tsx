@@ -29,9 +29,8 @@ export async function PlaceMailAccount({
   if (choices.length === 0 && !place.mail_account_id) {
     return (
       <Block>
-        <p className="text-sm text-ink">
-          Todavía no hay correos cargados: los mails de Compras quedan en cola. Los carga Dirección
-          en Panel de control → Correos.
+        <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
+          Sin correos cargados <Badge status="warn">Quedan en cola</Badge>
         </p>
       </Block>
     );
@@ -67,8 +66,8 @@ export async function PlaceMailAccount({
         >
           <ActionForm
             action={setRestaurantMailAccountAction}
-            schema="mailAccountArchive"
-            submitLabel="Guardar"
+            schema="restaurantMailAccount"
+            submitLabel="Guardar cambios"
           >
             <input type="hidden" name="placeId" value={placeId} />
             {options.length <= 5 ? (

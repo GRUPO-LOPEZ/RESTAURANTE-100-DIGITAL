@@ -21,6 +21,7 @@ export function ActionForm({
   variant = "default",
   warnUnsaved = false,
   stickySubmit = false,
+  submitName,
   children,
   className,
 }: {
@@ -33,6 +34,8 @@ export function ActionForm({
   warnUnsaved?: boolean;
   // El botón y el aviso quedan fijos abajo (un panel que se desplaza).
   stickySubmit?: boolean;
+  // Nombre accesible del botón cuando se repite en cada fila ("Probar conexión de Compras RAGU"); contiene el texto.
+  submitName?: string;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -62,6 +65,7 @@ export function ActionForm({
           type="submit"
           variant={variant}
           disabled={form.pending}
+          aria-label={submitName}
           className={cn("w-full sm:w-auto", stickySubmit && "self-start")}
         >
           {form.pending ? pendingLabel : submitLabel}

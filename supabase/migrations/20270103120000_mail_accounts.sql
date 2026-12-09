@@ -55,7 +55,12 @@ create table org.mail_accounts (
   constraint mail_accounts_name_check check (length(btrim(name)) between 1 and 80),
   constraint mail_accounts_from_check check (from_address ~* '^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$'
                                               and length(from_address) <= 200),
-  constraint mail_accounts_host_check check (smtp_host ~ '^[A-Za-z0-9.-]{1,200}$'),
+  -- Un nombre de servidor de verdad (con punto, sin IP ni nombres internos): la función de servidor se conecta a él y
+  -- no tiene que servir para tantear la red interna. La única excepción es el Mailpit local (inbucket:1025).
+  constraint mail_accounts_host_check check (
+    (length(smtp_host) <= 200 and smtp_host ~ '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' and smtp_host !~ '^[0-9.]+$'
+     and lower(smtp_host) !~ '(^|\.)(localhost|local|internal|localdomain)$' and smtp_port <> 1025)
+    or (smtp_host = 'inbucket' and smtp_port = 1025)),
   constraint mail_accounts_port_check check (smtp_port in (25, 465, 587, 1025, 2525)),
   constraint mail_accounts_username_check check (length(btrim(username)) between 1 and 200),
   constraint mail_accounts_detail_check check (status_detail is null or length(status_detail) <= 300),
@@ -149,7 +154,7 @@ begin
   if p_id is null and v_password is null then
     raise exception 'Escribí la contraseña de aplicación del correo.' using errcode = '22023';
   end if;
-  if v_password is not null and (length(v_password) > 200 or v_password ~ '[\r\n]') then
+  if v_password is not null and (length(v_password) > 200 or v_password ~ '[[:cntrl:]]') then
     raise exception 'La contraseña no es válida.' using errcode = '22023';
   end if;
   perform core.set_change_context(p_reason, 'manual');
@@ -235,6 +240,9 @@ begin
       using errcode = '23514';
   end if;
   perform core.set_change_context(p_reason, 'manual');
+  -- La contraseña no es historia: al dar de baja se borra de Vault (la fila queda, sin secreto).
+  update org.mail_accounts set vault_secret_id = null where id = p_id;
+  delete from vault.secrets where id = v_acc.vault_secret_id;
   update org.mail_accounts set deleted_at = now(), deleted_by = core.current_actor_id() where id = p_id;
   return jsonb_build_object('result', 'applied', 'id', p_id);
 end
@@ -293,7 +301,7 @@ grant execute on function org.can_manage_mail_account(uuid) to authenticated;
 -- Solo para la clave de servidor (las funciones de envío y de prueba).
 -- ---------------------------------------------------------------------------------------------------------------------
 -- La cuenta con su contraseña descifrada. Nunca se otorga a una persona.
-create function org.mail_account_credentials(p_id uuid)
+create function purchasing.mail_account_credentials(p_id uuid)
 returns table (id uuid, from_address text, smtp_host text, smtp_port integer, username text, password text)
 language sql
 stable
@@ -305,61 +313,60 @@ as $$
     join vault.decrypted_secrets s on s.id = a.vault_secret_id
    where a.id = p_id and a.deleted_at is null;
 $$;
-comment on function org.mail_account_credentials(uuid) is
+comment on function purchasing.mail_account_credentials(uuid) is
   'Solo para la clave de servidor: los datos de una cuenta de correo con su contraseña de Vault, para mandar o probar.';
-revoke execute on function org.mail_account_credentials(uuid) from public, anon, authenticated;
--- La función de envío entra al esquema org solo para estas dos funciones (no tiene permisos sobre sus tablas).
-grant usage on schema org to service_role;
-grant execute on function org.mail_account_credentials(uuid) to service_role;
+revoke execute on function purchasing.mail_account_credentials(uuid) from public, anon, authenticated;
+-- Van en purchasing, como las demás de la función de envío: la clave de servidor no entra al esquema org (M5).
+grant execute on function purchasing.mail_account_credentials(uuid) to service_role;
 
 -- Marca el estado de una cuenta (después de probarla o de un envío).
-create function org.mark_mail_account(p_id uuid, p_status org.mail_status, p_detail text)
+-- El estado llega como texto: la clave de servidor no entra a org (M5) y no puede usar el tipo org.mail_status.
+create function purchasing.mark_mail_account(p_id uuid, p_status text, p_detail text)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_status org.mail_status;
 begin
+  if p_status not in ('connected', 'failing') then
+    raise exception 'Estado de correo inválido.' using errcode = '22023';
+  end if;
+  v_status := p_status::org.mail_status;
   perform core.set_change_context('Estado del correo de salida', 'edge_function');
   update org.mail_accounts
-     set status = p_status, status_checked_at = now(),
-         status_detail = case when p_status = 'connected' then null else left(p_detail, 300) end
+     set status = v_status, status_checked_at = now(),
+         status_detail = case when v_status = 'connected' then null else left(p_detail, 300) end
    where id = p_id and deleted_at is null
-     and (status is distinct from p_status or status_checked_at is null
+     and (status is distinct from v_status or status_checked_at is null
           or status_checked_at < now() - interval '1 hour'
           or status_detail is distinct from left(p_detail, 300));
 end
 $$;
-comment on function org.mark_mail_account(uuid, org.mail_status, text) is
+comment on function purchasing.mark_mail_account(uuid, text, text) is
   'Solo para la clave de servidor: marca si una cuenta de correo conecta o no (con el motivo resumido).';
-revoke execute on function org.mark_mail_account(uuid, org.mail_status, text) from public, anon, authenticated;
-grant execute on function org.mark_mail_account(uuid, org.mail_status, text) to service_role;
+revoke execute on function purchasing.mark_mail_account(uuid, text, text) from public, anon, authenticated;
+grant execute on function purchasing.mark_mail_account(uuid, text, text) to service_role;
 
 -- El local de un mensaje: el del registro que lo originó, si esa tabla tiene local (por ejemplo, el aviso por factura
 -- o el de la contribución por cubierto). Los pedidos de lista y los resúmenes por persona no tienen.
 create function purchasing.message_restaurant(p_source_table text, p_source_id uuid)
 returns uuid
-language plpgsql
+language sql
 stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_schema text;
-  v_id     uuid;
-begin
-  select c.table_schema into v_schema
-    from information_schema.columns c
-   where c.table_name = p_source_table and c.column_name = 'restaurant_id'
-     and c.table_schema in ('purchasing', 'menu', 'sales')
-   order by c.table_schema
-   limit 1;
-  if v_schema is null then
-    return null;
-  end if;
-  execute format('select restaurant_id from %I.%I where id = $1', v_schema, p_source_table) into v_id using p_source_id;
-  return v_id;
-end
+  -- Una lista explícita de las tablas de Compras que tienen local (las demás, como los pedidos de lista o los mails
+  -- de la carta, salen por el principal). Una tabla nueva que encole mensajes de un local se suma acá.
+  select case p_source_table
+           when 'purchase_orders' then (select restaurant_id from purchasing.purchase_orders where id = p_source_id)
+           when 'invoices'        then (select restaurant_id from purchasing.invoices where id = p_source_id)
+           when 'receipts'        then (select restaurant_id from purchasing.receipts where id = p_source_id)
+           when 'payments'        then (select restaurant_id from purchasing.payments where id = p_source_id)
+           when 'payment_orders'  then (select restaurant_id from purchasing.payment_orders where id = p_source_id)
+         end
 $$;
 comment on function purchasing.message_restaurant(text, uuid) is
   'Interna: el local del registro que originó un mensaje, si su tabla tiene local; si no, null.';

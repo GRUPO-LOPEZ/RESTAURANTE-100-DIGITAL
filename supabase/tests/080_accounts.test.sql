@@ -46,8 +46,8 @@ select is(
   (select array_agg(n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname collate "C")
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('core', 'org', 'audit', 'workflow') and has_function_privilege('service_role', p.oid, 'execute')),
-  array['core.login_status', 'core.record_failed_login', 'org.mail_account_credentials', 'org.mark_mail_account'],
-  'la clave de servidor solo consulta el bloqueo, anota los fallos de ingreso y usa los correos de salida (ADR-0086)'
+  array['core.login_status', 'core.record_failed_login'],
+  'la clave de servidor solo consulta el bloqueo y anota los fallos de ingreso'
 );
 select ok(has_function_privilege('supabase_auth_admin', 'core.custom_access_token_hook(jsonb)', 'execute')
           and not has_function_privilege('authenticated', 'core.custom_access_token_hook(jsonb)', 'execute')
