@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Facturas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#3D5E9F;text-decoration:none}a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;display:flex;font-family:Inter,system-ui,sans-serif;color:#1F2937;background:#F7F8FA;font-size:14px;overflow:hidden">
+  <nav aria-label="Menú (contraído)" style="width:68px;flex:none;background:#22304A;color:#D6DEEC;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:12px;font-size:12px">
+    <span style="font-weight:600;color:#FFFFFF;font-size:14px;padding-bottom:8px">LF</span>
+    <a href="Main.dc.html" style="color:#2F4F8F;background:#EAF0FB;border-radius:8px;padding:6px 4px">Fact.</a>
+    <a href="Pagos.dc.html" style="color:#D6DEEC;background:transparent;border-radius:8px;padding:6px 4px">Pagos</a>
+  </nav>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="height:64px;flex:none;background:#FFFFFF;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;gap:16px;padding:0 32px;box-sizing:border-box">
+      <span style="color:#6B7280">Grupo LF › <span style="color:#1F2937">Facturas</span></span>
+      <span style="margin-left:auto;font-weight:500">Local</span>
+      <span style="border:1px solid #E5E7EB;border-radius:8px;padding:8px 12px">Demo Pastas Centro</span>
+    </header>
+    <main style="flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:20px 32px 24px;box-sizing:border-box">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h1 style="margin:0;font-size:28px;font-weight:600">Facturas</h1>
+        <span style="color:#6B7280">¿Qué hay para revisar y pagar?</span>
+        <button style="margin-left:auto;height:40px;padding:0 16px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Cargar a mano</button>
+        <button style="height:40px;padding:0 16px;border-radius:8px;border:0;background:#4A6FB8;color:#FFFFFF;font-size:14px;font-weight:500">+ Subir factura (foto o PDF)</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+          <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+              <span style="color:#6B7280;font-size:13px">{{k.label}}</span>
+              <span style="font-size:24px;font-weight:600;font-variant-numeric:tabular-nums">{{k.value}}</span>
+            </div>
+            <span style="margin-left:auto;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:{{k.bg}};color:{{k.fg}}">{{k.state}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex:1;min-height:0;display:flex;gap:16px">
+        <aside aria-label="Proveedores" style="width:200px;flex:none;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:12px 8px;display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:13px;color:#6B7280;padding:4px 8px 8px">Proveedores</span>
+          <sc-for list="{{provs}}" as="p" hint-placeholder-count="5">
+            <button style="display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:8px;padding:8px;font-size:14px;background:{{p.bg}};color:{{p.fg}}"><span>{{p.name}}</span><span style="font-variant-numeric:tabular-nums">{{p.n}}</span></button>
+          </sc-for>
+        </aside>
+        <section style="flex:1;min-width:0;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;display:flex;flex-direction:column">
+          <div style="display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #E5E7EB;flex-wrap:wrap">
+            <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+              <button aria-pressed="{{f.on}}" style="height:32px;padding:0 12px;border-radius:8px;font-size:13px;border:1px solid {{f.bd}};background:{{f.bg}};color:{{f.fg}}">{{f.label}}</button>
+            </sc-for>
+            <span style="margin-left:auto;color:#6B7280;font-size:13px">Este mes · 9 facturas</span>
+          </div>
+          <div style="flex:1;min-height:0;overflow:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:14px">
+              <thead><tr style="color:#6B7280;font-size:13px;text-align:left">
+                <th style="padding:10px 16px;font-weight:500">Comprobante</th>
+                <th style="padding:10px 8px;font-weight:500;text-align:right">Total</th>
+                <th style="padding:10px 8px;font-weight:500">Vence</th>
+                <th style="padding:10px 8px;font-weight:500">Estado</th>
+                <th style="padding:10px 16px;font-weight:500;text-align:right">Qué hacer</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+                  <tr style="border-top:1px solid #E5E7EB;background:{{r.rowBg}}">
+                    <td style="padding:10px 16px"><div style="font-weight:500">{{r.num}}</div><div style="color:#6B7280;font-size:13px">{{r.prov}}</div></td>
+                    <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap">{{r.total}}</td>
+                    <td style="padding:10px 8px;white-space:nowrap;font-variant-numeric:tabular-nums">{{r.vence}}</td>
+                    <td style="padding:10px 8px"><span style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:{{r.sbg}};color:{{r.sfg}};white-space:nowrap">{{r.estado}}</span></td>
+                    <td style="padding:10px 16px;text-align:right;white-space:nowrap"><button style="height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;border:1px solid {{r.abd}};background:{{r.abg}};color:{{r.afg}}">{{r.accion}}</button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <aside aria-label="Vista previa" style="width:360px;flex:none;background:#FFFFFF;border:1px solid #4A6FB8;border-radius:10px;display:flex;flex-direction:column;overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid #E5E7EB;display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;gap:8px"><strong style="font-size:16px">Factura A 0002-00010602</strong><span style="margin-left:auto;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:#FEF3C7;color:#92400E">Observada</span></div>
+            <span style="color:#6B7280;font-size:13px">Frigorífico El Corral · 18/11/2026 · $ 34.129,82</span>
+          </div>
+          <div style="padding:12px 16px;display:flex;gap:12px">
+            <div aria-label="Foto de la factura" style="width:110px;height:146px;flex:none;border:1px solid #E5E7EB;border-radius:6px;background:#FFFFFF;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px">
+              <div style="height:8px;width:60%;background:#D1D5DB;border-radius:2px"></div><div style="height:5px;background:#E5E7EB"></div><div style="height:5px;width:80%;background:#E5E7EB"></div><div style="height:30px;border:1px solid #E5E7EB;margin-top:4px"></div><div style="height:5px;background:#E5E7EB"></div><div style="height:5px;width:50%;background:#E5E7EB;margin-left:auto"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:0">
+              <span style="font-weight:500">Controles</span>
+              <span><span style="color:#166534;font-weight:600">✓</span> Cantidad: igual a lo recibido</span>
+              <span><span style="color:#991B1B;font-weight:600">✕</span> Precio: $ 90 de más por envase</span>
+              <span><span style="color:#166534;font-weight:600">✓</span> Totales e IVA cierran</span>
+              <span><span style="color:#166534;font-weight:600">✓</span> CAE válido</span>
+            </div>
+          </div>
+          <div style="margin:0 16px;background:#FEE2E2;color:#991B1B;border-radius:8px;padding:10px 12px;font-size:13px">Cobra $ 90 de más en el cajón de osobuco contra la lista vigente. Falta la nota de crédito.</div>
+          <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;margin-top:auto">
+            <label for="nota" style="font-size:13px;font-weight:500">Comentario</label>
+            <input id="nota" placeholder="Por ejemplo: pedida la nota al vendedor" style="height:36px;border:1px solid #E5E7EB;border-radius:8px;padding:0 10px;font-size:14px;font-family:inherit">
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <button style="height:40px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Pedir nota de crédito</button>
+              <button style="height:40px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Dar conforme igual</button>
+              <button style="height:40px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Pagar</button>
+              <a href="Factura.dc.html" style="height:40px;border-radius:8px;background:#4A6FB8;color:#FFFFFF;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center">Abrir completa</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = {
+      ok: ['#DCFCE7', '#166534'], warn: ['#FEF3C7', '#92400E'], bad: ['#FEE2E2', '#991B1B'],
+      info: ['#DBEAFE', '#1E40AF'], review: ['#EDE9FE', '#5B21B6'], none: ['#F1F2F4', '#4B5563']
+    };
+    const prim = { abg: '#4A6FB8', afg: '#FFFFFF', abd: '#4A6FB8' };
+    const sec = { abg: '#FFFFFF', afg: '#1F2937', abd: '#E5E7EB' };
+    const row = (num, prov, total, vence, estado, s, accion, primary, sel) => ({
+      num, prov, total, vence, estado, sbg: st[s][0], sfg: st[s][1], accion,
+      ...(primary ? prim : sec), rowBg: sel ? '#EAF0FB' : '#FFFFFF'
+    });
+    return {
+      kpis: [
+        { label: 'Para revisar', value: '3', state: 'Atención', bg: st.warn[0], fg: st.warn[1] },
+        { label: 'Observadas', value: '2', state: 'Atención', bg: st.warn[0], fg: st.warn[1] },
+        { label: 'Vencidas', value: '$ 17.600', state: 'Crítico', bg: st.bad[0], fg: st.bad[1] },
+        { label: 'Vencen esta semana', value: '$ 41.200', state: 'Al día', bg: st.ok[0], fg: st.ok[1] }
+      ],
+      provs: [
+        { name: 'Todos', n: 9, bg: '#EAF0FB', fg: '#2F4F8F' },
+        { name: 'Frigorífico El Corral', n: 4, bg: '#FFFFFF', fg: '#1F2937' },
+        { name: 'Verdulería La Huerta', n: 3, bg: '#FFFFFF', fg: '#1F2937' },
+        { name: 'Distribuidora Trattoria', n: 1, bg: '#FFFFFF', fg: '#1F2937' },
+        { name: 'Lácteos Demo', n: 1, bg: '#FFFFFF', fg: '#1F2937' }
+      ],
+      filters: [
+        { label: 'Todas', on: 'true', bd: '#4A6FB8', bg: '#EAF0FB', fg: '#2F4F8F' },
+        { label: 'Para revisar', on: 'false', bd: '#E5E7EB', bg: '#FFFFFF', fg: '#1F2937' },
+        { label: 'Observadas', on: 'false', bd: '#E5E7EB', bg: '#FFFFFF', fg: '#1F2937' },
+        { label: 'Para pagar', on: 'false', bd: '#E5E7EB', bg: '#FFFFFF', fg: '#1F2937' },
+        { label: 'Vencidas', on: 'false', bd: '#E5E7EB', bg: '#FFFFFF', fg: '#1F2937' }
+      ],
+      rows: [
+        row('A 0002-00010602', 'Frigorífico El Corral', '$ 34.129,82', '03/12', 'Observada', 'warn', 'Ver qué pasa', false, true),
+        row('A 0003-00004567', 'Lácteos Demo', '$ 29.598,99', '10/12', 'La leyó la IA', 'review', 'Revisar', true, false),
+        row('B 0004-00003340', 'Verdulería La Huerta', '$ 23.700,00', '08/12', 'Para dar conforme', 'info', 'Dar conforme', true, false),
+        row('A 0002-00010544', 'Frigorífico El Corral', '$ 41.199,98', '12/12', 'Conforme', 'ok', 'Pagar', true, false),
+        row('B 0004-00003311', 'Verdulería La Huerta', '$ 17.600,00', '02/12', 'Vencida', 'bad', 'Pagar', true, false),
+        row('A 0002-00010590', 'Frigorífico El Corral', '$ 55.080,00', '20/12', 'Conforme', 'ok', 'Pagar', false, false),
+        row('A 0001-00000981', 'Distribuidora Trattoria', '$ 88.410,50', '—', 'Pagada', 'none', 'Ver la OP', false, false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

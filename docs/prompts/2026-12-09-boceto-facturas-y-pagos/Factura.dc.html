@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Factura abierta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#3D5E9F;text-decoration:none}a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;display:flex;font-family:Inter,system-ui,sans-serif;color:#1F2937;background:#F7F8FA;font-size:14px;overflow:hidden">
+  <nav aria-label="Menú" style="width:68px;flex:none;background:#22304A;color:#D6DEEC;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:8px">
+    <span style="font-weight:600;color:#FFFFFF">LF</span>
+  </nav>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="height:64px;flex:none;background:#FFFFFF;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;gap:16px;padding:0 32px;box-sizing:border-box">
+      <span style="color:#6B7280">Grupo LF › Facturas › <span style="color:#1F2937">Factura</span></span>
+      <span style="margin-left:auto;font-weight:500">Local</span>
+      <span style="border:1px solid #E5E7EB;border-radius:8px;padding:8px 12px">Demo Pastas Centro</span>
+    </header>
+    <div style="display:flex;align-items:center;gap:12px;padding:16px 32px 12px">
+      <a href="Main.dc.html" style="font-size:14px">← Facturas</a>
+      <h1 style="margin:0;font-size:28px;font-weight:600">Factura A 0003-00004567</h1>
+      <span style="color:#6B7280">Lácteos Demo · 26/11/2026</span>
+      <span style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:#EDE9FE;color:#5B21B6">La leyó la IA</span>
+      <button style="margin-left:auto;height:36px;padding:0 14px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Ver el proveedor</button>
+      <button style="height:36px;padding:0 14px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Anular</button>
+    </div>
+    <div style="flex:1;min-height:0;display:flex;gap:16px;padding:0 32px 16px">
+      <section aria-label="Foto de la factura" style="width:560px;flex:none;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;display:flex;flex-direction:column;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #E5E7EB">
+          <span style="font-weight:500">Factura escaneada</span>
+          <button aria-label="Alejar" style="margin-left:auto;width:32px;height:32px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF">−</button>
+          <span style="font-size:13px;font-variant-numeric:tabular-nums">100 %</span>
+          <button aria-label="Acercar" style="width:32px;height:32px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF">+</button>
+          <button style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;font-size:13px">Girar</button>
+        </div>
+        <div style="flex:1;min-height:0;background:#F1F2F4;padding:20px;display:flex;justify-content:center">
+          <div style="width:440px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;font-size:11px;color:#4B5563">
+            <div style="display:flex;justify-content:space-between"><div><div style="font-size:15px;font-weight:600;color:#1F2937">LÁCTEOS DEMO S.A. (ficticia)</div><div>CUIT 30-50000003-7 · IVA Responsable Inscripto</div></div><div style="border:1px solid #9CA3AF;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;color:#1F2937">A</div></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid #E5E7EB;padding-top:8px"><span>Factura N.º 0003-00004567</span><span style="background:#FEF3C7;outline:2px solid #92400E">Fecha 26/11/2026</span></div>
+            <div>Cliente: Demo Pastas S.R.L. (ficticia) · CUIT 30-60000001-2</div>
+            <div style="display:grid;grid-template-columns:50px 1fr 50px 70px;gap:4px;border-top:1px solid #E5E7EB;border-bottom:1px solid #E5E7EB;padding:6px 0;font-weight:600;color:#1F2937"><span>Cód.</span><span>Descripción</span><span>Cant.</span><span style="text-align:right">Importe</span></div>
+            <sc-for list="{{paper}}" as="p" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:50px 1fr 50px 70px;gap:4px"><span>{{p.c}}</span><span>{{p.d}}</span><span>{{p.q}}</span><span style="text-align:right">{{p.i}}</span></div>
+            </sc-for>
+            <div style="margin-top:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span>Neto $ 24.462,00</span><span>IVA 21 % $ 5.136,99</span><span style="font-size:14px;font-weight:600;color:#1F2937">TOTAL $ 29.598,99</span></div>
+            <div>CAE 75000000000123 · Vto. CAE 06/12/2026</div>
+          </div>
+        </div>
+      </section>
+      <section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+        <div style="background:#EDE9FE;color:#5B21B6;border-radius:10px;padding:10px 14px;font-size:14px">La leyó la IA. <strong>2 datos para revisar:</strong> la fecha (está marcada en la foto) y un artículo que no conoce. Nada se guarda hasta que confirmes.</div>
+        <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px">
+          <sc-for list="{{fields}}" as="f" hint-placeholder-count="8">
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+              <span style="font-size:13px;color:#6B7280;display:flex;gap:6px;align-items:center">{{f.label}}<sc-if value="{{f.check}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;font-weight:500;padding:0 6px;border-radius:6px;background:#FEF3C7;color:#92400E">Revisar</span></sc-if></span>
+              <span style="font-weight:500;border:1px solid {{f.bd}};border-radius:8px;padding:6px 10px;font-variant-numeric:tabular-nums">{{f.value}}</span>
+            </div>
+          </sc-for>
+          <div style="grid-column:span 2;display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:13px;color:#6B7280">Cómo se compró</span>
+            <div role="group" aria-label="Con o sin factura" style="display:flex;gap:6px">
+              <button aria-pressed="true" style="height:34px;padding:0 14px;border-radius:8px;border:1px solid #4A6FB8;background:#EAF0FB;color:#2F4F8F;font-weight:500;font-size:14px">Con factura</button>
+              <button aria-pressed="false" style="height:34px;padding:0 14px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Sin factura</button>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;min-height:0;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid #E5E7EB"><strong>4 renglones</strong><span style="margin-left:auto;color:#6B7280;font-size:13px">Contra lo recibido y contra la lista</span></div>
+          <div style="flex:1;min-height:0;overflow:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:14px">
+              <thead><tr style="color:#6B7280;font-size:13px;text-align:left">
+                <th style="padding:8px 16px;font-weight:500">Cód. proveedor</th><th style="padding:8px;font-weight:500">Artículo</th><th style="padding:8px;font-weight:500;text-align:right">Cant.</th><th style="padding:8px;font-weight:500;text-align:right">Precio</th><th style="padding:8px;font-weight:500;text-align:right">Importe</th><th style="padding:8px 16px;font-weight:500">Control</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+                  <tr style="border-top:1px solid #E5E7EB">
+                    <td style="padding:8px 16px;font-variant-numeric:tabular-nums">{{l.c}}</td>
+                    <td style="padding:8px"><div>{{l.d}}</div><div style="font-size:13px;color:#6B7280">{{l.mp}}</div></td>
+                    <td style="padding:8px;text-align:right;font-variant-numeric:tabular-nums">{{l.q}}</td>
+                    <td style="padding:8px;text-align:right;font-variant-numeric:tabular-nums">{{l.p}}</td>
+                    <td style="padding:8px;text-align:right;font-variant-numeric:tabular-nums">{{l.i}}</td>
+                    <td style="padding:8px 16px"><span style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;white-space:nowrap;background:{{l.bg}};color:{{l.fg}}">{{l.s}}</span></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:10px 16px;display:flex;gap:12px;align-items:center">
+          <label for="obs" style="font-weight:500;white-space:nowrap">Notas y observaciones</label>
+          <input id="obs" placeholder="Lo que tenga que saber quien la paga" style="flex:1;height:36px;border:1px solid #E5E7EB;border-radius:8px;padding:0 10px;font-size:14px;font-family:inherit">
+        </div>
+      </section>
+    </div>
+    <footer style="height:64px;flex:none;background:#FFFFFF;border-top:1px solid #E5E7EB;display:flex;align-items:center;gap:12px;padding:0 32px">
+      <strong style="background:#FEF3C7;color:#92400E;border-radius:6px;padding:4px 10px">Quedan 2 por revisar</strong>
+      <span style="color:#6B7280;font-size:13px">Baja sola al confirmar cada dato. En 0 se habilita «Confirmar datos».</span>
+      <label for="mot" style="margin-left:auto;font-weight:500">Motivo *</label>
+      <input id="mot" placeholder="Obligatorio" style="width:220px;height:36px;border:1px solid #E5E7EB;border-radius:8px;padding:0 10px;font-size:14px;font-family:inherit">
+      <button style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Observar</button>
+      <button style="height:40px;padding:0 14px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Dar conforme</button>
+      <button disabled aria-disabled="true" title="Se habilita cuando no queda nada por revisar" style="height:40px;padding:0 16px;border-radius:8px;border:0;background:#F1F2F4;color:#4B5563;font-weight:500;font-size:14px">Confirmar datos</button>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = ['#DCFCE7', '#166534'], warn = ['#FEF3C7', '#92400E'], bad = ['#FEE2E2', '#991B1B'];
+    const f = (label, value, check) => ({ label, value, check, bd: check ? '#92400E' : '#E5E7EB' });
+    const l = (c, d, mp, q, p, i, s, t) => ({ c, d, mp, q, p, i, s, bg: t[0], fg: t[1] });
+    return {
+      paper: [
+        { c: '4471', d: 'Muzzarella x 10 kg', q: '2', i: '$ 15.800,00' },
+        { c: '4480', d: 'Crema de leche x 5 l', q: '1', i: '$ 4.120,00' },
+        { c: '4502', d: 'Ricota x 3 kg', q: '1', i: '$ 3.180,00' },
+        { c: '4519', d: 'Manteca x 5 kg', q: '1', i: '$ 1.362,00' }
+      ],
+      fields: [
+        f('Proveedor', 'Lácteos Demo', false), f('CUIT', '30-50000003-7', false),
+        f('Comprobante', 'Factura A 0003-00004567', false), f('Fecha', '26/11/2026', true),
+        f('Vence', '10/12/2026', false), f('CAE', '75000000000123', false),
+        f('Total', '$ 29.598,99', false)
+      ],
+      lines: [
+        l('4471', 'Muzzarella x 10 kg', 'Muzzarella · MP-0021', '2', '$ 7.900,00', '$ 15.800,00', 'Pasa', ok),
+        l('4480', 'Crema de leche x 5 l', 'Crema de leche · MP-0024', '1', '$ 4.120,00', '$ 4.120,00', 'Pasa', ok),
+        l('4502', 'Ricota x 3 kg', 'Ricota · MP-0027', '1', '$ 3.180,00', '$ 3.180,00', '$ 60 de más', bad),
+        l('4519', 'Manteca x 5 kg', 'No la conoce: vincular', '1', '$ 1.362,00', '$ 1.362,00', 'Revisar', warn)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

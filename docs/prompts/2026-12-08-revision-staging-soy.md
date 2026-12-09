@@ -116,7 +116,7 @@ Los escenarios (d04) están bien: Soy quiere que los costos se recalculen solos.
 | C6  | **Usuario para Jessica** (encargada de administración) en staging, con el rol **Controller**. Va a revisar Proveedores, Facturas y Pagos con su propia guía (la arma Claude con Soy). Ella usa la contraseña con doble verificación: activala con ella.                                                                                                                                     | e02      |
 | C7  | **Proveedor nuevo:** el nombre se guarda como se escribe en la factura (el 2/12 había uno en minúsculas, «alimentos creativos srl»).                                                                                                                                                                                                                                                        | 2/12     |
 
-**Rediseño de Compras («menos pantallas, más botones»):** Soy encontró mucho salto de pantallas (e11, e14). Quiere filtros, botones de acción al lado de cada factura y una vista previa al costado, y que quede como criterio para todo el sistema. **No lo diseñes todavía:** llega en el boceto de la segunda parte.
+**Rediseño de Compras («menos pantallas, más botones»):** Soy encontró mucho salto de pantallas (e11, e14). Quiere filtros, botones de acción al lado de cada factura y una vista previa al costado, y que quede como criterio para todo el sistema. **Ya llegó, aprobado:** [boceto de Facturas y Pagos y regla 3](2026-12-09-boceto-facturas-y-pagos/README.md). Reemplaza el diseño de C2 y C5.
 
 ### C1 en detalle: subir facturas con IA
 

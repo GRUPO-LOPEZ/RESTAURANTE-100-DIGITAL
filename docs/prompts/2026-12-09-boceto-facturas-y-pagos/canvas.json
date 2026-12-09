@@ -1,0 +1,71 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-08T15:00:00Z"
+  },
+  "title": "Boceto: Facturas y Pagos con menos pantallas",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "1 · Facturas: lista, acción en el renglón y vista previa al costado"
+    },
+    "Factura.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2 · Factura abierta: la foto a la izquierda, los datos a la derecha"
+    },
+    "Pagos.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "3 · Pagos: elegir facturas y pagar en la misma pantalla"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Factura.dc.html",
+    "Pagos.dc.html"
+  ],
+  "notes": {
+    "titulo": {
+      "x": 0,
+      "y": -300,
+      "text": "Facturas y Pagos: menos pantallas, más botones",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "n1": {
+      "x": 0,
+      "y": 960,
+      "w": 420,
+      "text": "1 · Facturas\n• La acción que toca va en el mismo renglón: Revisar, Dar conforme o Pagar.\n• Al tocar una factura, la vista previa se abre al costado: foto, controles y botones. No se salta de pantalla.\n• «Abrir completa» solo si hace falta ver todo.",
+      "fill": "blue"
+    },
+    "n2": {
+      "x": 1520,
+      "y": 960,
+      "w": 460,
+      "text": "2 · Factura abierta\n• Como una factura de papel: la foto grande a la izquierda, con zoom.\n• A la derecha, los datos arriba y los renglones abajo, con su propio scroll.\n• Lo que leyó la IA y está dudoso dice «Revisar».\n• El contador «Quedan N por revisar» baja solo; en 0 se habilita «Confirmar datos». (Aprobado por Luciano, 9/12)\n• Con factura / Sin factura, con un botón.",
+      "fill": "blue"
+    },
+    "n3": {
+      "x": 3040,
+      "y": 960,
+      "w": 460,
+      "text": "3 · Pagos\n• Varias facturas del mismo proveedor se pagan juntas, con una sola orden de pago. (Aprobado, 9/12)\n• La factura observada no se elige sola y dice por qué. Solo la paga quien tiene un permiso mayor. (Aprobado, 9/12)\n• De qué caja o cuenta sale la plata, siempre a la vista.\n• Al pagar se genera la orden de pago (OP) para imprimir o mandar.",
+      "fill": "blue"
+    }
+  },
+  "designSystems": []
+}

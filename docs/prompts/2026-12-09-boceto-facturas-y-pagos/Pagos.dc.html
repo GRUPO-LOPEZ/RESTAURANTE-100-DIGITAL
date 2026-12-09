@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pagos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#3D5E9F;text-decoration:none}a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;display:flex;font-family:Inter,system-ui,sans-serif;color:#1F2937;background:#F7F8FA;font-size:14px;overflow:hidden">
+  <nav aria-label="Menú (contraído)" style="width:68px;flex:none;background:#22304A;color:#D6DEEC;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:12px;font-size:12px">
+    <span style="font-weight:600;color:#FFFFFF;font-size:14px;padding-bottom:8px">LF</span>
+    <a href="Main.dc.html" style="color:#D6DEEC;background:transparent;border-radius:8px;padding:6px 4px">Fact.</a>
+    <a href="Pagos.dc.html" style="color:#2F4F8F;background:#EAF0FB;border-radius:8px;padding:6px 4px">Pagos</a>
+  </nav>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="height:64px;flex:none;background:#FFFFFF;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;gap:16px;padding:0 32px;box-sizing:border-box">
+      <span style="color:#6B7280">Grupo LF › <span style="color:#1F2937">Pagos</span></span>
+      <span style="margin-left:auto;font-weight:500">Local</span>
+      <span style="border:1px solid #E5E7EB;border-radius:8px;padding:8px 12px">Demo Pastas Centro</span>
+    </header>
+    <main style="flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:20px 32px 24px;box-sizing:border-box">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h1 style="margin:0;font-size:28px;font-weight:600">Pagos</h1>
+        <span style="color:#6B7280">¿Qué hay que pagar y de dónde sale la plata?</span>
+        <button style="margin-left:auto;height:40px;padding:0 16px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Órdenes de pago</button>
+        <button style="height:40px;padding:0 16px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:14px">Efectivo para confirmar (1)</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+          <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+              <span style="color:#6B7280;font-size:13px">{{k.label}}</span>
+              <span style="font-size:24px;font-weight:600;font-variant-numeric:tabular-nums">{{k.value}}</span>
+            </div>
+            <span style="margin-left:auto;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:{{k.bg}};color:{{k.fg}}">{{k.state}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex:1;min-height:0;display:flex;gap:16px">
+        <aside aria-label="Proveedores con saldo" style="width:220px;flex:none;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:12px 8px;display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:13px;color:#6B7280;padding:4px 8px 8px">Proveedores con saldo</span>
+          <sc-for list="{{provs}}" as="p" hint-placeholder-count="4">
+            <button style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:8px;padding:8px;font-size:14px;background:{{p.bg}};color:{{p.fg}}"><span>{{p.name}}</span><span style="font-size:13px;font-variant-numeric:tabular-nums">{{p.saldo}}</span></button>
+          </sc-for>
+        </aside>
+        <section style="flex:1;min-width:0;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #E5E7EB;gap:8px">
+            <strong>Frigorífico El Corral</strong><span style="color:#6B7280;font-size:13px">· a 15 días por transferencia · CBU …4521</span>
+            <span style="margin-left:auto;font-size:13px;color:#6B7280">Elegí qué facturas pagás</span>
+          </div>
+          <div style="flex:1;min-height:0;overflow:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:14px">
+              <thead><tr style="color:#6B7280;font-size:13px;text-align:left">
+                <th style="padding:8px 16px;font-weight:500;width:32px">Pagar</th><th style="padding:8px;font-weight:500">Comprobante</th><th style="padding:8px;font-weight:500">Vence</th><th style="padding:8px;font-weight:500;text-align:right">Saldo</th><th style="padding:8px 16px;font-weight:500;text-align:right">Pago</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+                  <tr style="border-top:1px solid #E5E7EB;background:{{r.bg}}">
+                    <td style="padding:10px 16px"><input type="checkbox" checked="{{r.on}}" aria-label="Pagar {{r.num}}" style="width:18px;height:18px"></td>
+                    <td style="padding:10px 8px"><div style="font-weight:500">{{r.num}}</div><div style="font-size:13px;color:#6B7280">{{r.nota}}</div></td>
+                    <td style="padding:10px 8px;white-space:nowrap"><span style="font-variant-numeric:tabular-nums">{{r.vence}}</span> <span style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:{{r.sbg}};color:{{r.sfg}}">{{r.estado}}</span></td>
+                    <td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums">{{r.saldo}}</td>
+                    <td style="padding:10px 16px;text-align:right;font-variant-numeric:tabular-nums;font-weight:500">{{r.pago}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding:10px 16px;border-top:1px solid #E5E7EB;display:flex;font-size:13px;color:#6B7280;gap:16px"><span>Nota de crédito NC A 0002-00000211 aplicada: − $ 363,00</span><span style="margin-left:auto;color:#1F2937;font-weight:500">2 facturas elegidas · $ 96.279,98</span></div>
+        </section>
+        <aside aria-label="Pagar" style="width:400px;flex:none;background:#FFFFFF;border:1px solid #4A6FB8;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box">
+          <div style="display:flex;align-items:baseline;gap:8px"><strong style="font-size:16px">Pagar</strong><span style="color:#6B7280;font-size:13px">paga Demo Pastas S.R.L. (ficticia)</span></div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:13px;font-weight:500">De dónde sale la plata *</span>
+            <div role="group" aria-label="Caja o cuenta" style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{cajas}}" as="c" hint-placeholder-count="3">
+                <button aria-pressed="{{c.on}}" style="height:36px;padding:0 12px;border-radius:8px;font-size:13px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}}">{{c.label}}</button>
+              </sc-for>
+            </div>
+            <span style="font-size:13px;color:#6B7280">Saldo de la cuenta: $ 1.240.300</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:13px;font-weight:500">Cómo se paga *</span>
+            <div role="group" aria-label="Medio de pago" style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{medios}}" as="m" hint-placeholder-count="5">
+                <button aria-pressed="{{m.on}}" style="height:36px;padding:0 12px;border-radius:8px;font-size:13px;border:1px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}}">{{m.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500">Importe<input value="96.279,98" style="height:36px;border:1px solid #E5E7EB;border-radius:8px;padding:0 10px;font-size:14px;text-align:right;font-family:inherit"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500">Fecha<input value="08/12/2026" style="height:36px;border:1px solid #E5E7EB;border-radius:8px;padding:0 10px;font-size:14px;font-family:inherit"></label>
+          </div>
+          <button style="align-self:flex-start;height:32px;padding:0 10px;border-radius:8px;border:1px solid #E5E7EB;background:#FFFFFF;color:#1F2937;font-size:13px">+ Pagar parte con otro medio</button>
+          <div style="border-top:1px solid #E5E7EB;padding-top:10px;display:flex;flex-direction:column;gap:4px;font-size:14px">
+            <div style="display:flex"><span style="color:#6B7280">Retenciones</span><span style="margin-left:auto">$ 0,00</span></div>
+            <div style="display:flex"><span style="color:#6B7280">Queda a cuenta</span><span style="margin-left:auto">$ 0,00</span></div>
+            <div style="display:flex;font-weight:600;font-size:16px"><span>Total de la orden</span><span style="margin-left:auto;font-variant-numeric:tabular-nums">$ 96.279,98</span></div>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500">Motivo *<input placeholder="Obligatorio" style="height:36px;border:1px solid #E5E7EB;border-radius:8px;padding:0 10px;font-size:14px;font-family:inherit"></label>
+          <button style="margin-top:auto;height:44px;border-radius:8px;border:0;background:#4A6FB8;color:#FFFFFF;font-weight:500;font-size:15px">Pagar y generar la orden de pago OP-0013</button>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = ['#DCFCE7', '#166534'], warn = ['#FEF3C7', '#92400E'], bad = ['#FEE2E2', '#991B1B'];
+    const pick = (label, on) => ({ label, on: on ? 'true' : 'false', bd: on ? '#4A6FB8' : '#E5E7EB', bg: on ? '#EAF0FB' : '#FFFFFF', fg: on ? '#2F4F8F' : '#1F2937' });
+    const r = (num, nota, vence, estado, t, saldo, pago, on) => ({ num, nota, vence, estado, sbg: t[0], sfg: t[1], saldo, pago, on, bg: on ? '#F7F8FA' : '#FFFFFF' });
+    return {
+      kpis: [
+        { label: 'Vencidas', value: '$ 17.600', state: 'Crítico', bg: bad[0], fg: bad[1] },
+        { label: 'Vencen esta semana', value: '$ 41.200', state: 'Atención', bg: warn[0], fg: warn[1] },
+        { label: 'Efectivo para confirmar', value: '$ 23.700', state: 'Atención', bg: warn[0], fg: warn[1] },
+        { label: 'Pagado este mes', value: '$ 312.480', state: 'Al día', bg: ok[0], fg: ok[1] }
+      ],
+      provs: [
+        { name: 'Frigorífico El Corral', saldo: '$ 130.809,98', bg: '#EAF0FB', fg: '#2F4F8F' },
+        { name: 'Verdulería La Huerta', saldo: '$ 17.600,00', bg: '#FFFFFF', fg: '#1F2937' },
+        { name: 'Lácteos Demo', saldo: '$ 29.598,99', bg: '#FFFFFF', fg: '#1F2937' },
+        { name: 'Distribuidora Trattoria', saldo: '$ 0,00', bg: '#FFFFFF', fg: '#1F2937' }
+      ],
+      rows: [
+        r('Factura A 0002-00010544', 'Conforme', '12/12', 'Vence pronto', warn, '$ 41.199,98', '$ 41.199,98', true),
+        r('Factura A 0002-00010590', 'Conforme · con nota de crédito', '20/12', 'Al día', ok, '$ 55.080,00', '$ 55.080,00', true),
+        r('Factura A 0002-00010602', 'Observada: $ 90 de más · la paga solo quien tiene permiso mayor', '03/12', 'Vencida', bad, '$ 34.129,82', '—', false)
+      ],
+      cajas: [pick('Banco Demo CC 1234', true), pick('Banco Demo CA 5678', false), pick('Caja del local', false)],
+      medios: [pick('Transferencia', true), pick('Efectivo', false), pick('Cheque', false), pick('E-cheq', false), pick('Tarjeta', false)]
+    };
+  }
+}
+</script>
+</body>
+</html>
