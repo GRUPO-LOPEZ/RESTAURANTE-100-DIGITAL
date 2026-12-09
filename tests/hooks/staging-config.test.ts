@@ -212,6 +212,11 @@ describe("Staging: compras de prueba (la prueba de la Fase 3 para Soy)", () => {
     }
     // Ensayar (DRY_RUN) no sube fotos.
     expect(photos).toContain("&& !inputs.demo_purchasing_dry_run");
+    // Si falla la carga (por ejemplo, Compras completa), las fotos de la Fase 3, que ya quedaron guardadas, se suben
+    // igual; si falló un paso anterior, no.
+    expect(load).toContain("id: load_purchasing");
+    expect(photos).toContain("&& (success() || steps.load_purchasing.outcome == 'failure')");
+    expect(photos).toContain('if [ ! -f "$list" ]; then');
     expect(load).toContain('if [ "$DRY" = "true" ]; then export DRY_RUN=1; fi');
     expect(load).toContain("-f supabase/staging/demo-purchasing.sql");
     const envOf = (step: string) =>

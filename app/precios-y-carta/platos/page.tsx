@@ -19,7 +19,7 @@ import { getMenus, requireMenu } from "@/lib/auth/session";
 import { first, uuidOrUndefined } from "@/lib/data";
 import { listHref, plainParams } from "@/lib/list-params";
 import { thresholdState } from "@/lib/metrics";
-import { outOfPolicy, percent, platesMetrics, type MenuTag } from "@/lib/menu";
+import { SETTINGS_WHERE, outOfPolicy, percent, platesMetrics, type MenuTag } from "@/lib/menu";
 import {
   canSeeMargins,
   getCategoryCounts,
@@ -42,7 +42,6 @@ import { getUnmappedProducts } from "@/lib/sales-data";
 // Debajo de los rubros, «Sin mapear en TapTapChef» (Prompt 5B, ADR-0079): los productos vendidos que no tienen plato.
 const PATH = "/precios-y-carta/platos";
 // Dónde se cambian los parámetros del semáforo (tooltip de cada indicador, ADR-0082).
-const SETTINGS_WHERE = "Precios y Carta → Configuración";
 const PLATES_HEADING = "¿Qué platos ganan poco y a cuánto hay que venderlos?";
 
 export default function PlatosPage({ searchParams }: PageProps<"/precios-y-carta/platos">) {
@@ -210,14 +209,37 @@ async function Plates({
     )
     .map((r) => ({ ...r, tags: (tags.get(r.menu_item_id) ?? []) as MenuTag[] }));
   const m = platesMetrics(all, margins);
-  // El semáforo único (regla 2 de Soy, ADR-0082): por encima del máximo, rojo.
+  // El semáforo único (regla 2 de Soy, ADR-0082): por encima del máximo, rojo; desde el «Atención desde», amarillo
+  // (ADR-0083).
   const foodCostState = thresholdState({
     value: m.foodCost,
     limit: m.maxFoodCost,
     direction: "max",
+    warnAt: m.warnFoodCost,
   });
-  // La suba máxima del costo es del grupo: la misma en todos los platos.
-  const maxDrift = all.find((r) => r.max_drift_rate !== null)?.max_drift_rate ?? null;
+  // La suba máxima del costo es del grupo: la misma en todos los platos (y su «Atención desde»).
+  const driftRow = all.find((r) => r.max_drift_rate !== null);
+  const maxDrift = driftRow?.max_drift_rate ?? null;
+  const warnDrift = driftRow?.warn_drift_rate ?? null;
+  // «Máximo 32,0 % · atención desde 30,0 %»: el parámetro y su banda, para los tooltips.
+  const limitText = (word: string, limit: number, warn: number | null) =>
+    warn === null
+      ? `${word} ${percent(limit)}`
+      : `${word} ${percent(limit)} · atención desde ${percent(warn)}`;
+  // Ningún plato fuera de política, pero alguno cerca de un límite: «Atención» (ADR-0083).
+  const policyState =
+    m.outOfPolicy > 0
+      ? ({ status: "bad", label: "Crítico" } as const)
+      : m.nearPolicy > 0
+        ? ({ status: "warn", label: "Atención" } as const)
+        : ({ status: "ok", label: "Al día" } as const);
+  // Lo mismo para la suba del costo, en su propio indicador.
+  const driftState =
+    m.lostMargin > 0
+      ? ({ status: "bad", label: "Crítico" } as const)
+      : m.nearDrift > 0
+        ? ({ status: "warn", label: "Atención" } as const)
+        : ({ status: "ok", label: "Al día" } as const);
 
   // Las condiciones del canal de la tabla, para recalcular la contribución mientras se edita.
   const terms = settings?.channels?.find(
@@ -319,7 +341,9 @@ async function Plates({
           statusLabel={foodCostState.label}
           policy={{
             text:
-              m.maxFoodCost !== null ? `Máximo ${percent(m.maxFoodCost)}` : "Sin máximo cargado",
+              m.maxFoodCost !== null
+                ? limitText("Máximo", m.maxFoodCost, m.warnFoodCost)
+                : "Sin máximo cargado",
             where: SETTINGS_WHERE,
           }}
           comparison={
@@ -336,13 +360,17 @@ async function Plates({
           emptyLabel={
             margins ? "Sin política: cargala en Configuración" : "Sin datos de costo para vos"
           }
-          status={m.outOfPolicy > 0 ? "bad" : "ok"}
-          statusLabel={m.outOfPolicy > 0 ? "Crítico" : "Al día"}
+          status={policyState.status}
+          statusLabel={policyState.label}
           policy={{
-            text: "El food cost máximo y la contribución mínima que fija cada rubro",
+            text: "El food cost máximo y la contribución mínima que fija cada rubro, con su «Atención desde»",
             where: SETTINGS_WHERE,
           }}
-          comparison={`de ${m.withPolicy} con política`}
+          comparison={
+            m.nearPolicy > 0
+              ? `de ${m.withPolicy} con política · ${m.nearPolicy} cerca del límite`
+              : `de ${m.withPolicy} con política`
+          }
           action={
             m.outOfPolicy > 0 ? (
               <a
@@ -364,20 +392,24 @@ async function Plates({
               ? "Sin suba máxima del costo o sin costo al fijar"
               : "Sin datos de costo para vos"
           }
-          status={m.lostMargin > 0 ? "bad" : "ok"}
-          statusLabel={m.lostMargin > 0 ? "Crítico" : "Al día"}
+          status={driftState.status}
+          statusLabel={driftState.label}
           policy={
             margins
               ? {
                   text:
                     maxDrift !== null
-                      ? `Suba máxima del costo ${percent(maxDrift)}`
+                      ? limitText("Suba máxima del costo", maxDrift, warnDrift)
                       : "Sin suba máxima del costo cargada",
                   where: SETTINGS_WHERE,
                 }
               : undefined
           }
-          comparison="el costo subió más que la suba máxima"
+          comparison={
+            m.nearDrift > 0
+              ? `el costo subió más que la suba máxima · ${m.nearDrift} cerca`
+              : "el costo subió más que la suba máxima"
+          }
         />
         <Metric
           compact

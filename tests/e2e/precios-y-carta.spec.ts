@@ -183,11 +183,25 @@ test.describe("en la computadora", () => {
     await heading(page, "¿Con qué reglas se mide cada plato?");
     await page.getByLabel("Food cost objetivo de Carnes").fill("30");
     await page.getByLabel("Food cost máximo de Carnes").fill("34");
+    // El «Atención desde» va debajo del límite (ADR-0083): del lado equivocado, no deja guardar.
+    const band = page.getByLabel("Atención desde (food cost) de Carnes");
+    await band.fill("36");
+    // El mensaje dice cuál límite falló y la casilla queda marcada, con el mensaje enlazado.
+    const clash = page.getByText("Food cost: «desde» tiene que ser menor que el máximo");
+    await expect(clash).toBeVisible();
+    await expect(band).toHaveAttribute("aria-invalid", "true");
+    await expect(band).toHaveAccessibleDescription(
+      "Food cost: «desde» tiene que ser menor que el máximo",
+    );
+    await band.fill("31");
+    await expect(clash).toHaveCount(0);
+    await expect(band).not.toHaveAttribute("aria-invalid", "true");
     await page.getByLabel("IIBB del local").fill("3,5");
     await page.getByLabel(/^Motivo/).fill("Políticas de Carnes y suba de IIBB");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Cambios guardados.")).toBeVisible();
     await expect(page.getByLabel("Food cost objetivo de Carnes")).toHaveValue("30");
+    await expect(band).toHaveValue("31");
     await axe(page);
   });
 
@@ -217,6 +231,21 @@ test.describe("en la computadora", () => {
               .first()
               .evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
             expect(overflow, `tabla de Platos a lo ancho (${size.width}×${size.height})`).toBe(0);
+          }
+          if (path.includes("configuracion")) {
+            // Las cinco columnas de límites, con su «Atención desde», entran sin cortarse (ADR-0083).
+            const overflow = await page
+              .getByRole("table", { name: "Políticas por rubro de menú" })
+              .evaluate((t) => {
+                let worst = 0;
+                for (let el = t.parentElement; el && el !== document.body; el = el.parentElement)
+                  if (getComputedStyle(el).overflowX !== "visible")
+                    worst = Math.max(worst, el.scrollWidth - el.clientWidth);
+                return worst;
+              });
+            expect(overflow, `políticas por rubro a lo ancho (${size.width}×${size.height})`).toBe(
+              0,
+            );
           }
         }
       }

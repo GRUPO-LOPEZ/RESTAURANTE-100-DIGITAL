@@ -1,14 +1,14 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. PR 1 (reglas 1 y 2, ADR-0081 y ADR-0082) en curso. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
+_Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. PR 1 (reglas 1 y 2, ADR-0081 y ADR-0082) en el #128 y PR 1b (banda amarilla, ADR-0083) en curso. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
 
 ## Revisión de staging de Soy (2026-12-08)
 
 - **Plan de PRs (aprobado por Joaco el 2026-12-08):**
-  1. reglas 1 y 2 (tres pruebas y semáforo): **en curso**, rama `feat/reglas-pruebas-y-semaforo`;
-     - 1b: la banda amarilla configurable (`warn_margin` junto a cada parámetro de la política);
-  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas;
-  3. A2 y A3: lectura del PDF de facturas y listas: **en curso**, rama `fix/lectura-pdf`;
+  1. reglas 1 y 2 (tres pruebas y semáforo): **fusionado** (#128);
+     - 1b: la banda amarilla configurable («Atención desde» junto a cada parámetro): **fusionado** (#129);
+  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas: **fusionado** (#130);
+  3. A2 y A3: lectura del PDF de facturas y listas: **fusionado** (#131);
      - A3 (comprobado): el worker de pdfjs no entraba en el rastro del build y Vercel no lo publicaba; ahora se carga con un import literal;
      - A2 (causa probable): el PDF sin tipo del navegador se trataba como foto; los comprobantes se reconocen por su contenido (`lib/document-file.ts`), en el navegador y en el servidor, y una foto HEIC del iPhone avisa su motivo;
      - **prueba 2 de la regla 1 (2026-12-09), con dos listas de vinos y una factura reales que mandó Soy** (probadas en local, nunca en el repositorio): las dos listas abrían pero el lector no encontraba los encabezados y pedía cargarlas a mano. Ahora reconoce «Variedad» como nombre, toma como nombre la columna sin título conocido que sigue al código (Santa Julia la titula con la línea), suma la presentación al nombre («MALBEC 12 X 375 CC») y arma los títulos partidos en varios renglones desde las columnas de los datos (Domaine Nico). Resultado: 7 de 7 y 55 de 55 renglones, con el precio de la caja sin IVA. Las pruebas usan PDF inventados con esos formatos. La factura real es un PDF válido de 100 KB: con el cambio se reconoce por su contenido;
@@ -30,8 +30,28 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
   - pgTAP 434 y 461 actualizadas a la regla nueva, con el paso de amarilla a roja y el aviso sin `sales.view`; 050 con la función nueva; Vitest `threshold.test.ts`.
   - Pruebas: Vitest 813, pgTAP 4698 (la 432 en verde en la corrida completa), Playwright completa 414 bien y 4 fallas por tiempo que pasaron solas. Revisores de base, seguridad y pantalla sin graves; los medios, corregidos. Capturas en las 4 pantallas y en el celular, con quien edita y quien solo lee.
   - Staging: no hace falta otro plato; el Tagliatelle y el Peceto ya pasan su parámetro y quedan en rojo con la migración.
-  - Quedan para otro PR: el tooltip no abre con un toque en el celular; decidir si una alarma pospuesta que pasa a roja avisa.
-- **Riesgo anotado:** la pgTAP 432 (control de alarmas sin cambios < 300 ms) dio 343 ms en la corrida completa y 257 a 259 ms sola, en esta máquina con poca memoria. Está cerca del límite.
+  - Quedan para otro PR: el tooltip no abre con un toque en el celular.
+- **PR 1b, hecho (decisiones de Joaco del 2026-12-08, ADR-0083):**
+  - migración `20261231120000_menu_warn_bands.sql`: 4 columnas «Atención desde» en `menu.pricing_policies` (food cost, contribución, suba del costo y diferencia entre canales), con su control de rango y de lado (la banda va antes del límite); `menu.band_severity`, gemela de `thresholdState`;
+  - un plato dentro de la banda abre una alarma **amarilla, sin campana**: va a la bandeja y al mail de las 8:00 («Para mirar»); al pasar el límite, roja y con campana;
+  - una alarma pospuesta que pasa a roja **no avisa** en la campana;
+  - Configuración: el «Atención desde» va debajo de cada límite, en la misma celda (cuatro columnas más no entraban en 1440), opcional y validado en el navegador y en la base;
+  - Platos: estado «Cerca del límite», el indicador «Fuera de política» en Atención si hay platos cerca, y los tooltips con la banda; la ficha del plato usa `thresholdState` en vez de comparar a mano;
+  - staging: `supabase/staging/demo-menu-bands.sql` (lo incluye `demo-menu.sql`) carga bandas al grupo y a 4 rubros; en el ensayo sin seed dejó 7 alarmas amarillas y el Fettuccine pomodoro «Cerca del límite»;
+  - una roja pospuesta suena cuando vence la posposición (si no, nunca sonaba: hallazgo medio de la revisión de base); `evaluate_alerts` recreada en la misma migración;
+  - Platos: «Fuera de política» se pone en Atención solo por food cost o contribución cerca del límite; la suba del costo cerca de su máximo va a «Perdieron margen por costo»;
+  - Configuración en 1440 y 1600: el «desde» se muestra como «≥»/«≤» (la palabra cortaba la última columna); desde 1700, la palabra. Una banda del lado equivocado marca su casilla y dice qué límite falló;
+  - pruebas: pgTAP 437 nueva (21: también la roja al vencer, la auditoría con motivo y el rango), Vitest `threshold` y `menu`, Playwright del Controller cargando la banda y la tabla de políticas sin cortarse a lo ancho en las 4 pantallas;
+  - corridas (2026-12-08): pgTAP 437, 434, 461, 433 y 050 en verde; la 432 entre 306 y 624 ms en esta máquina (la versión vieja, entre 295 y 723 en la misma base); Playwright de Precios y Carta y del Inicio, 30 bien y 1 falla del inicio de sesión en el celular (el login tardó más de 5 s; sola pasó); revisores de base, seguridad y pantalla sin graves, medios corregidos;
+  - quedan menores para después: el orden «Cerca del límite» contra «Costo desactualizado», un filtro «cerca del límite» en Platos, el «Atención desde» del grupo (hoy solo por rubro) y `band_severity` sin validar la dirección;
+  - Pendiente: la prueba 2 de Soy (sus datos reales disfrazados): pedírselos.
+- **Riesgo anotado:** la pgTAP 432 (control de alarmas sin cambios < 300 ms) dio 343 ms en la corrida completa y 257 a 259 ms sola, en esta máquina con poca memoria. Está cerca del límite. Con el 1b dio entre 300 y 540 ms, igual que la versión anterior medida en la misma base y a la misma hora: es ruido de la máquina, no el cambio.
+- **PR 2 (A1), hecho:** `supabase/staging/demo-purchasing-more.sql`, que incluye `demo-purchasing.sql` y corre también con la Fase 3 ya cargada (el caso de staging):
+  - órdenes en borrador, pendiente de aprobación, con novedad y cancelada; facturas cargada, cancelada, observada, X, nota a mano y pagada; orden de pago con 3 medios, e-cheq, tarjeta, pago con código y un pago anulado;
+  - para Dirección (Soy), dos aprobaciones pedidas por otros: el aceite un 30 % más caro (con la firma de la Controller) y la Distribuidora sin aprobación de OC; la Distribuidora pasa a requerir aprobación;
+  - ensayado en una copia sin seed: desde cero, sobre las Fases 3 y 4 de `main` ya cargadas, dos veces seguidas y con DRY_RUN; la bandeja de Dirección muestra los 2 pedidos (y la carta de la Fase 4) que puede decidir;
+  - guía: «Compras completa (A1)» en `docs/guias/prueba-fase-3-soy.md`, con las tareas de Soy (las dos aprobaciones e imprimir la orden de pago, punto 14 de lo del 2/12);
+  - para cargarlo en staging, Joaco corre «Publicar en staging» con «Cargar compras, facturas y pagos de prueba» tildada, después de fusionar.
 - **TapTapChef (A6), 2026-12-08:**
   - Joaco probó la clave (tienda `ragu`, autorizada) y la cargó, junto con `SYNC_SECRET`, en los secretos de Edge Functions del proyecto de producción;
   - **producción no está publicada:** no tiene funciones ni existe un proceso de publicación (solo `deploy-staging.yml`), y Supabase la había pausado (plan gratis);

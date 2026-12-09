@@ -12,6 +12,7 @@ La trattoria inventada de las Fases 2 y 3 (en **Demo Pastas Centro**) ahora tien
 | Datos del local        | Demo Pastas Centro: 3 % de IIBB y 2 % de medio de pago                                                                                                                                                                                                                        |
 | Política del grupo     | Suba máxima del costo 10 % (cuánto puede subir el costo desde que se fijó el precio), 35 días de gracia para un plato en prueba y redondeo a $ 100                                                                                                                            |
 | Política de los rubros | Pastas, Risottos y Vegetarianos: food cost objetivo 28 %, máximo 32 % y contribución mínima $ 4.500. Carnes: 30 %, 34 % y $ 5.000. En todos, hasta 15 % de diferencia entre canales                                                                                           |
+| Banda amarilla         | «Atención desde» de cada límite (ADR-0083): food cost desde 30 % (Carnes, 32 %), contribución desde $ 6.500, suba del costo desde 8 % y diferencia entre canales desde 12 %. Cerca del límite, amarillo; pasado, rojo                                                         |
 | Platos                 | 9, de las recetas de la Fase 2. Los carga la Directora de Marca. Todos «Activo» salvo el Pollo al romero, «En prueba»                                                                                                                                                         |
 | Precios                | De marca, que propone la Directora de Marca y aprueba la Directora General. Uno propio de PedidosYa y una **excepción de Centro** (la Lasaña), que propone el Gerente de Centro y aprueba Dirección                                                                           |
 | Cartas                 | La **Carta de salón** de Demo Pastas (todo el día), publicada: la arma la Directora de Marca y la aprueba la Directora General. La **Carta de PedidosYa**, que arma la Controller, queda **en revisión** para que la apruebe Soy. Las dos sin el Alfredo, que no tiene precio |
@@ -34,7 +35,9 @@ El osobuco va en el ragú, y el ragú en los Tagliatelle: con la factura, el pla
 | Lasaña de berenjenas           | Lasaña                 | $ 15.500 (Centro) | $ 2.874,91    | 22,4 %    | $ 9.294,51   | $ 12.500 | —                                        |
 | Peceto al vino blanco          | Peceto                 | $ 13.500          | $ 4.117,35    | 36,9 %    | $ 6.481,82   | $ 16.700 | **Food cost alto**                       |
 
-Son **5 alarmas abiertas** en Demo Pastas Centro: perdió margen, precio inconsistente, sin precio, sin receta completa y food cost alto.
+Son **5 alarmas rojas abiertas** en Demo Pastas Centro: perdió margen, precio inconsistente, sin precio, sin receta completa y food cost alto.
+
+Con la banda amarilla quedan además **alarmas amarillas «cerca del límite»** (en el ensayo, 7): el Fettuccine pomodoro y el Peceto dejan menos de $ 6.500 por plato en salón, y varios platos dejan poco en PedidosYa. Las amarillas van a la bandeja de Alarmas y al mail de las 8:00, **no a la campana**.
 
 **Los costos de staging pueden ser algo distintos.** Salen de los precios que dejaron las facturas de la Fase 3 y de lo que se haya cargado después. Los de esta tabla son los del ensayo en una copia local de staging. El paso de Actions imprime la misma tabla con los números reales: **esos son los que valen para el recorrido**. El script controla que las 5 alarmas sean exactamente estas; si no, deshace todo.
 
@@ -93,10 +96,10 @@ Es todo o nada: antes de confirmar, el script controla los estados, los precios 
 En la dirección de staging, con el **superadministrador de prueba** (la contraseña la tiene Joaco) y el local **Demo Pastas Centro** elegido arriba.
 
 1. **Inicio de Precios y Carta:** el aviso «Requiere atención» con la factura del osobuco, los indicadores de la carta y las alarmas.
-2. **Platos:** la planilla con el precio, el costo, la contribución, el food cost, la suba del costo y el sugerido de cada plato. El Tagliatelle en rojo («Perdió margen») y el Peceto en rojo («Fuera de política», por el food cost); el Pollo con «En prueba»; el Alfredo sin precio.
+2. **Platos:** la planilla con el precio, el costo, la contribución, el food cost, la suba del costo y el sugerido de cada plato. El Tagliatelle en rojo («Perdió margen») y el Peceto en rojo («Fuera de política», por el food cost); el Fettuccine pomodoro en amarillo («Cerca del límite»: deja unos $ 6.300, con la mínima en $ 4.500 y la atención desde $ 6.500); el Pollo con «En prueba»; el Alfredo sin precio.
 3. **La ficha de un plato** (el Fettuccine pomodoro e basilico): el precio y el margen en cada canal; en PedidosYa, la comisión y el packaging.
-4. **Alarmas:** las 5, con su prioridad, el plato y qué hacer.
-5. **Configuración:** el canal PedidosYa, los datos del local y la política de cada rubro.
+4. **Alarmas:** las 5 rojas y las amarillas «cerca del límite», con su prioridad, el plato y qué hacer.
+5. **Configuración:** el canal PedidosYa, los datos del local y la política de cada rubro, con el «desde» (amarillo) debajo de cada límite.
 
 6. **Cartas:** la «Carta de salón» publicada (versión 1) y la «Carta de PedidosYa» en revisión. En la ficha, los platos, qué cambia, el impacto sin mix de ventas y las versiones. **Imprimir** abre la carta para imprimir o guardar como PDF: por sección, con el precio, los alérgenos y, al pie, la versión y quién la aprobó.
 
@@ -105,8 +108,8 @@ En la dirección de staging, con el **superadministrador de prueba** (la contras
 ### Las 3 tareas (la compuerta de la 4.1)
 
 1. **Repreciar el plato que perdió margen.** En Platos, cambiar el precio del Tagliatelle de la nonna por el **sugerido ($ 19.600)**: la contribución y el food cost se recalculan al instante. «Enviar a aprobación» con un motivo.
-2. **Aprobarlo con otra persona.** Nunca aprueba quien propuso, y el superadministrador de prueba no aprueba precios: entrar con la cuenta de **Dirección General de prueba** (`direccion@ejemplo.test`, con su doble verificación: la contraseña la tiene Joaco), ir a **Aprobaciones** y aprobar el precio del Tagliatelle. Volviendo a Platos, el Tagliatelle queda en $ 19.600, con food cost 21,8 %, contribución $ 11.862,04 y suba del costo 0 %, y **su alarma se cierra sola** (puede tardar hasta un minuto: la cola corre cada minuto). Quedan 4 alarmas abiertas.
-3. **Posponer una alarma.** En Alarmas, la del Peceto: «Gestionar» → «Posponer», con una fecha y un motivo. Pasa a «Pospuestas» y quedan 3 abiertas. Si para esa fecha el Peceto sigue igual, vuelve a abrirse.
+2. **Aprobarlo con otra persona.** Nunca aprueba quien propuso, y el superadministrador de prueba no aprueba precios: entrar con la cuenta de **Dirección General de prueba** (`direccion@ejemplo.test`, con su doble verificación: la contraseña la tiene Joaco), ir a **Aprobaciones** y aprobar el precio del Tagliatelle. Volviendo a Platos, el Tagliatelle queda en $ 19.600, con food cost 21,8 %, contribución $ 11.862,04 y suba del costo 0 %, y **su alarma se cierra sola** (puede tardar hasta un minuto: la cola corre cada minuto). Quedan 4 alarmas rojas abiertas.
+3. **Posponer una alarma.** En Alarmas, la del Peceto: «Gestionar» → «Posponer», con una fecha y un motivo. Pasa a «Pospuestas» y quedan 3 abiertas. Si para esa fecha el Peceto sigue igual, vuelve a abrirse y avisa en la campana. Mientras está pospuesta no suena, aunque empeore.
 
 ### Las cartas (Prompt 7)
 

@@ -539,6 +539,26 @@ select p.status as pago, p.method as medio, p.payment_amount as importe
 
 \endif
 
+
+-- La lista de fotos se escribe dos veces: antes de A1 (si A1 falla, las de la Fase 3 igual quedan en la lista) y
+-- después, completa (\o pisa el archivo).
+\if :{?files_out}
+  \set QUIET on
+  \pset tuples_only on
+  \pset format unaligned
+  \o :files_out
+  select path from pru_files order by path;
+  \o
+  \pset tuples_only off
+  \pset format aligned
+  \set QUIET off
+  select count(*) as fotos_para_subir from pru_files;
+\endif
+
+-- Compras completa (A1): los estados, medios y aprobaciones pendientes que la Fase 3 no tenía. Corre también si la
+-- Fase 3 ya estaba cargada; suma sus fotos a la misma lista.
+\ir demo-purchasing-more.sql
+
 \if :{?files_out}
   \set QUIET on
   \pset tuples_only on

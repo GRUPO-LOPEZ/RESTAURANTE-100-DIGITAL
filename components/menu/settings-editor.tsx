@@ -20,7 +20,25 @@ import { cn } from "@/lib/utils";
 // hasta que estén, el sistema no inventa valores. Todo se guarda junto, con motivo, en una transacción
 // (menu.save_settings). Los porcentajes se escriben como «28» (28 %) y se guardan como fracción.
 
-type CatDraft = { target: string; max: string; minMargin: string; drift: string; spread: string };
+// Cada límite con su «Atención desde» (ADR-0083): w… es el valor desde el que el plato sale amarillo.
+type CatDraft = {
+  target: string;
+  max: string;
+  minMargin: string;
+  drift: string;
+  spread: string;
+  wMax: string;
+  wMargin: string;
+  wDrift: string;
+  wSpread: string;
+};
+// Qué banda va con cada límite, y de qué lado tiene que quedar («max»: menor que el límite; «min»: mayor).
+const BANDS = [
+  ["max", "wMax", "max", "food cost"],
+  ["minMargin", "wMargin", "min", "contribución"],
+  ["drift", "wDrift", "max", "suba del costo"],
+  ["spread", "wSpread", "max", "diferencia entre canales"],
+] as const;
 type ChanDraft = { inUse: boolean; fee: string; packaging: string };
 // La metodología de la matriz (ADR-0080): factor, disponibilidad y fuga en %; unidades y meses, enteros.
 type EngDraft = {
@@ -80,6 +98,15 @@ function parseMoney(raw: string): number | null | undefined {
   return v === null ? undefined : v;
 }
 
+// Un «Atención desde» del lado equivocado de su límite (la base tampoco lo acepta: ADR-0083).
+function bandClash(limitText: string, warnText: string, dir: "max" | "min"): boolean {
+  const parse = dir === "min" ? parseMoney : parsePct;
+  const limit = parse(limitText);
+  const warn = parse(warnText);
+  if (typeof limit !== "number" || typeof warn !== "number") return false;
+  return dir === "max" ? warn >= limit : warn <= limit;
+}
+
 function initialDraft(s: MenuSettings): Draft {
   const base = s.channels?.find((c) => c.is_base);
   return {
@@ -93,6 +120,10 @@ function initialDraft(s: MenuSettings): Draft {
           minMargin: moneyText(c.min_margin_amount),
           drift: pctText(c.max_drift_rate),
           spread: pctText(c.max_channel_spread_rate),
+          wMax: pctText(c.warn_food_cost_rate),
+          wMargin: moneyText(c.warn_margin_amount),
+          wDrift: pctText(c.warn_drift_rate),
+          wSpread: pctText(c.warn_channel_spread_rate),
         },
       ]),
     ),
@@ -167,6 +198,10 @@ export function SettingsEditor({
       ["minMargin", "min_margin_amount", parseMoney],
       ["drift", "max_drift_rate", parsePct],
       ["spread", "max_channel_spread_rate", parsePct],
+      ["wMax", "warn_food_cost_rate", parsePct],
+      ["wMargin", "warn_margin_amount", parseMoney],
+      ["wDrift", "warn_drift_rate", parsePct],
+      ["wSpread", "warn_channel_spread_rate", parsePct],
     ];
     for (const [k, col, parse] of fields) {
       if (d[k] === s0[k]) continue;
@@ -178,6 +213,8 @@ export function SettingsEditor({
     const max = parsePct(d.max);
     if (typeof target === "number" && typeof max === "number" && max < target)
       errors.push(`${c.name}: el food cost máximo es menor que el objetivo`);
+    if (BANDS.some(([lim, warn, dir]) => bandClash(d[lim], d[warn], dir)))
+      errors.push(`${c.name}: un «Atención desde» quedó del otro lado de su límite`);
     if (Object.keys(row).length > 0) cats.push({ category_id: c.id, ...row });
   }
   if (cats.length > 0) changes.categories = cats;
@@ -276,8 +313,12 @@ export function SettingsEditor({
         <Tile
           title="Políticas por rubro de menú"
           aside={
-            <span className="text-xs text-ink-muted">
-              food cost sobre precio neto · contribución en pesos
+            <span className="flex items-center gap-1 text-xs text-ink-muted">
+              food cost sobre precio neto · contribución en pesos · «desde» (≥ ≤): amarillo
+              <InfoTip label="«Atención desde»" className="-my-2 desk:size-8">
+                Debajo de cada límite va el valor desde el que el plato sale en amarillo, «cerca del
+                límite». Pasar el límite es siempre rojo. Vacío: no hay amarillo para ese límite.
+              </InfoTip>
             </span>
           }
           scroll
@@ -371,6 +412,7 @@ export function SettingsEditor({
                 const t = parsePct(d.target);
                 const mx = parsePct(d.max);
                 const clash = typeof t === "number" && typeof mx === "number" && mx < t;
+                const bandBad = BANDS.filter(([lim, warn, dir]) => bandClash(d[lim], d[warn], dir));
                 return (
                   <tr key={c.id} className="border-b border-line last:border-0">
                     <th scope="row" className="py-1 text-left font-normal">
@@ -380,6 +422,16 @@ export function SettingsEditor({
                           El máximo es menor que el objetivo
                         </span>
                       ) : null}
+                      {bandBad.map(([, key, dir, what]) => (
+                        <span
+                          key={what}
+                          id={`banda-${c.id}-${key}`}
+                          className="block text-xs text-bad-ink"
+                        >
+                          {what.charAt(0).toUpperCase() + what.slice(1)}: «desde» tiene que ser{" "}
+                          {dir === "max" ? "menor que el máximo" : "mayor que la mínima"}
+                        </span>
+                      ))}
                     </th>
                     {(
                       [
@@ -389,18 +441,43 @@ export function SettingsEditor({
                         ["drift", "%", `Suba máxima del costo de ${c.name}`],
                         ["spread", "%", `Diferencia máxima entre canales de ${c.name}`],
                       ] as const
-                    ).map(([k, unit, label]) => (
-                      <td key={k} className="py-1 pl-3 text-right">
-                        <Cell
-                          label={label}
-                          unit={unit}
-                          value={d[k]}
-                          changed={d[k] !== s0[k]}
-                          disabled={!canEdit}
-                          onChange={(v) => setCat(c.id, { [k]: v })}
-                        />
-                      </td>
-                    ))}
+                    ).map(([k, unit, label]) => {
+                      const band = BANDS.find(([lim]) => lim === k);
+                      return (
+                        <td key={k} className="py-1 pl-3 text-right align-top">
+                          <Cell
+                            label={label}
+                            unit={unit}
+                            value={d[k]}
+                            changed={d[k] !== s0[k]}
+                            disabled={!canEdit}
+                            onChange={(v) => setCat(c.id, { [k]: v })}
+                          />
+                          {band ? (
+                            <span className="mt-1 flex items-center justify-end gap-1 text-ink-muted">
+                              {/* Debajo de 1700 px la palabra no entra al costado (5 columnas): va el signo. */}
+                              <span aria-hidden="true" className="text-xs wide:hidden">
+                                {band[2] === "max" ? "≥" : "≤"}
+                              </span>
+                              <span aria-hidden="true" className="hidden text-xs wide:inline">
+                                desde
+                              </span>
+                              <Cell
+                                label={`Atención desde (${band[3]}) de ${c.name}`}
+                                unit={unit}
+                                value={d[band[1]]}
+                                changed={d[band[1]] !== s0[band[1]]}
+                                disabled={!canEdit}
+                                optional
+                                clash={bandClash(d[band[0]], d[band[1]], band[2])}
+                                describedBy={`banda-${c.id}-${band[1]}`}
+                                onChange={(v) => setCat(c.id, { [band[1]]: v })}
+                              />
+                            </span>
+                          ) : null}
+                        </td>
+                      );
+                    })}
                   </tr>
                 );
               })}
@@ -690,6 +767,9 @@ function Cell({
   value,
   changed,
   disabled,
+  optional = false,
+  clash = false,
+  describedBy,
   onChange,
 }: {
   label: string;
@@ -697,6 +777,11 @@ function Cell({
   value: string;
   changed: boolean;
   disabled: boolean;
+  // Opcional (el «Atención desde»): vacío es válido, sin banda; no va en amarillo como lo que falta completar.
+  optional?: boolean;
+  // Un «Atención desde» del lado equivocado de su límite: se marca la casilla y se enlaza el mensaje.
+  clash?: boolean;
+  describedBy?: string;
   onChange: (v: string) => void;
 }) {
   const invalid = (unit === "%" ? parsePct(value) : parseMoney(value)) === undefined;
@@ -709,7 +794,8 @@ function Cell({
       ) : null}
       <Input
         aria-label={`${label}${value.trim() === "" ? " (sin cargar)" : ""}${changed ? " (cambio sin guardar)" : ""}`}
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || clash || undefined}
+        aria-describedby={clash ? describedBy : undefined}
         inputMode="decimal"
         autoComplete="off"
         disabled={disabled}
@@ -718,9 +804,12 @@ function Cell({
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           unit === "%" ? "w-16 text-right tabular-nums" : "w-20 text-right tabular-nums",
-          value.trim() === "" && "border-dashed border-warn-ink bg-warn placeholder:text-warn-ink",
+          value.trim() === "" &&
+            !optional &&
+            "border-dashed border-warn-ink bg-warn placeholder:text-warn-ink",
+          value.trim() === "" && optional && "border-dashed",
           changed && "border-2 border-dashed border-ink",
-          invalid && "border-2 border-bad-ink",
+          (invalid || clash) && "border-2 border-bad-ink",
         )}
       />
       {invalid ? <span className="text-xs text-bad-ink">No es válido</span> : null}

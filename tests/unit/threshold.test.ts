@@ -33,25 +33,39 @@ describe("thresholdState", () => {
   it("sin banda configurada no hay amarillo", () => {
     expect(thresholdState({ value: 0.099, limit: 0.1, direction: "max" }).status).toBe("ok");
     expect(
-      thresholdState({ value: 0.099, limit: 0.1, direction: "max", warnMargin: null }).status,
+      thresholdState({ value: 0.099, limit: 0.1, direction: "max", warnAt: null }).status,
     ).toBe("ok");
   });
 
-  it("con banda: amarillo cerca del límite, verde lejos", () => {
-    // Máximo 32 % con banda del 10 %: de 28,8 % a 32 % es «Atención».
-    expect(thresholdState({ value: 0.3, limit: 0.32, direction: "max", warnMargin: 0.1 })).toEqual({
-      status: "warn",
-      label: "Atención",
-    });
+  // ADR-0083: «Atención desde», en la misma unidad que el límite (los mismos casos que la pgTAP 437 con
+  // menu.band_severity, para que la pantalla y la base digan lo mismo).
+  it("máximo con «Atención desde»: amarillo desde ese valor hasta el límite, verde antes", () => {
+    const fc = (value: number) =>
+      thresholdState({ value, limit: 0.32, direction: "max", warnAt: 0.3 }).status;
+    expect(fc(0.33)).toBe("bad");
+    expect(fc(0.31)).toBe("warn");
+    expect(fc(0.3)).toBe("warn");
+    expect(fc(0.32)).toBe("warn");
+    expect(fc(0.29)).toBe("ok");
+    expect(thresholdState({ value: 0.31, limit: 0.32, direction: "max", warnAt: 0.3 }).label).toBe(
+      "Atención",
+    );
+  });
+
+  it("mínimo con «Atención desde»: amarillo hasta ese valor, verde arriba", () => {
+    const cm = (value: number) =>
+      thresholdState({ value, limit: 10000, direction: "min", warnAt: 11000 }).status;
+    expect(cm(9000)).toBe("bad");
+    expect(cm(10500)).toBe("warn");
+    expect(cm(12000)).toBe("ok");
+  });
+
+  it("un «Atención desde» del lado equivocado del límite no cuenta", () => {
     expect(
-      thresholdState({ value: 0.28, limit: 0.32, direction: "max", warnMargin: 0.1 }).status,
+      thresholdState({ value: 0.31, limit: 0.32, direction: "max", warnAt: 0.35 }).status,
     ).toBe("ok");
-    // Mínimo $ 7.000 con banda del 10 %: hasta $ 7.700 es «Atención».
     expect(
-      thresholdState({ value: 7500, limit: 7000, direction: "min", warnMargin: 0.1 }).status,
-    ).toBe("warn");
-    expect(
-      thresholdState({ value: 8000, limit: 7000, direction: "min", warnMargin: 0.1 }).status,
+      thresholdState({ value: 10500, limit: 10000, direction: "min", warnAt: 9000 }).status,
     ).toBe("ok");
   });
 

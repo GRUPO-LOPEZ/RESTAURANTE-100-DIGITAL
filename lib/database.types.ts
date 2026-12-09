@@ -6438,6 +6438,10 @@ export type Database = {
           target_food_cost_rate: number | null;
           updated_at: string;
           updated_by: string | null;
+          warn_channel_spread_rate: number | null;
+          warn_drift_rate: number | null;
+          warn_food_cost_rate: number | null;
+          warn_margin_amount: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -6465,6 +6469,10 @@ export type Database = {
           target_food_cost_rate?: number | null;
           updated_at?: string;
           updated_by?: string | null;
+          warn_channel_spread_rate?: number | null;
+          warn_drift_rate?: number | null;
+          warn_food_cost_rate?: number | null;
+          warn_margin_amount?: number | null;
         };
         Update: {
           brand_id?: string | null;
@@ -6491,6 +6499,10 @@ export type Database = {
           target_food_cost_rate?: number | null;
           updated_at?: string;
           updated_by?: string | null;
+          warn_channel_spread_rate?: number | null;
+          warn_drift_rate?: number | null;
+          warn_food_cost_rate?: number | null;
+          warn_margin_amount?: number | null;
         };
         Relationships: [
           {
@@ -6828,6 +6840,10 @@ export type Database = {
       };
       apply_menu_version: { Args: { p_request_id: string }; Returns: undefined };
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
+      band_severity: {
+        Args: { p_direction: string; p_limit: number; p_value: number; p_warn: number };
+        Returns: Database["menu"]["Enums"]["alert_severity"];
+      };
       base_channel: { Args: { p_group_id: string }; Returns: string };
       brand_list_price: {
         Args: { p_as_of: string; p_channel_id: string; p_menu_item_id: string };
@@ -6993,6 +7009,9 @@ export type Database = {
           target_food_cost_rate: number;
           variable_costs: number;
           vat_rate: number;
+          warn_drift_rate: number;
+          warn_food_cost_rate: number;
+          warn_margin_amount: number;
         }[];
       };
       item_fits_menu: { Args: { p_menu_id: string; p_menu_item_id: string }; Returns: boolean };
@@ -7040,6 +7059,9 @@ export type Database = {
           target_food_cost_rate: number;
           variable_costs: number;
           vat_rate: number;
+          warn_drift_rate: number;
+          warn_food_cost_rate: number;
+          warn_margin_amount: number;
         }[];
       };
       item_price_history: {
@@ -7185,6 +7207,10 @@ export type Database = {
           min_margin_amount: number;
           rounding: string;
           target_food_cost_rate: number;
+          warn_channel_spread_rate: number;
+          warn_drift_rate: number;
+          warn_food_cost_rate: number;
+          warn_margin_amount: number;
         }[];
       };
       resolve_policy_scope: {
@@ -7206,6 +7232,10 @@ export type Database = {
           min_margin_amount: number;
           rounding: string;
           target_food_cost_rate: number;
+          warn_channel_spread_rate: number;
+          warn_drift_rate: number;
+          warn_food_cost_rate: number;
+          warn_margin_amount: number;
         }[];
       };
       resolve_sale_price: {
