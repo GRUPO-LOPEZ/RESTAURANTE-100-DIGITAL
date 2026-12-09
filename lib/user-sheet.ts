@@ -13,6 +13,8 @@ export type SheetRole = {
   // El lugar codificado (lib/data.ts, getPlaces), solo en los nuevos.
   place: string;
   placeLabel: string;
+  // Hasta una fecha (ADR-0084): aaaa-mm-dd, vale hasta el final de ese día; "" es para siempre.
+  validUntil: string;
   removed: boolean;
 };
 
@@ -33,7 +35,7 @@ export function countUserChanges(c: UserChanges): number {
 
 export type UserPayload = {
   profile?: Partial<Record<UserField, string>>;
-  roles_add?: { role_code: string; place: string }[];
+  roles_add?: { role_code: string; place: string; valid_until: string }[];
   roles_remove?: string[];
 };
 
@@ -47,7 +49,11 @@ export function userPayload(saved: UserDraft, draft: UserDraft): UserPayload {
   const added = draft.roles.filter((r) => !r.assignmentId && !r.removed);
   if (removed.length > 0) out.roles_remove = removed;
   if (added.length > 0)
-    out.roles_add = added.map((r) => ({ role_code: r.roleCode, place: r.place }));
+    out.roles_add = added.map((r) => ({
+      role_code: r.roleCode,
+      place: r.place,
+      valid_until: r.validUntil,
+    }));
   return out;
 }
 
@@ -74,4 +80,22 @@ export function hasRole(draft: UserDraft, roleCode: string, placeLabel: string):
   return draft.roles.some(
     (r) => !r.removed && r.roleCode === roleCode && r.placeLabel === placeLabel,
   );
+}
+
+/** El último día en que vale un rol (aaaa-mm-dd, hora de Argentina): la base guarda el instante en que deja de valer,
+ * el final de ese día (ADR-0084). Sin fecha, "" (para siempre). */
+export function roleLastDay(validUntil: string | null | undefined): string {
+  if (!validUntil) return "";
+  const t = Date.parse(validUntil);
+  if (Number.isNaN(t)) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(
+    new Date(t - 1),
+  );
+}
+
+/** Vence en 7 días o menos (contando hoy): «Vence pronto». */
+export function roleExpiresSoon(lastDay: string, today: string): boolean {
+  if (!lastDay) return false;
+  const days = (Date.parse(lastDay) - Date.parse(today)) / 86_400_000;
+  return days >= 0 && days <= 7;
 }

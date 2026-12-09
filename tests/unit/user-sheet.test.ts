@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   countUserChanges,
   hasRole,
+  roleExpiresSoon,
+  roleLastDay,
   rolePlaces,
   userChanges,
   userPayload,
@@ -19,6 +21,7 @@ const saved: UserDraft = {
       roleCode: "cook",
       roleName: "Cocinero",
       place: "",
+      validUntil: "",
       placeLabel: "Local Demo Pastas Centro",
       removed: false,
     },
@@ -54,14 +57,36 @@ describe("ficha de la persona", () => {
           place: "restaurant:g:b:r",
           removed: false,
         },
+        {
+          ...role,
+          key: "n3",
+          assignmentId: null,
+          roleCode: "purchasing",
+          place: "restaurant:g:b:r",
+          validUntil: "2027-01-31",
+          removed: false,
+        },
         { ...role, key: "n2", assignmentId: null, removed: true },
       ],
     };
-    expect(countUserChanges(userChanges(saved, draft))).toBe(2);
+    expect(countUserChanges(userChanges(saved, draft))).toBe(3);
     expect(userPayload(saved, draft)).toEqual({
       roles_remove: ["a1"],
-      roles_add: [{ role_code: "head_chef", place: "restaurant:g:b:r" }],
+      roles_add: [
+        { role_code: "head_chef", place: "restaurant:g:b:r", valid_until: "" },
+        { role_code: "purchasing", place: "restaurant:g:b:r", valid_until: "2027-01-31" },
+      ],
     });
+  });
+
+  it("el rol vale hasta el final del día de Argentina y avisa cuando vence pronto", () => {
+    // La base guarda el instante en que deja de valer: el 1/2 a las 0 h de Argentina (3 h UTC).
+    expect(roleLastDay("2027-02-01T03:00:00+00:00")).toBe("2027-01-31");
+    expect(roleLastDay(null)).toBe("");
+    expect(roleExpiresSoon("2027-01-31", "2027-01-24")).toBe(true);
+    expect(roleExpiresSoon("2027-01-31", "2027-01-23")).toBe(false);
+    expect(roleExpiresSoon("2027-01-31", "2027-02-01")).toBe(false);
+    expect(roleExpiresSoon("", "2027-01-24")).toBe(false);
   });
 
   it("no se agrega dos veces el mismo rol en el mismo lugar", () => {

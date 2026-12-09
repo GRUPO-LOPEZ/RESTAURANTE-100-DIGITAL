@@ -181,14 +181,15 @@ test("Compras y la Cocinera no ven costos", async ({ page }, testInfo) => {
   if (testInfo.project.name === "computadora")
     await expect(page.getByRole("link", { name: "Costos", exact: true })).toHaveCount(0);
   await page.goto("/costos");
-  await expect(page).toHaveURL(/\/$/);
+  // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
   await page.goto(`/costos/${RAVIOLES}?local=${PASTAS_CENTRO}`);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
   await logout(page);
 
   await login(page, "cocinero@ejemplo.test");
   await page.goto("/costos");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
   // Las fichas técnicas (antes, la vista de cocina) siguen sin importes, con costos reales.
   await page.goto(`/recetas/${uuid(1104)}/fichas`);
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();

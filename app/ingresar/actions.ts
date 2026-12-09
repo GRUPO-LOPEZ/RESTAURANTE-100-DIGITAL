@@ -7,6 +7,7 @@ import { z } from "zod";
 import { type ActionState } from "@/lib/auth/results";
 import { fieldErrors, formValues, schemas } from "@/lib/forms/schemas";
 import { supabaseEnv } from "@/lib/supabase/env";
+import { ACTIVITY_COOKIE, LOCK_COOKIE } from "@/lib/auth/idle";
 import { REMEMBER_COOKIE } from "@/lib/supabase/remember";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,6 +62,14 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
       path: "/",
       ...(remember ? { maxAge: 60 * 60 * 24 * 400 } : {}),
     });
+    // Un ingreso nuevo empieza a contar las 8 horas sin uso desde ahora (ADR-0084).
+    cookieStore.delete(LOCK_COOKIE);
+    cookieStore.set(ACTIVITY_COOKIE, String(Date.now()), {
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      ...(remember ? { maxAge: 60 * 60 * 24 * 400 } : {}),
+    });
     const supabase = await createClient({ remember });
     const { error } = await supabase.auth.setSession(ok.data.session);
     if (error) return { status: "bad", message: "No pudimos ingresar. Probá de nuevo." };
@@ -77,6 +86,9 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(LOCK_COOKIE);
+  cookieStore.delete(ACTIVITY_COOKIE);
   redirect("/ingresar");
 }
 

@@ -7,15 +7,19 @@ import { Plus, Undo2 } from "lucide-react";
 import { saveUserSheetAction } from "@/app/usuarios/actions";
 import { FormNotice } from "@/components/form-notice";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { Segmented } from "@/components/ui/segmented";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 import type { ActionState } from "@/lib/auth/results";
 import { reasonField, userSheetSchema } from "@/lib/forms/schemas";
+import { dayError, isoToDay } from "@/lib/dates";
 import { changesLabel } from "@/lib/recipe-sheet";
 import {
   countUserChanges,
   hasRole,
+  roleExpiresSoon,
   userChanges,
   userPayload,
   type UserChanges,
@@ -348,6 +352,11 @@ export function RolesSection() {
   const { role, place } = pick;
   const next = useRef(1);
   const shown = draft.roles.filter((r) => r.assignmentId || !r.removed);
+  // Para siempre o hasta una fecha (ADR-0084): hasta 2 años desde hoy, en hora de Argentina.
+  const [term, setTerm] = useState<"siempre" | "hasta">("siempre");
+  const [until, setUntil] = useState("");
+  const today = argentinaToday();
+  const maxDay = addYears(today, 2);
 
   function add() {
     const r = options.roles.find((x) => x.code === role);
@@ -359,6 +368,13 @@ export function RolesSection() {
     if (hasRole(draft, r.code, p.label)) {
       setError("Ese rol ya está en ese lugar.");
       return;
+    }
+    if (term === "hasta") {
+      const bad = until ? dayError(isoToDay(until), today, maxDay) : "Elegí hasta qué día.";
+      if (bad) {
+        setError(bad);
+        return;
+      }
     }
     setError("");
     setDraft((d) => ({
@@ -372,11 +388,14 @@ export function RolesSection() {
           roleName: r.name,
           place: p.value,
           placeLabel: p.label,
+          validUntil: term === "hasta" ? until : "",
           removed: false,
         },
       ],
     }));
     setPick({ role: "", place: "" });
+    setTerm("siempre");
+    setUntil("");
   }
 
   const setRemoved = (key: string, removed: boolean) =>
@@ -410,7 +429,15 @@ export function RolesSection() {
                 <span className={cn(r.removed && "line-through")}>
                   <span className="font-medium">{r.roleName}</span>{" "}
                   <span className="text-ink-muted">· {r.placeLabel}</span>
+                  {r.validUntil ? (
+                    <span className="text-ink-muted"> · hasta el {isoToDay(r.validUntil)}</span>
+                  ) : null}
                 </span>
+                {r.validUntil && !r.removed && roleExpiresSoon(r.validUntil, today) ? (
+                  <span className="ml-1 rounded-sm bg-warn px-1 text-xs font-medium text-warn-ink">
+                    Vence pronto
+                  </span>
+                ) : null}
                 {isChange ? (
                   <span className="text-xs text-ink-muted">
                     {" "}
@@ -491,6 +518,41 @@ export function RolesSection() {
               ))}
             </Select>
           </div>
+          <Segmented
+            name={`${prefix}-plazo`}
+            legend="Por cuánto tiempo"
+            hideLegend
+            compact
+            options={[
+              { value: "siempre", label: "Para siempre" },
+              { value: "hasta", label: "Hasta una fecha" },
+            ]}
+            value={term}
+            onChange={(v) => {
+              setError("");
+              setTerm(v === "hasta" ? "hasta" : "siempre");
+            }}
+          />
+          {term === "hasta" ? (
+            <div className={pickRow}>
+              <label htmlFor={`${prefix}-hasta`} className={labelClass}>
+                Hasta
+              </label>
+              <DateInput
+                id={`${prefix}-hasta`}
+                value={until}
+                min={today}
+                max={maxDay}
+                onChange={(iso) => {
+                  setError("");
+                  setUntil(iso);
+                }}
+                inputClassName={cn(small, selectText)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${prefix}-rol-error` : undefined}
+              />
+            </div>
+          ) : null}
           {error ? (
             <p id={`${prefix}-rol-error`} role="alert" className="text-sm text-bad-ink">
               {error}
@@ -551,4 +613,15 @@ export function SheetBar() {
       </div>
     </div>
   );
+}
+
+// Hoy en Argentina (aaaa-mm-dd): el vencimiento de un rol se cuenta en días del local.
+function argentinaToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(
+    new Date(),
+  );
+}
+
+function addYears(iso: string, years: number): string {
+  return `${Number(iso.slice(0, 4)) + years}${iso.slice(4)}`;
 }

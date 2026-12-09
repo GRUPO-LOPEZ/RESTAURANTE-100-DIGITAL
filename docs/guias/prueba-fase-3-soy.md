@@ -84,6 +84,14 @@ Y con el superadministrador de prueba, en **Compras → Pagos**:
 
 3. **Imprimir la orden de pago** de la Distribuidora (la de 3 medios): revisar el formato, los medios y los datos del cheque (punto 14 de lo del 2/12).
 
+## Sin permiso, rol hasta una fecha y sesión bloqueada (A4 y A5, revisión del 2026-12-08)
+
+1. **Sin permiso.** Con la cocinera (`cocinero@ejemplo.test`), abrir `/compras/pagos` escribiendo la dirección. Tiene que decir «No tenés acceso a **Pagos**. Necesitás el permiso **Ver pagos**. Pedíselo a tu jefe.», sin botones para pedirlo. Su menú sigue mostrando solo lo suyo.
+2. **Rol hasta una fecha.** Con el Gerente de prueba, en **Usuarios**, abrir a Nora Dos Locales: su rol en Demo Pastas Norte dice «hasta el …» y «Vence pronto» (vence a los 5 días de la carga). En otra persona, «Dar otro rol» → «Hasta una fecha», elegir el día, «Agregar a los cambios», escribir el motivo y «Guardar cambios». El cambio queda en el historial con el motivo.
+3. **Sesión bloqueada.** A las **8 horas sin uso** la pantalla se bloquea: se pone solo la contraseña, **sin el código**, y vuelve a donde estaba. «Salir» la cierra del todo y la próxima vez pide los dos. Para no esperar 8 horas, Joaco lo muestra con la hora movida (como en la prueba automática).
+
+El rol de Nora con fecha lo pone `demo-data.sql` en una carga nueva de los datos de prueba. Si staging ya los tenía, se da a mano desde su ficha (paso 2).
+
 ## Cómo está hecho
 
 El script es `supabase/staging/demo-purchasing.sql`. Como el de la Fase 2, no escribe en las tablas de compras directamente: llama a las funciones de la app (`purchasing.save_supplier_sheet`, `create_price_list`, `accept_price_list`, `save_order_draft`, `submit_order`, `start_receipt`, `close_receipt`, `create_invoice`, `save_invoice`, `run_invoice_checks`, `add_credit_debit_note`, `approve_invoice` y `register_payment`) con la sesión de cada persona de prueba: Compras, la cocinera y el Gerente de Centro, la Controller y la Superadministradora. Así pasa por el control de permisos de esas funciones (si alguna dice «sin permiso», se corta todo), los controles de la factura, la doble firma y la auditoría. No pasa por las políticas de las tablas: el script corre con el usuario administrador de la base.
