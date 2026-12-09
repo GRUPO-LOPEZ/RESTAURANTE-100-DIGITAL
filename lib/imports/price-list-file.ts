@@ -3,6 +3,7 @@ import {
   TEMPLATE_HEADERS,
   findHeaderRow,
   parseCsv,
+  readImportNumber,
   rowsFromTable,
   type ColumnMap,
   type ImportCell,
@@ -250,7 +251,7 @@ async function readPdf(file: ArrayBuffer): Promise<ReadListResult> {
   const merged = lines.map(cellsOf);
   const asText = merged.map((cells) => cells.map((c) => c.str as ImportCell));
   const found = findHeaderRow(asText);
-  if (!found) return fromTable("pdf", asText, [], null);
+  if (!found) return fromTable("pdf", stackedHeader(merged) ?? asText, [], null);
   // Las columnas salen del encabezado: cada texto va a la columna cuyo centro está más cerca del suyo.
   const header = merged[found.index] ?? [];
   const centers = header.map((h) => h.x + h.w / 2);
@@ -268,6 +269,83 @@ async function readPdf(file: ArrayBuffer): Promise<ReadListResult> {
     return row;
   });
   return fromTable("pdf", table, [], null);
+}
+
+// Encabezados en varios renglones (prueba con listas reales de Soy, 2026-12-09: «PRECIO / CAJA / PRECIO NETO / CON IVA»,
+// centrados sobre columnas con los datos alineados a la izquierda). Las columnas salen de los renglones con números; el
+// título de cada una junta, de arriba hacia abajo, lo que está escrito encima de ella en los renglones pegados al primer
+// renglón de datos. Devuelve la tabla con ese título como primera fila, o null si no hay renglones de datos.
+function stackedHeader(merged: PdfItem[][]): ImportCell[][] | null {
+  const isData = (cells: PdfItem[]) =>
+    cells.length >= 3 && cells.filter((c) => readImportNumber(c.str) !== null).length >= 2;
+  const first = merged.findIndex(isData);
+  if (first < 1) return null;
+  // Las columnas: las del renglón de datos con más celdas (entre los 20 primeros), con todo el ancho que ocupan.
+  const sample = merged
+    .slice(first, first + 40)
+    .filter(isData)
+    .slice(0, 20);
+  const widest = sample.reduce((a, b) => (b.length > a.length ? b : a), sample[0] ?? []);
+  const cols = widest.map((c) => ({ from: c.x, to: c.x + c.w }));
+  const nearest = (c: PdfItem) => {
+    const center = c.x + c.w / 2;
+    let best = 0;
+    cols.forEach((col, k) => {
+      const mid = (col.from + col.to) / 2;
+      const was = cols[best] ?? col;
+      if (Math.abs(mid - center) < Math.abs((was.from + was.to) / 2 - center)) best = k;
+    });
+    return best;
+  };
+  for (const line of sample)
+    for (const c of line) {
+      const col = cols[nearest(c)];
+      if (!col) continue;
+      col.from = Math.min(col.from, c.x);
+      col.to = Math.max(col.to, c.x + c.w);
+    }
+  // El encabezado: los renglones pegados arriba de los datos (menos de 16 puntos entre uno y otro). El título de la
+  // tabla, más separado, queda afuera.
+  const head: PdfItem[] = [];
+  let y = merged[first]?.[0]?.y ?? 0;
+  for (let i = first - 1; i >= Math.max(0, first - 8); i--) {
+    const line = merged[i] ?? [];
+    const ly = line[0]?.y ?? 0;
+    if (ly - y > 16) break;
+    head.push(...line);
+    y = ly;
+  }
+  if (head.length === 0) return null;
+  // Cada texto del encabezado va a la columna con la que más se superpone; si no toca ninguna, no cuenta.
+  const titles = cols.map(() => [] as PdfItem[]);
+  for (const h of head) {
+    let best = -1;
+    let overlap = 0;
+    cols.forEach((col, k) => {
+      const o = Math.min(col.to, h.x + h.w) - Math.max(col.from, h.x);
+      if (o > overlap) {
+        overlap = o;
+        best = k;
+      }
+    });
+    if (best >= 0) titles[best]?.push(h);
+  }
+  const header: ImportCell[] = titles.map(
+    (t) =>
+      t
+        .sort((a, b) => b.y - a.y || a.x - b.x)
+        .map((h) => h.str)
+        .join(" ") || null,
+  );
+  const rows = merged.slice(first).map((cells) => {
+    const row: ImportCell[] = cols.map(() => null);
+    for (const c of cells) {
+      const k = nearest(c);
+      row[k] = row[k] === null || row[k] === undefined ? c.str : `${row[k]} ${c.str}`;
+    }
+    return row;
+  });
+  return [header, ...rows];
 }
 
 export async function readPriceListFile(

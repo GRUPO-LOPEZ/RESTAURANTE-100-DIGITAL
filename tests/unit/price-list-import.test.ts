@@ -17,7 +17,14 @@ import {
   rowsFromTable,
   TEMPLATE_HEADERS,
 } from "@/lib/price-list-columns";
-import { PNG_HEAD, csvFixture, excelFixture, pdfFixture } from "../fixtures/listas";
+import {
+  PNG_HEAD,
+  csvFixture,
+  excelFixture,
+  pdfFixture,
+  pdfSectionsFixture,
+  pdfStackedFixture,
+} from "../fixtures/listas";
 
 // Importar listas de precios (ADR-0071): columnas, números y los tres formatos que se leen solos.
 describe("los encabezados", () => {
@@ -142,6 +149,34 @@ describe("leer el archivo", () => {
     await readPriceListFile(await pdfFixture(), "lista.pdf");
     const loaded = (globalThis as { pdfjsWorker?: { WorkerMessageHandler?: unknown } }).pdfjsWorker;
     expect(loaded?.WorkerMessageHandler).toBeTruthy();
+  });
+
+  // Prueba 2 de la regla 1 (2026-12-09): con dos listas de vinos reales que mandó Soy, el lector no encontraba los
+  // encabezados y pedía cargarlas a mano. Estos PDF inventados copian sus formatos.
+  it("títulos partidos en varios renglones: las columnas salen de los datos y el precio es el de la caja sin IVA", async () => {
+    const r = await readPriceListFile(await pdfStackedFixture(), "lista.pdf");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // Las columnas: código, variedad y presentación; el precio, la primera columna titulada «precio» (la caja, neto).
+    expect(r.header.slice(0, 3)).toEqual(["CODIGO", "VARIEDAD", "PRESENTACION"]);
+    expect(r.header[3]).toContain("PRECIO NETO");
+    expect(r.map).toMatchObject({ sku: 0, name: 1, pack: 2, list: 3 });
+    expect(r.rows.map((x) => [x.sku, x.name, x.list])).toEqual([
+      ["9001-24", "Parcela Uno (Pinot Noir) CAJA x 6 BOT x 750cc", "100000"],
+      ["9002-24", "Parcela Dos (Pinot Noir) CAJA x 6 BOT x 750cc", "200000"],
+      ["9003-21", "Parcela Tres (Pinot Noir) CAJA x 3 BOT x 750cc", "300000"],
+    ]);
+  });
+
+  it("el nombre titulado con la línea, secciones y la presentación sumada al nombre", async () => {
+    const r = await readPriceListFile(await pdfSectionsFixture(), "lista.pdf");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.rows.map((x) => [x.sku, x.name, x.list, x.vat])).toEqual([
+      ["00100000001", "MALBEC 6 x 750 CC", "10000", "21"],
+      ["00100000002", "MALBEC 12 x 375 CC", "15000", "21"],
+      ["00100000003", "TORRONTES 6 x 750 CC", "8000", "21"],
+    ]);
   });
 
   it("un PDF escaneado o una foto: la pantalla dividida", async () => {
