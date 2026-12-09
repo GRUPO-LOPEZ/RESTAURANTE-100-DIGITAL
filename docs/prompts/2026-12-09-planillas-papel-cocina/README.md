@@ -4,6 +4,7 @@
 
 - `planillas.html`: la fuente (se edita acá).
 - `planillas-cocina.pdf`: para imprimir.
+- `instrucciones.html` e `instrucciones-semana-en-papel.pdf`: paso a paso para Luciano y el chef, y el cartel para la pared de la cocina.
 - `charla.html` y `charla-de-arranque.pdf`: guion de 10 minutos para el chef antes de arrancar (M13, aprobada el 2026-12-09).
 
 Solo ítems críticos (M6). Temperaturas a validar por el bromatólogo. Lote con número correlativo; el lote termina etiquetado o descartado con motivo (M9).
