@@ -207,12 +207,15 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           >
             {row.name}
           </Link>
-          <span className="text-sm text-ink-muted tabular-nums desk:hidden">{row.code}</span>
+          {/* El alcance va debajo del nombre (así entra el estado en 1440 px); en el celular, con el código. */}
+          <span className="text-sm text-ink-muted tabular-nums">
+            <span className="desk:hidden">{row.code} · </span>
+            {row.place}
+          </span>
         </span>
       ),
     },
     { key: "category", header: "Rubro", cell: (row) => row.category || "—" },
-    { key: "place", header: "Alcance", cell: (row) => row.place },
     {
       key: "status",
       header: "Estado",
