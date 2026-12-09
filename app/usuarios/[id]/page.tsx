@@ -49,7 +49,7 @@ import {
   type UserDetail,
   type UserRow,
 } from "@/lib/data";
-import { rolePlaces, type UserDraft } from "@/lib/user-sheet";
+import { roleLastDay, rolePlaces, type UserDraft } from "@/lib/user-sheet";
 
 // Ficha de una persona en una pantalla (Tanda 1 de Soy, ADR-0062), con el patrón de las pantallas de carga sin scroll
 // (ADR-0046): una línea de encabezado con lo que se hace con su cuenta, 4 indicadores y tres columnas de tarjetas. Los
@@ -408,6 +408,7 @@ async function Person({ params, searchParams }: { params: Params; searchParams: 
       roleName: r.role_name,
       place: "",
       placeLabel: `${PLACE_PREFIX[r.scope_type]} · ${r.scope_name ?? ""}`,
+      validUntil: roleLastDay(r.valid_until),
       removed: false,
     })),
   };

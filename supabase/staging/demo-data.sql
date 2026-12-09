@@ -143,6 +143,11 @@ select p.id, r.id, p.scope, '00000000-0000-4000-8000-000000000001', p.brand_id, 
 from demo_people p
 join core.roles r on r.code = p.role_code;
 
+-- Un rol hasta una fecha (ADR-0084): Nora cubre Demo Pastas Norte por 5 días, para que la ficha muestre «Vence pronto».
+update core.user_role_assignments
+   set valid_until = (((now() at time zone 'America/Argentina/Buenos_Aires')::date + 6)::timestamp) at time zone 'America/Argentina/Buenos_Aires'
+ where user_id = '00000000-0000-4000-8000-000000000411' and restaurant_id = '00000000-0000-4000-8000-000000000202';
+
 update core.user_profiles set job_title = v.job_title, area_id = v.area_id::uuid
   from (values
     ('00000000-0000-4000-8000-000000000404', 'Gerente del local', null),

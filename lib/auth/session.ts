@@ -264,11 +264,11 @@ export const getMenus = cache(async () => {
 
 export type Menus = Awaited<ReturnType<typeof getMenus>>;
 
-// Pantallas con menú propio: si la persona no tiene ese menú, vuelve al inicio. Solo interfaz:
+// Pantallas con menú propio: si la persona no tiene ese menú, va a «Sin permiso» (ADR-0084). Solo interfaz:
 // los datos ya los filtra la base. Usa los mismos menús, sin repetir la lógica de permisos.
 export async function requireMenu(menu: keyof Menus): Promise<MySession> {
   const session = await requireOperable();
   const menus = await getMenus();
-  if (!menus[menu]) redirect("/");
+  if (!menus[menu]) redirect(`/sin-permiso?pantalla=${menu}`);
   return session;
 }

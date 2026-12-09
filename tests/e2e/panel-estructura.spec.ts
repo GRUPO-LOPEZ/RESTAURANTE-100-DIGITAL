@@ -319,5 +319,6 @@ test("la Cocinera no ve el panel de control", async ({ page }) => {
   await login(page, "cocinero@ejemplo.test");
   await expect(page.getByRole("link", { name: "Panel de control" })).toHaveCount(0);
   await page.goto("/configuracion");
-  await expect(page.getByRole("heading", { level: 1, name: /^Hola, / })).toBeVisible();
+  // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
 });

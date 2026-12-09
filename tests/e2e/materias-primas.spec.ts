@@ -135,13 +135,14 @@ test("el Chef ve la ficha con sus alérgenos, sin poder editar", async ({ page }
   await expect(page.getByRole("link", { name: "Nueva materia prima" })).toHaveCount(0);
 });
 
-test("el Cocinero no ve Materias primas y, si entra por la dirección, vuelve al inicio", async ({
+test("el Cocinero no ve Materias primas y, si entra por la dirección, ve que no tiene permiso", async ({
   page,
 }) => {
   await login(page, "cocinero@ejemplo.test");
   await expect(await menuLink(page, "Materias primas")).toHaveCount(0);
   await page.goto("/materias-primas");
-  await expect(page.getByRole("heading", { level: 1, name: /^Hola, / })).toBeVisible();
+  // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
 });
 
 // Rediseño (ADR-0036): la lista se ordena por columna (en la base, no solo la página), se pagina de a 15

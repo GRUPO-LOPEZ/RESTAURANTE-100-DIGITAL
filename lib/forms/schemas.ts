@@ -264,6 +264,14 @@ export const schemas = {
       .min(1, "Escribí tu contraseña.")
       .max(200, "La contraseña es demasiado larga."),
   }),
+  // Desbloquear después de 8 horas sin uso (ADR-0084): solo la contraseña de la cuenta que ya ingresó.
+  unlock: z.object({
+    password: z
+      .string()
+      .min(1, "Escribí tu contraseña.")
+      .max(200, "La contraseña es demasiado larga."),
+    volver: z.string().max(300).optional(),
+  }),
   code: z.object({ code }),
   recover: z.object({ email }),
   newPassword: z
@@ -1262,6 +1270,13 @@ export const userSheetSchema = z.object({
           z.object({
             role_code: z.string().regex(/^[a-z_]{1,60}$/, "Elegí un rol de la lista."),
             place: z.string().min(1, "Elegí el lugar."),
+            // Hasta una fecha (ADR-0084); vacío, para siempre. Los topes (hoy a 2 años) los controla la base.
+            valid_until: z
+              .union([
+                z.literal(""),
+                z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha va como dd/mm/aaaa."),
+              ])
+              .default(""),
           }),
         )
         .max(20, "Hasta 20 roles.")
