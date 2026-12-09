@@ -285,7 +285,9 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
         hrefFor={(id) => listHref(PATH, params, { rubro: id, pagina: undefined })}
         words={{ one: "receta", many: "recetas" }}
       />
-      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
+      {/* Nunca menos de 24 rem: con muchos rubros (15 son 3 filas de tarjetas) la tabla quedaba en 0 px y las recetas,
+          escondidas. Antes que eso, la página se desplaza. A decidir con Joaco: los rubros en el panel izquierdo (criterio 7). */}
+      <Card className="flex flex-col gap-4 desk:min-h-96 desk:flex-[1_1_0px]">
         <CardTitle className="tabular-nums">
           {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
         </CardTitle>
