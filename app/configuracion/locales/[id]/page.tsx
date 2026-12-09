@@ -388,12 +388,12 @@ async function Place({
         <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-3 desk:grid-rows-[minmax(0,1fr)]">
           <Tile id="local" title="El local" scroll>
             <PlaceSection brandName={p.brand.name} code={p.code} />
-          </Tile>
-          <Tile id="ubicacion" title="Ubicación y contacto" scroll>
-            <LocationSection placeName={p.name} />
             <Suspense fallback={null}>
               <PlaceMailAccount placeId={p.id} editable={editable} />
             </Suspense>
+          </Tile>
+          <Tile id="ubicacion" title="Ubicación y contacto" scroll>
+            <LocationSection placeName={p.name} />
           </Tile>
           <div className="flex min-h-0 min-w-0 flex-col gap-4">
             <Tile

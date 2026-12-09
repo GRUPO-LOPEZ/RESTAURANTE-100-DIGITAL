@@ -308,6 +308,8 @@ $$;
 comment on function org.mail_account_credentials(uuid) is
   'Solo para la clave de servidor: los datos de una cuenta de correo con su contraseña de Vault, para mandar o probar.';
 revoke execute on function org.mail_account_credentials(uuid) from public, anon, authenticated;
+-- La función de envío entra al esquema org solo para estas dos funciones (no tiene permisos sobre sus tablas).
+grant usage on schema org to service_role;
 grant execute on function org.mail_account_credentials(uuid) to service_role;
 
 -- Marca el estado de una cuenta (después de probarla o de un envío).

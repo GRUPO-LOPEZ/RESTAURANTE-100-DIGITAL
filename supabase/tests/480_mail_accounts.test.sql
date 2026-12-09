@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(31);
+select plan(33);
 
 create function pg_temp.q(p_user uuid, p_sql text)
 returns text
@@ -133,6 +133,14 @@ select is((select mail_account_id from purchasing.message_mail_accounts(array[pg
 -- La lista de funciones con grant a authenticated (la 050) suma las nuevas; esta prueba lo deja anotado.
 select ok(has_function_privilege('authenticated', 'org.can_manage_mail_account(uuid)', 'execute'),
   'probar la conexión lo pregunta la sesión de la persona');
+
+-- La función de envío entra a org solo para pedir las credenciales y marcar el estado: ninguna tabla.
+select ok(has_schema_privilege('service_role', 'org', 'usage'), 'la clave de servidor entra al esquema org');
+select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'org' and c.relkind in ('r', 'v', 'm')
+              and (has_table_privilege('service_role', c.oid, 'select') or has_table_privilege('service_role', c.oid, 'insert')
+                   or has_table_privilege('service_role', c.oid, 'update') or has_table_privilege('service_role', c.oid, 'delete'))),
+  0, 'pero no lee ni escribe ninguna tabla de org');
 
 select * from finish();
 rollback;
