@@ -20,6 +20,8 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
      - pgTAP 411 (17), Vitest y Playwright `sin-permiso-y-sesion.spec.ts` en verde; revisores de base, seguridad (el desbloqueo roto, corregido) y pantalla, sin graves abiertos;
      - la pgTAP 432 (rendimiento de alarmas de la carta) falla en esta máquina también sin los cambios: a mirar en GitHub;
   5. y 6. S1 a S6 y P1 a P5;
+     - P1 a P4 (rama `feat/panel-de-control`, ADR-0061 actualizado): solapas en el Panel, un solo nombre para la configuración del catálogo, «Ver en Google Maps» (Georef respondía 521), teléfonos con +54 al guardar y el dígito del CUIT también en el navegador. De P4 quedan la IA (C1) y el padrón de ARCA (Imanol);
+     - P5 (correo de cada local, con Vault): PR aparte, con su ADR;
   6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);
   7. C2 a C7 y PC1 a PC3 (incluye cambiar «deriva» por «suba del costo» en el aviso por factura);
   8. C1, facturas con IA: primero el ADR y la charla con Imanol;

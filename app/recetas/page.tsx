@@ -65,9 +65,9 @@ async function Actions() {
     <>
       {menus.recipesSettings ? (
         <Button asChild variant="outline">
-          <Link href="/materias-primas/configuracion">
+          <Link href="/materias-primas/configuracion?lista=categorias-de-recetas">
             <Settings aria-hidden="true" />
-            Categorías
+            Configuración del catálogo
           </Link>
         </Button>
       ) : null}
