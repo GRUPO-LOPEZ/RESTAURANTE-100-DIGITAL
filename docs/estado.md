@@ -7,9 +7,14 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
 - **Plan de PRs (aprobado por Joaco el 2026-12-08):**
   1. reglas 1 y 2 (tres pruebas y semáforo): **fusionado** (#128);
      - 1b: la banda amarilla configurable («Atención desde» junto a cada parámetro): **fusionado** (#129);
-  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas: **PR #130**, rama `feat/staging-compras-simulado`;
-  3. A2 y A3: lectura del PDF de facturas y listas;
-  4. A4 y A5: pantalla sin permiso, rol con vencimiento y bloqueo de la sesión: **en curso**, rama `feat/sin-permiso-y-sesion` (ADR-0084);
+  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas: **fusionado** (#130);
+  3. A2 y A3: lectura del PDF de facturas y listas: **fusionado** (#131);
+     - A3 (comprobado): el worker de pdfjs no entraba en el rastro del build y Vercel no lo publicaba; ahora se carga con un import literal;
+     - A2 (causa probable): el PDF sin tipo del navegador se trataba como foto; los comprobantes se reconocen por su contenido (`lib/document-file.ts`), en el navegador y en el servidor, y una foto HEIC del iPhone avisa su motivo;
+     - **prueba 2 de la regla 1 (2026-12-09), con dos listas de vinos y una factura reales que mandó Soy** (probadas en local, nunca en el repositorio): las dos listas abrían pero el lector no encontraba los encabezados y pedía cargarlas a mano. Ahora reconoce «Variedad» como nombre, toma como nombre la columna sin título conocido que sigue al código (Santa Julia la titula con la línea), suma la presentación al nombre («MALBEC 12 X 375 CC») y arma los títulos partidos en varios renglones desde las columnas de los datos (Domaine Nico). Resultado: 7 de 7 y 55 de 55 renglones, con el precio de la caja sin IVA. Las pruebas usan PDF inventados con esos formatos. La factura real es un PDF válido de 100 KB: con el cambio se reconoce por su contenido;
+     - revisores de seguridad («apto») y de pantalla (medios corregidos), pgTAP completa, build con `pdf.worker.mjs` en el rastro, e2e de facturas y listas en verde. Queda para otro PR: el aviso HEIC en las fotos de recetas y materias primas;
+     - después de publicar, Soy repite e05 y e08 en staging (prueba 3);
+  4. A4 y A5: pantalla sin permiso, rol con vencimiento y bloqueo de la sesión: **PR #132**, rama `feat/sin-permiso-y-sesion` (ADR-0084);
      - A4: «No tenés acceso a **Pagos**. Necesitás el permiso **Ver pagos**. Pedíselo a tu jefe» en las 81 pantallas (`lib/auth/menu-access.ts`, `/sin-permiso`); en la ficha de la persona, el rol «Para siempre | Hasta una fecha», con «Vence pronto» a 7 días;
      - A5, decisión de Joaco (2026-12-09): la sesión **no se cierra**; a las **8 horas sin uso** se bloquea y se desbloquea **solo con la contraseña, sin el código** (`/bloqueada`). «Salir» sí pide los dos al volver. Riesgos aceptados en el ADR;
      - pgTAP 411 (17), Vitest y Playwright `sin-permiso-y-sesion.spec.ts` en verde; revisores de base, seguridad (el desbloqueo roto, corregido) y pantalla, sin graves abiertos;

@@ -47,6 +47,19 @@ async function photo(page: Page, name: string) {
   };
 }
 
+// Un PDF inventado, sin tipo: así lo manda el navegador en algunas computadoras.
+function invoicePdf() {
+  const text = [
+    "%PDF-1.4",
+    "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj",
+    "2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj",
+    "trailer<</Root 1 0 R>>",
+    "%%EOF",
+    "",
+  ].join("\n");
+  return { name: "Factura de prueba.PDF", mimeType: "", buffer: Buffer.from(text) };
+}
+
 // Abre una factura del listado por su número (sin el punto de venta), con su local elegido arriba.
 async function openInvoice(page: Page, number: string, local: string) {
   await page.goto(`/compras/facturas?local=${local}&fecha=otras`);
@@ -103,20 +116,21 @@ test.describe("en la computadora", () => {
     await dialog.getByLabel("Número", { exact: true }).fill(number);
     // El alta no pide ni la fecha ni el CAE: van en la ficha.
     await expect(dialog.getByLabel("Número de autorización")).toHaveCount(0);
+    // El PDF de la factura, como llega desde algunas computadoras: sin tipo (A2 de la revisión de Soy, 2026-12-08).
+    // Antes decía «No pudimos leer la foto»; ahora se reconoce por su contenido y se guarda como PDF.
+    await dialog.getByLabel("Foto o PDF de la factura").setInputFiles(invoicePdf());
+    await expect(dialog.getByText(/No pudimos leer/)).toHaveCount(0);
     await axe(page);
     await dialog.getByRole("button", { name: "Crear y abrir la factura" }).click();
 
-    // La ficha: las líneas salen de lo recibido, con el precio de la lista.
+    // La ficha: las líneas salen de lo recibido, con el precio de la lista, y el PDF guardado.
     await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
-    await expect(notice(page).filter({ hasText: "Factura cargada" }).first()).toBeVisible();
+    await expect(
+      notice(page).filter({ hasText: "Factura cargada con su foto" }).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Ver el PDF/ })).toBeVisible();
     const price = page.getByLabel("Precio sin IVA de Tomate perita, cajón de 10 kg");
     await expect(price).toHaveValue("937");
-    await page
-      .getByText("Subir la foto o el PDF")
-      .locator("..")
-      .getByLabel("Subir la foto o el PDF")
-      .setInputFiles(await photo(page, "factura.jpg"));
-    await expect(page.getByRole("link", { name: /Ver la foto/ })).toBeVisible();
 
     // Se ajusta al papel: el precio dice $ 940. Guardar pide motivo y cuenta el cambio.
     await price.fill("940");

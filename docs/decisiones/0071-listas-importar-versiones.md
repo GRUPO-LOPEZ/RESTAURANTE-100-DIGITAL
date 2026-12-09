@@ -83,6 +83,7 @@
   - solo en el servidor, con la versión `legacy` de Node;
   - fuera del empaquetado de Next (`serverExternalPackages`), porque carga su «worker» con una importación dinámica;
   - sin fuentes del sistema ni scripts.
+- **Corrección del 2026-12-08 (A2 y A3 de la revisión de Soy):** en Vercel ningún PDF abría. El «worker» que pdfjs busca por su cuenta (`pdf.worker.mjs`) no entraba en el rastro de archivos del build (`.nft.json`), que es lo único que Vercel publica; en local andaba porque `next start` lee de `node_modules`. Ahora el lector lo carga con un import literal y lo deja en `globalThis.pdfjsWorker`, que pdfjs usa en lugar de buscarlo. Lo vigila `tests/unit/price-list-import.test.ts`. En la misma corrección, los comprobantes de Compras (factura, nota, pago) se reconocen por su contenido y no por el tipo que manda el navegador (`lib/document-file.ts`): un PDF sin tipo se trataba como foto y decía «No pudimos leer la foto».
 - **Descartados:**
   - `pdf-parse`: devuelve el texto sin posiciones, y no se pueden armar columnas;
   - un servicio de OCR o IA: lo pidió Soy sin IA, y es de la Fase 5.

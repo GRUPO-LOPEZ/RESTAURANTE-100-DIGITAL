@@ -61,3 +61,122 @@ export async function pdfFixture(withText = true): Promise<ArrayBuffer> {
 }
 
 export const PNG_HEAD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+// Como las listas de vinos reales que mandó Soy (2026-12-09), con nombres y precios inventados: la tabla tiene los
+// títulos partidos en varios renglones y centrados («PRECIO / CAJA / PRECIO NETO / CON IVA»), los datos alineados a la
+// izquierda, un título de tabla arriba y una segunda tabla con los mismos títulos.
+export async function pdfStackedFixture(): Promise<ArrayBuffer> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([842, 595]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const t = (s: string, x: number, y: number) => page.drawText(s, { x, y, size: 8, font });
+  const table = (top: number, rows: string[][]) => {
+    t("LINEA DE PRUEBA", 380, top + 20);
+    t("PRECIO", 438, top);
+    t("PRECIO", 569, top);
+    t("CAJA", 443, top - 11);
+    t("BOTELLA", 566, top - 11);
+    t("CODIGO", 86, top - 16);
+    t("VARIEDAD", 183, top - 16);
+    t("PRESENTACION", 307, top - 16);
+    t("PRECIO", 471, top - 30);
+    t("PRECIO", 601, top - 30);
+    t("PRECIO NETO", 395, top - 35);
+    t("PRECIO NETO", 526, top - 35);
+    t("CON IVA", 469, top - 41);
+    t("CON IVA", 599, top - 41);
+    rows.forEach((r, i) => {
+      const y = top - 53 - i * 14;
+      [81, 121, 298, 400, 470, 532, 602].forEach((x, k) => t(r[k] ?? "", x, y));
+    });
+  };
+  table(366, [
+    [
+      "9001-24",
+      "Parcela Uno (Pinot Noir)",
+      "CAJA x 6 BOT x 750cc",
+      "100.000,00",
+      "121.000",
+      "16.666,67",
+      "20.167",
+    ],
+    [
+      "9002-24",
+      "Parcela Dos (Pinot Noir)",
+      "CAJA x 6 BOT x 750cc",
+      "200.000,00",
+      "242.000",
+      "33.333,33",
+      "40.333",
+    ],
+  ]);
+  table(200, [
+    [
+      "9003-21",
+      "Parcela Tres (Pinot Noir)",
+      "CAJA x 3 BOT x 750cc",
+      "300.000,00",
+      "363.000",
+      "100.000,00",
+      "121.000",
+    ],
+  ]);
+  const bytes = await doc.save();
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+// Como la otra lista real: secciones con su título, la columna del nombre titulada con el nombre de la línea
+// («LINEA RESERVA», sin «Artículo»), la presentación aparte y los importes con «$». Nombres y precios inventados.
+export async function pdfSectionsFixture(): Promise<ArrayBuffer> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const t = (s: string, x: number, y: number) => page.drawText(s, { x, y, size: 5, font });
+  const xs = [127, 165, 290, 354, 389, 423, 458];
+  let y = 740;
+  const section = (title: string, line: string, rows: string[][]) => {
+    t(title, 167, y);
+    y -= 12;
+    ["CODIGO", line, "PRESENTACION", "PRECIO $", "IVA 21%", "TOTAL $", "$ x BOT"].forEach((s, k) =>
+      t(s, xs[k] ?? 0, y),
+    );
+    for (const r of rows) {
+      y -= 9;
+      r.forEach((s, k) => t(s, xs[k] ?? 0, y));
+    }
+    y -= 14;
+  };
+  section("TINTOS", "LINEA RESERVA", [
+    [
+      "00100000001",
+      "MALBEC",
+      "6 x 750 CC",
+      "$ 10.000,00",
+      "$ 2.100,00",
+      "$ 12.100,00",
+      "$ 2.016,67",
+    ],
+    [
+      "00100000002",
+      "MALBEC",
+      "12 x 375 CC",
+      "$ 15.000,00",
+      "$ 3.150,00",
+      "$ 18.150,00",
+      "$ 1.512,50",
+    ],
+  ]);
+  section("BLANCOS", "LINEA CLASICA", [
+    [
+      "00100000003",
+      "TORRONTES",
+      "6 x 750 CC",
+      "$ 8.000,00",
+      "$ 1.680,00",
+      "$ 9.680,00",
+      "$ 1.613,33",
+    ],
+  ]);
+  const bytes = await doc.save();
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}

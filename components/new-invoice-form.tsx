@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { FileUpload } from "@/components/ui/file-upload";
+import { Notice } from "@/components/ui/notice";
 import { FormInput, FormSelect, ServerForm, useServerForm } from "@/components/ui/form";
 import { SegmentedField } from "@/components/ui/segmented-field";
 import { todayInArgentina } from "@/lib/forms/schemas";
@@ -18,7 +19,7 @@ import {
   type InvoiceClass,
 } from "@/lib/invoices";
 import type { InvoiceableOrder } from "@/lib/invoices-data";
-import { shrinkPhoto } from "@/lib/photos";
+import { prepareUpload, uploadMessage } from "@/lib/photos";
 
 // Alta corta de una factura (ADR-0058; criterios 3 y 11 de Soy, ADR-0070): un modal sin scroll con el proveedor, el
 // comprobante (los tres de siempre como botones y «Otro»), el punto de venta y el número, y la foto si está a mano. La
@@ -44,6 +45,8 @@ export function NewInvoiceForm({
   const form = useServerForm({ schema: "invoiceNew", action: createInvoiceAction });
   const fileInput = useRef<HTMLInputElement>(null);
   const [photoNote, setPhotoNote] = useState("");
+  // Si la foto no sirve, el botón vuelve a «Subir foto o PDF»: que no muestre un archivo que no va a viajar.
+  const [uploadKey, setUploadKey] = useState(0);
   const supplierId = String(form.methods.watch("supplierId") ?? "");
   const pick = String(form.methods.watch("class_pick") ?? "invoice_a");
   const other = String(form.methods.watch("other_class") ?? "invoice_c");
@@ -72,13 +75,12 @@ export function NewInvoiceForm({
     const box = new DataTransfer();
     if (file) {
       try {
-        box.items.add(
-          file.type === "application/pdf"
-            ? file
-            : new File([await shrinkPhoto(file)], "foto.jpg", { type: "image/jpeg" }),
+        box.items.add(await prepareUpload(file));
+      } catch (e) {
+        setPhotoNote(
+          `${uploadMessage(e, "No pudimos leer la foto: probá con otra.")} Si creás la factura así, queda sin foto y la subís después en la ficha.`,
         );
-      } catch {
-        setPhotoNote("No pudimos leer la foto: probá con otra o subila después en la ficha.");
+        setUploadKey((k) => k + 1);
       }
     }
     input.files = box.files;
@@ -197,7 +199,11 @@ export function NewInvoiceForm({
           label="Foto o PDF de la factura"
           hint="Opcional: si no, subila en la ficha."
         >
-          <FileUpload accept="image/*,application/pdf" onFile={(f) => void choose(f)} />
+          <FileUpload
+            key={uploadKey}
+            accept="image/*,application/pdf"
+            onFile={(f) => void choose(f)}
+          />
         </Field>
         <input
           ref={fileInput}
@@ -207,7 +213,7 @@ export function NewInvoiceForm({
           aria-hidden="true"
           className="hidden"
         />
-        {photoNote ? <p className="text-sm text-bad-ink">{photoNote}</p> : null}
+        {photoNote ? <Notice status="bad">{photoNote}</Notice> : null}
       </div>
       <p className="text-sm text-ink-muted">
         La fecha arranca en hoy. La fecha del papel, el CAE y los totales se completan en la ficha.
