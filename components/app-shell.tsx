@@ -191,7 +191,7 @@ async function SessionTopbar() {
               className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink"
             />
             <input
-              aria-label="Búsqueda global de recetas, materias primas y códigos de proveedor"
+              aria-label="Búsqueda global de recetas, materias primas y códigos"
               type="search"
               name="q"
               enterKeyHint="search"
