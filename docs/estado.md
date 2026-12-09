@@ -9,7 +9,11 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
      - 1b: la banda amarilla configurable («Atención desde» junto a cada parámetro): **fusionado** (#129);
   2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas: **PR #130**, rama `feat/staging-compras-simulado`;
   3. A2 y A3: lectura del PDF de facturas y listas;
-  4. A4 y A5: pantalla sin permiso, rol con vencimiento y sesión de 30 minutos;
+  4. A4 y A5: pantalla sin permiso, rol con vencimiento y bloqueo de la sesión: **en curso**, rama `feat/sin-permiso-y-sesion` (ADR-0084);
+     - A4: «No tenés acceso a **Pagos**. Necesitás el permiso **Ver pagos**. Pedíselo a tu jefe» en las 81 pantallas (`lib/auth/menu-access.ts`, `/sin-permiso`); en la ficha de la persona, el rol «Para siempre | Hasta una fecha», con «Vence pronto» a 7 días;
+     - A5, decisión de Joaco (2026-12-09): la sesión **no se cierra**; a las **8 horas sin uso** se bloquea y se desbloquea **solo con la contraseña, sin el código** (`/bloqueada`). «Salir» sí pide los dos al volver. Riesgos aceptados en el ADR;
+     - pgTAP 411 (17), Vitest y Playwright `sin-permiso-y-sesion.spec.ts` en verde; revisores de base, seguridad (el desbloqueo roto, corregido) y pantalla, sin graves abiertos;
+     - la pgTAP 432 (rendimiento de alarmas de la carta) falla en esta máquina también sin los cambios: a mirar en GitHub;
   5. y 6. S1 a S6 y P1 a P5;
   6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);
   7. C2 a C7 y PC1 a PC3 (incluye cambiar «deriva» por «suba del costo» en el aviso por factura);
