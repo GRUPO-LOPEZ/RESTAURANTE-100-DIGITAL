@@ -5,9 +5,9 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
 ## Revisión de staging de Soy (2026-12-08)
 
 - **Plan de PRs (aprobado por Joaco el 2026-12-08):**
-  1. reglas 1 y 2 (tres pruebas y semáforo): **PR #128**, rama `feat/reglas-pruebas-y-semaforo`, esperando el verde de GitHub;
-     - 1b: la banda amarilla configurable («Atención desde» junto a cada parámetro): **en curso**, rama `feat/semaforo-banda-amarilla` (sale de la del #128; el PR va contra `main` cuando se fusione el #128);
-  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas;
+  1. reglas 1 y 2 (tres pruebas y semáforo): **fusionado** (#128);
+     - 1b: la banda amarilla configurable («Atención desde» junto a cada parámetro): **fusionado** (#129);
+  2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas: **PR #130**, rama `feat/staging-compras-simulado`;
   3. A2 y A3: lectura del PDF de facturas y listas;
   4. A4 y A5: pantalla sin permiso, rol con vencimiento y sesión de 30 minutos;
   5. y 6. S1 a S6 y P1 a P5;
@@ -41,6 +41,12 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
   - quedan menores para después: el orden «Cerca del límite» contra «Costo desactualizado», un filtro «cerca del límite» en Platos, el «Atención desde» del grupo (hoy solo por rubro) y `band_severity` sin validar la dirección;
   - Pendiente: la prueba 2 de Soy (sus datos reales disfrazados): pedírselos.
 - **Riesgo anotado:** la pgTAP 432 (control de alarmas sin cambios < 300 ms) dio 343 ms en la corrida completa y 257 a 259 ms sola, en esta máquina con poca memoria. Está cerca del límite. Con el 1b dio entre 300 y 540 ms, igual que la versión anterior medida en la misma base y a la misma hora: es ruido de la máquina, no el cambio.
+- **PR 2 (A1), hecho:** `supabase/staging/demo-purchasing-more.sql`, que incluye `demo-purchasing.sql` y corre también con la Fase 3 ya cargada (el caso de staging):
+  - órdenes en borrador, pendiente de aprobación, con novedad y cancelada; facturas cargada, cancelada, observada, X, nota a mano y pagada; orden de pago con 3 medios, e-cheq, tarjeta, pago con código y un pago anulado;
+  - para Dirección (Soy), dos aprobaciones pedidas por otros: el aceite un 30 % más caro (con la firma de la Controller) y la Distribuidora sin aprobación de OC; la Distribuidora pasa a requerir aprobación;
+  - ensayado en una copia sin seed: desde cero, sobre las Fases 3 y 4 de `main` ya cargadas, dos veces seguidas y con DRY_RUN; la bandeja de Dirección muestra los 2 pedidos (y la carta de la Fase 4) que puede decidir;
+  - guía: «Compras completa (A1)» en `docs/guias/prueba-fase-3-soy.md`, con las tareas de Soy (las dos aprobaciones e imprimir la orden de pago, punto 14 de lo del 2/12);
+  - para cargarlo en staging, Joaco corre «Publicar en staging» con «Cargar compras, facturas y pagos de prueba» tildada, después de fusionar.
 - **TapTapChef (A6), 2026-12-08:**
   - Joaco probó la clave (tienda `ragu`, autorizada) y la cargó, junto con `SYNC_SECRET`, en los secretos de Edge Functions del proyecto de producción;
   - **producción no está publicada:** no tiene funciones ni existe un proceso de publicación (solo `deploy-staging.yml`), y Supabase la había pausado (plan gratis);

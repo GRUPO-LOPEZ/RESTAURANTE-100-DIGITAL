@@ -189,6 +189,7 @@ jobs:
       # cargó, no toca nada. Deja en un archivo las rutas de las fotos que faltan subir.
       # Con «ensayar» tildada hace todo y lo deshace (DRY_RUN), y no sube fotos.
       - name: Cargar compras, facturas y pagos de prueba
+        id: load_purchasing
         if: github.event_name == 'workflow_dispatch' && inputs.load_demo_purchasing
         env:
           STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
@@ -204,9 +205,10 @@ jobs:
       # El script dejó el registro vacío que la app exige para adjuntar; la CLI no pisa un registro, así que primero lo
       # borra (si no está, no falla) y después sube. Solo rutas con la forma <grupo>/<tabla>/<id>/<uuid>.jpg del Grupo
       # Demo, en el proyecto conectado (--linked), que es el de staging verificado en «Verificar que el destino es staging»,
-      # como en los pasos de migraciones y funciones.
+      # como en los pasos de migraciones y funciones. Corre aunque la carga haya fallado: si falló Compras completa (A1),
+      # la Fase 3 ya quedó guardada y su lista escrita, y sus fotos se suben igual (el paso anterior sigue en rojo).
       - name: Subir las fotos de prueba
-        if: github.event_name == 'workflow_dispatch' && inputs.load_demo_purchasing && !inputs.demo_purchasing_dry_run
+        if: github.event_name == 'workflow_dispatch' && inputs.load_demo_purchasing && !inputs.demo_purchasing_dry_run && (success() || steps.load_purchasing.outcome == 'failure')
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           EXPECTED_REF: ${{ steps.target.outputs.project_ref }}
@@ -216,6 +218,10 @@ jobs:
             exit 1
           fi
           list="$RUNNER_TEMP/fotos-de-prueba.txt"
+          if [ ! -f "$list" ]; then
+            echo "La carga no llegó a dejar la lista de fotos: no hay nada para subir."
+            exit 0
+          fi
           uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
           shape="^00000000-0000-4000-8000-000000000001/(receipts|invoices|credit_debit_notes|payments)/$uuid/$uuid\.jpg$"
           count=0
