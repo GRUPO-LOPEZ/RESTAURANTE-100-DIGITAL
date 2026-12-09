@@ -175,6 +175,13 @@ test("el Superadministrador da de alta una razón social, una marca y un local c
   await page.getByLabel("Dirección").fill("Calle Ficticia 900");
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page.getByText("Encontrada").filter({ visible: true }).first()).toBeVisible();
+  // «Ver en Google Maps» (P2 de Soy): un enlace común, sin API, con la dirección.
+  const maps = page.getByRole("link", { name: /Ver en Google Maps/ }).filter({ visible: true });
+  await expect(maps).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Calle%20Ficticia%20900/,
+  );
+  await expect(maps).toHaveAttribute("target", "_blank");
   await page.getByLabel("Localidad").fill("Monserrat");
   await page.getByLabel("Teléfono").fill("011 4000-0900");
   await page.getByLabel("Código postal").fill("C1084");
@@ -189,6 +196,8 @@ test("el Superadministrador da de alta una razón social, una marca y un local c
   await saveSheet(page, "Apertura del local de prueba");
   await expect(notice(page).filter({ hasText: "Cambios guardados." })).toBeVisible();
   await expect(page.getByRole("list", { name: "Áreas" })).toContainText("Pastelería");
+  // El teléfono queda con el +54 (P3 de Soy).
+  await expect(page.getByLabel("Teléfono")).toHaveValue("+54 11 4000-0900");
   await expect(page.locator("header, main").getByText("Abierto").first()).toBeVisible();
   await noHorizontalScroll(page);
   await axe(page);
@@ -264,7 +273,8 @@ test("el Gerente edita los datos de su local, pero no lo cierra", async ({ page 
   await page.getByLabel("Teléfono").fill(phone);
   await saveSheet(page, "Teléfono nuevo (prueba automática)");
   await expect(notice(page).filter({ hasText: "Cambios guardados." })).toBeVisible();
-  await expect(page.getByLabel("Teléfono")).toHaveValue(phone);
+  // Queda con el +54 (P3 de Soy): sin el 0 de la característica.
+  await expect(page.getByLabel("Teléfono")).toHaveValue(`+54 ${phone.slice(1)}`);
 });
 
 test("las pantallas entran sin scroll, con quien edita y con quien solo lee", async ({

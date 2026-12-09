@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseMoney, parseAmount } from "@/lib/money";
 import { LINE_UNIT_CODES } from "@/lib/recipe-format";
 import { validCuit } from "@/lib/suppliers";
+import { formatArPhone } from "@/lib/phone";
 import { newInvoiceSchema, noteSchema } from "@/lib/invoices";
 
 // Esquemas de los formularios (ADR-0016): los mismos en el navegador (React Hook Form, antes de
@@ -142,7 +143,13 @@ export const taxId = z
   .string({ message: "Escribí el CUIT." })
   .trim()
   .transform((v) => v.replace(/[\s-]/g, ""))
-  .pipe(z.string().regex(/^[0-9]{11}$/, "El CUIT tiene 11 números (con o sin guiones)."));
+  .pipe(
+    z
+      .string()
+      .regex(/^[0-9]{11}$/, "El CUIT tiene 11 números (con o sin guiones).")
+      // Con su dígito verificador, como core.valid_cuit en la base (P4 de Soy).
+      .refine(validCuit, "El CUIT no es válido: revisá los números."),
+  );
 const restaurantFields = {
   name: orgName,
   code: z
@@ -160,6 +167,8 @@ const restaurantFields = {
     .string()
     .trim()
     .regex(/^$|^[0-9 +()-]{6,30}$/, "Solo números, espacios, +, guiones y paréntesis.")
+    // Con el +54 al guardar (P3 de Soy).
+    .transform(formatArPhone)
     .optional(),
   opened_on: z
     .string()
@@ -963,7 +972,9 @@ const phoneField = z
   .regex(
     /^$|^[0-9 +()-]{6,30}$/,
     "El teléfono va con números, espacios, +, guiones o paréntesis (de 6 a 30).",
-  );
+  )
+  // Con el +54 al guardar (P3 de Soy).
+  .transform(formatArPhone);
 const emailField = z
   .string()
   .trim()
