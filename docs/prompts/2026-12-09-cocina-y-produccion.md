@@ -43,7 +43,8 @@ Están completas en `docs/fases/cocina-y-produccion.md`. En corto:
 - **Lote correlativo** (2026-12-09): número automático por local que no cambia nunca, `L-000124` (criterio 10, `catalog.code_series`).
 - **M10, vida útil en la subreceta:** dato nuevo en la receta (horas). El vencimiento de la etiqueta sale de ahí. Una subreceta sin vida útil no puede imprimir etiqueta: lo dice y pide que la cargue quien edita recetas.
 - **M11, la tablet se cierra sola a los 15 minutos sin uso** y vuelve a «¿Quién está cargando?».
-- **Pendiente de respuesta de Soy:** M9, «descartar también termina el lote». El boceto lo muestra, pero el plan lo deja como pregunta abierta.
+- **M9, descartar también termina el lote:** con motivo obligatorio (catálogo de motivos) y aviso al jefe de cocina. Un lote termina etiquetado o descartado; nunca queda pendiente para siempre.
+- **M12, planillas de la semana en papel:** ya están hechas (`docs/prompts/2026-12-09-planillas-papel-cocina/`). Son la base de la planilla de papel del día del Prompt 3.
 
 ## Lo que ya existe y se reutiliza (no se duplica nada)
 
@@ -101,7 +102,6 @@ Permisos nuevos (el plan cierra la lista y la matriz):
 2. **Avisos al celular al instante:** la campana no alcanza para una temperatura crítica. ¿Notificaciones push del navegador o la app instalada en el celular? Es tecnología nueva, y la decide Joaco.
 3. **Impresora térmica de etiquetas:** modelo y cómo imprime desde la tablet (impresión del navegador o conexión directa). Tecnología nueva, la decide Joaco.
 4. **`cook` y «Usuario de carga»:** ¿se reemplaza uno por el otro o conviven?
-5. **M9** (descartar termina el lote): se pregunta a Soy.
 
 ## Lo que no entra todavía
 
@@ -147,7 +147,7 @@ Joaco aprueba antes del Prompt 1. **No se escribe código.**
 - **Lotes:**
   - número correlativo;
   - nacen de una subreceta y una partida;
-  - estado: en curso, completo, etiquetado (o descartado, si Soy aprueba la M9).
+  - estado: en curso, completo, etiquetado o descartado (M9: con motivo y aviso al jefe de cocina).
 - **La regla de Soy en la base:** una función decide qué registros obligatorios le faltan a un lote (cocción; si se enfría, inicio, 2 h y 6 h) y **la etiqueta no se puede crear si falta alguno**.
 - **Enfriado:**
   - inicio con 60 °C o más;

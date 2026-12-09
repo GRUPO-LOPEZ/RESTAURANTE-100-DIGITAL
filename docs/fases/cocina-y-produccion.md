@@ -43,7 +43,8 @@
 - **Lote con número correlativo** por local, automático y que no cambia nunca (criterio 10): `L-000124`. La fecha de elaboración va en la etiqueta, no en el código.
 - **M10, vida útil:** cada subreceta lleva su «vida útil» en horas; el vencimiento de la etiqueta sale de ahí.
 - **M11, cierre de la tablet:** a los 15 minutos sin uso vuelve a «¿Quién está cargando?».
-- **M9 (descartar también termina el lote): sin respuesta todavía.**
+- **M9, descartar también termina el lote** (aprobada el 2026-12-09): con motivo obligatorio y aviso al jefe de cocina. Ningún lote queda pendiente para siempre.
+- **M12, planillas para la semana en papel** (aprobada el 2026-12-09): las preparo yo, listas para imprimir, en `docs/prompts/2026-12-09-planillas-papel-cocina/`.
 
 ## Qué ya existe en el sistema y se reutiliza
 
