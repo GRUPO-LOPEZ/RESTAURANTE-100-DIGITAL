@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charla de arranque</title>
+<style>
+/* VOICE: guion breve para el chef, en el idioma de la cocina.
+   IDEA: la hoja que se lee de pie antes del servicio.
+   PICTURE: los cinco puntos numerados, grandes.
+   COLOUR and TYPE: negro sobre blanco; Inter.
+   LAYOUT: A4, una sola hoja. */
+@page { size: A4 portrait; margin: 14mm 14mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 11pt/1.45 Inter, "Segoe UI", Arial, sans-serif; color: #111; background: #fff; }
+h1 { font-size: 18pt; margin: 0 0 1mm; line-height: 1.15; }
+.sub { font-size: 10pt; color: #333; margin: 0 0 5mm; }
+.cab { border: 1.2pt solid #111; padding: 2.5mm 3mm; margin-bottom: 5mm; font-size: 10pt; display: flex; gap: 8mm; flex-wrap: wrap; }
+.linea { display: inline-block; border-bottom: 0.8pt solid #111; min-width: 30mm; height: 1em; vertical-align: bottom; }
+ol { margin: 0; padding: 0; list-style: none; counter-reset: p; }
+ol > li { counter-increment: p; position: relative; padding: 0 0 4mm 13mm; }
+ol > li::before { content: counter(p); position: absolute; left: 0; top: -1mm; width: 9mm; height: 9mm; border: 1.4pt solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12pt; }
+li b.t { display: block; font-size: 12pt; margin-bottom: 0.5mm; }
+.dice { font-style: italic; color: #222; }
+.caja { border: 1.2pt solid #111; padding: 3mm; margin-top: 2mm; font-size: 10pt; }
+.caja h2 { font-size: 11pt; margin: 0 0 1.5mm; }
+.caja ul { margin: 0; padding-left: 5mm; }
+.pie { margin-top: 4mm; font-size: 8.5pt; color: #333; display: flex; justify-content: space-between; }
+@media screen { body { background: #ddd; } main { background: #fff; width: 210mm; min-height: 297mm; margin: 8mm auto; padding: 14mm; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Charla de arranque · 10 minutos</h1>
+  <p class="sub">Para el chef, antes del primer servicio de la semana en papel. Con todo el equipo de cocina, de pie, con las planillas en la mano.</p>
+  <div class="cab"><span>Fecha <span class="linea"></span></span><span>Turno <span class="linea" style="min-width:22mm"></span></span><span>Presentes <span class="linea" style="min-width:70mm"></span></span></div>
+
+  <ol>
+    <li><b class="t">Para qué es (1 minuto)</b>
+      <span class="dice">«Esta semana probamos en papel lo que después vamos a cargar en una tablet. No es para controlar a nadie: es para saber qué sirve y qué sobra antes de armar el sistema. Lo que anoten cambia cómo va a quedar.»</span></li>
+    <li><b class="t">Quién completa qué (2 minutos)</b>
+      Mostrar cada hoja. El jefe de cocina hace la apertura general y el cierre. Cada partida completa <b>solo su recuadro</b> de la apertura. Temperaturas y enfriados, el que cocina. Todo con la hora real y las iniciales.</li>
+    <li><b class="t">Si algo está mal, se anota qué se hizo (2 minutos)</b>
+      <span class="dice">«Un "Mal" o una temperatura fuera de rango no es un problema; un casillero vacío sí. Siempre anotamos qué hicimos: seguí cocinando, recalenté, descarté o avisé.»</span> Si algo sale crítico (por ejemplo, un pollo que no llega a 74 °C), se avisa al jefe de cocina en el momento.</li>
+    <li><b class="t">La regla del lote (3 minutos)</b>
+      <span class="dice">«Todo lo que cocinamos y enfriamos para guardar es un lote. Lleva un número que sigue al anterior, sin saltear: L-000001, L-000002… Se mide al empezar, a las 2 horas y a las 6 horas. Sin las tres lecturas no hay etiqueta. Un lote termina etiquetado o descartado con motivo: nunca queda a medias.»</span>
+      Mostrar un ejemplo completo en la hoja de enfriados.</li>
+    <li><b class="t">Nada se borra (1 minuto)</b>
+      <span class="dice">«Si se equivocan, no tachen: escriban la corrección al lado con sus iniciales.»</span> Y si un ítem les parece de más, marquen «¿Sobra?».</li>
+  </ol>
+
+  <div class="caja">
+    <h2>Para el chef y el jefe de cocina, durante la semana</h2>
+    <ul>
+      <li>Revisar las hojas al final de cada turno los primeros dos días: es cuando más casilleros quedan vacíos.</li>
+      <li>Si un lote quedó a medias, resolverlo en el momento (medir o descartar con motivo) y anotarlo.</li>
+      <li>Al final de la semana, completar juntos la hoja 7 y mandar foto de todas las hojas a Luciano.</li>
+    </ul>
+  </div>
+  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Temperaturas de referencia a validar por el bromatólogo</span></div>
+</main>
+</body>
+</html>
