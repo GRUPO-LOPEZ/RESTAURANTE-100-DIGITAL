@@ -37,6 +37,8 @@ const roleChip = z.object({
   role_name: z.string(),
   scope_type: z.enum(["group", "brand", "restaurant"]),
   scope_name: z.string().nullable(),
+  // Hasta cuándo vale (ADR-0084): null es para siempre.
+  valid_until: z.string().nullable().optional(),
 });
 export type RoleChip = z.infer<typeof roleChip>;
 

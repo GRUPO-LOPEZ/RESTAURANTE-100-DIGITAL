@@ -140,7 +140,8 @@ test.describe("listas de precios", () => {
   test("la cocinera no ve listas de precios", async ({ page }) => {
     await login(page, COCINERA);
     await page.goto("/listas-de-precios");
-    await expect(page).toHaveURL(/\/$/);
+    // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+    await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
     await page.goto(`/proveedores/${ALMACEN}`);
     await expect(
       page.locator('[data-slot="kpi"]:visible', { hasText: "Lista de precios vigente" }),

@@ -155,7 +155,8 @@ test("la Cocinera no ve borradores ni crea recetas", async ({ page }) => {
   await expect(page.getByText("Risotto de hongos")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Salsa bolognesa" }).first()).toBeVisible();
   await page.goto("/recetas/nueva");
-  await expect(page).toHaveURL(/\/$/);
+  // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
 });
 
 test("el Chef del grupo administra las categorías de recetas", async ({ page, isMobile }) => {

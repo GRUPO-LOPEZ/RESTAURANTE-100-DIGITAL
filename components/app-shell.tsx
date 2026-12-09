@@ -6,6 +6,7 @@ import { Bell, LogOut, Search } from "lucide-react";
 
 import { signOut } from "@/app/ingresar/actions";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { IdleWatcher } from "@/components/idle-watcher";
 import { BottomNav, MobileMenu } from "@/components/mobile-nav";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadingState } from "@/components/ui/states";
@@ -49,6 +50,7 @@ export function AppShell({
 }) {
   return (
     <div className="flex min-h-full flex-col">
+      <IdleWatcher />
       <Suspense fallback={<SidebarPlaceholder />}>
         <SessionSidebar />
       </Suspense>

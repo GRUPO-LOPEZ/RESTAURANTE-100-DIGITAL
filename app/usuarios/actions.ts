@@ -45,6 +45,7 @@ export async function saveUserSheetAction(
       group_id: place.data.groupId,
       brand_id: place.data.brandId ?? "",
       restaurant_id: place.data.restaurantId ?? "",
+      valid_until: r.valid_until,
     });
   }
   const changes: { [key: string]: Json } = {};
