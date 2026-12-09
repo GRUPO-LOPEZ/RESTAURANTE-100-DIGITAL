@@ -4,6 +4,7 @@ import { parseMoney, parseAmount } from "@/lib/money";
 import { LINE_UNIT_CODES } from "@/lib/recipe-format";
 import { validCuit } from "@/lib/suppliers";
 import { newInvoiceSchema, noteSchema } from "@/lib/invoices";
+import { isMeaningfulText, MEANINGFUL_MESSAGE } from "@/lib/meaningful-text";
 
 // Esquemas de los formularios (ADR-0016): los mismos en el navegador (React Hook Form, antes de
 // enviar) y en las acciones de servidor (que validan igual, porque nunca se confía en la pantalla).
@@ -37,7 +38,9 @@ export const reasonField = z
   .string()
   .trim()
   .min(1, "Escribí el motivo.")
-  .max(500, "El motivo tiene hasta 500 caracteres.");
+  .max(500, "El motivo tiene hasta 500 caracteres.")
+  // Que se entienda (S6 de Soy, ADR-0085): la misma regla que la base.
+  .refine(isMeaningfulText, MEANINGFUL_MESSAGE);
 
 const email = z
   .string()

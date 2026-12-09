@@ -49,6 +49,7 @@ import { formatMoney } from "@/lib/money";
 import { changesLabel } from "@/lib/recipe-sheet";
 import { formatCuit } from "@/lib/suppliers";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha de una factura (Fase 3, Prompt 5B, ADR-0058), con el patrón de las fichas sin scroll (ADR-0046): la página (del
 // servidor) pone cada parte en su tarjeta; los datos, el pie, las líneas y las percepciones comparten un borrador y se
@@ -126,8 +127,8 @@ export function InvoiceSheetProvider({
   }
 
   async function save() {
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById(`${prefix}-motivo`)?.focus();
       return;
     }

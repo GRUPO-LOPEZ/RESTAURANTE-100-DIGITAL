@@ -37,6 +37,7 @@ const PATH = "/historial";
 export default function HistorialPage({ searchParams }: PageProps<"/historial">) {
   return (
     <AppShell
+      fill
       title="¿Quién cambió qué?"
       description="Cada cambio queda registrado para siempre: nadie lo puede borrar ni modificar."
     >
@@ -147,7 +148,7 @@ async function History({
           }}
         />
       ) : null}
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <CardTitle>
             {placeName ? `Cambios en ${placeName}` : "Cambios en todo tu alcance"}
@@ -221,6 +222,7 @@ async function History({
           </Field>
         </FilterBar>
         <DataTable
+          scroll
           caption="Historial de cambios"
           columns={HISTORY_COLUMNS}
           rows={rows}

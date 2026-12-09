@@ -186,7 +186,7 @@ export async function inviteAction(_prev: ActionState, formData: FormData): Prom
 // Aprobaciones.
 const decisionSchema = z.object({
   requestId: z.string().uuid(),
-  decision: z.enum(["approved", "rejected"]),
+  decision: z.enum(["approved", "rejected", "commented"]),
   comment: z.string().trim().max(500).optional(),
 });
 
@@ -196,11 +196,22 @@ export async function decideAction(_prev: ActionState, formData: FormData): Prom
     decision: formData.get("decision"),
     comment: formData.get("comment") ?? undefined,
   });
-  if (!parsed.success) return { status: "bad", message: "Elegí aprobar o rechazar." };
+  if (!parsed.success) return { status: "bad", message: "Elegí aprobar, rechazar o comentar." };
   if (parsed.data.decision === "rejected" && !parsed.data.comment) {
     return { status: "bad", fieldErrors: { comment: "Para rechazar, escribí el motivo." } };
   }
   const supabase = await createClient();
+  // Comentar no decide: queda en el pedido y avisa a quien lo pidió (S6 de Soy, ADR-0085).
+  if (parsed.data.decision === "commented") {
+    if (!parsed.data.comment)
+      return { status: "bad", fieldErrors: { comment: "Escribí el comentario." } };
+    const res = await supabase.schema("workflow").rpc("comment_approval", {
+      p_request_id: parsed.data.requestId,
+      p_body: parsed.data.comment,
+    });
+    revalidatePath("/aprobaciones");
+    return toActionState(res.data, res.error);
+  }
   const { data, error } = await supabase.schema("workflow").rpc("decide_approval", {
     p_request_id: parsed.data.requestId,
     p_decision: parsed.data.decision,

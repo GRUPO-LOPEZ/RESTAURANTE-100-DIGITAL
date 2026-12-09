@@ -87,6 +87,7 @@ import type {
   RecipeStep,
   VersionStatus,
 } from "@/lib/recipes";
+import { reasonMessage } from "@/lib/meaningful-text";
 
 export type SheetRecipe = {
   id: string;
@@ -883,7 +884,7 @@ export function SheetEditor({
       errors.push(`${i ? `Paso ${i}: ` : ""}${issue?.message ?? "Revisá los pasos."}`);
     }
     const parsedReason = reasonField.safeParse(reason);
-    if (!parsedReason.success) errors.push("Escribí el motivo de los cambios.");
+    if (!parsedReason.success) errors.push(reasonMessage(reason));
     if (errors.length > 0 || !parsedLines.success || !parsedSteps.success) {
       setState({ status: "bad", message: errors[0] ?? "Revisá los datos." });
       if (!parsedReason.success) document.getElementById(`${prefix}-motivo`)?.focus();
@@ -2125,7 +2126,6 @@ export function SheetEditor({
             ? "El tiempo total cuenta los pasos que se esperan entre sí; los que van en paralelo no se suman."
             : "Se guardan con «Guardar cambios», junto con el resto de la ficha. El tiempo total cuenta los pasos que se esperan entre sí."
         }
-        className="desk:w-[60rem]"
       >
         {steps.length === 0 ? (
           <p className="text-base text-ink-muted">Todavía no tiene pasos.</p>

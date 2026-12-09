@@ -43,6 +43,7 @@ import {
   type SettingsListCode,
 } from "@/lib/settings-lists";
 import { cn } from "@/lib/utils";
+import { reasonMessage } from "@/lib/meaningful-text";
 
 // Una lista de Configuración del catálogo (ADR-0063): se edita en la tabla y se guarda junta, con motivo, con la barra
 // de abajo (catalog.save_settings_list). Las 8 listas usan esta misma pieza. En el celular, de consulta.
@@ -169,8 +170,8 @@ export function SettingsListProvider({
       focusControl(`${prefix}-${firstBad.key}-${field}`);
       return;
     }
-    if (!reasonField.min(3).safeParse(reason).success) {
-      setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+    if (!reasonField.safeParse(reason).success) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById(`${prefix}-motivo`)?.focus();
       return;
     }

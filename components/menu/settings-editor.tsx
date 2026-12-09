@@ -14,6 +14,7 @@ import type { ActionState } from "@/lib/auth/results";
 import { parseListValue } from "@/lib/menu";
 import type { MenuSettings } from "@/lib/menu-data";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Configuración de Precios y Carta (Fase 4, ADR-0075), tipo B sin scroll del boceto aprobado: políticas por rubro,
 // redondeo, platos emblema y canales del local. Las casillas vacías van en amarillo: las completa Soy (mejora 6) y,
@@ -282,8 +283,8 @@ export function SettingsEditor({
       setState({ status: "bad", message: errors[0] });
       return;
     }
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí por qué cambia la regla (al menos 3 letras)." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById("config-motivo")?.focus();
       return;
     }

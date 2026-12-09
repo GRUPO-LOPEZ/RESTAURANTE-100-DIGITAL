@@ -26,6 +26,7 @@ import {
 import { diffSummary } from "@/lib/menus";
 import { formatMoney } from "@/lib/prices";
 import { requireMenu } from "@/lib/auth/session";
+import { getApprovalComments, type ApprovalComment } from "@/lib/data";
 
 const STATUS: Record<InboxRow["status"], { label: string; status: BadgeStatus }> = {
   pending: { label: "Pendiente", status: "warn" },
@@ -79,6 +80,7 @@ async function Inbox() {
     getRecipeNotices(),
   ]);
   const roleNames = Object.fromEntries(roles.map((r) => [r.code, r.name]));
+  const comments = await getApprovalComments([...pending, ...resolved].map((r) => r.id));
   // Los precios de carta que van en un lote de más de uno: se deciden en la tarjeta del lote (no aparecen dos veces).
   const batched = new Set(menuBatches(pending).flatMap(([, list]) => list.map((r) => r.id)));
   // Los precios que, aprobados por el Controller, pasaron a Dirección General (ADR-0029).
@@ -112,6 +114,7 @@ async function Inbox() {
                   rows={pending.filter((r) => !batched.has(r.id))}
                   roleNames={roleNames}
                   toDirection={toDirection}
+                  comments={comments}
                 />
               </>
             )}
@@ -122,7 +125,12 @@ async function Inbox() {
               <h2 id="resueltas" className="text-xl font-semibold text-ink">
                 Resueltas recientemente
               </h2>
-              <RequestList rows={resolved} roleNames={roleNames} toDirection={toDirection} />
+              <RequestList
+                rows={resolved}
+                roleNames={roleNames}
+                toDirection={toDirection}
+                comments={comments}
+              />
             </section>
           ) : null}
         </>
@@ -344,10 +352,12 @@ function RequestList({
   rows,
   roleNames,
   toDirection,
+  comments,
 }: {
   rows: InboxRow[];
   roleNames: Record<string, string>;
   toDirection: Set<string>;
+  comments: ApprovalComment[];
 }) {
   return (
     <ul className="flex flex-col gap-4">
@@ -392,12 +402,16 @@ function RequestList({
                 {r.resolution_comment ? `: ${r.resolution_comment}` : ""}
               </p>
             ) : null}
-            {r.can_decide ? (
-              <DecisionForm action={decideAction} requestId={r.id} />
-            ) : r.status === "pending" ? (
-              <p className="text-sm text-ink-muted">
-                La tiene que decidir otra persona con permiso.
-              </p>
+            <RequestComments list={comments.filter((c) => c.requestId === r.id)} />
+            {r.status === "pending" ? (
+              <>
+                {r.can_decide ? null : (
+                  <p className="text-sm text-ink-muted">
+                    La tiene que decidir otra persona con permiso. Podés comentarla.
+                  </p>
+                )}
+                <DecisionForm action={decideAction} requestId={r.id} canDecide={r.can_decide} />
+              </>
             ) : null}
           </Card>
         </li>
@@ -521,5 +535,25 @@ function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Los comentarios del pedido (S6 de Soy): «2 comentarios», con quién, cuándo y qué.
+function RequestComments({ list }: { list: ApprovalComment[] }) {
+  if (list.length === 0) return null;
+  return (
+    <details className="text-sm">
+      <summary className="inline-flex min-h-touch cursor-pointer items-center text-primary desk:min-h-8">
+        {list.length === 1 ? "1 comentario" : `${list.length} comentarios`}
+      </summary>
+      <ul className="mt-2 flex flex-col gap-1">
+        {list.map((c) => (
+          <li key={`${c.at}-${c.author}`} className="text-ink">
+            <span className="font-medium">{c.author}</span>{" "}
+            <span className="text-ink-muted">· {formatDateTime(c.at)}</span>: {c.body}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

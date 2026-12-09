@@ -34,6 +34,7 @@ import {
 import { restaurantName } from "@/lib/org-codes";
 import { changesLabel } from "@/lib/recipe-sheet";
 import { cn } from "@/lib/utils";
+import { reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha del local en una pantalla (Tanda 1 de Soy, ADR-0061), con el patrón de las fichas sin scroll (ADR-0046): la
 // página pone cada sección en su tarjeta; lo que se edita comparte un borrador y se guarda junto, con motivo, en una
@@ -128,7 +129,7 @@ export function PlaceSheetProvider({
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       if (!reasonField.safeParse(reason).success && issue?.path[0] === "reason") {
-        setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+        setState({ status: "bad", message: reasonMessage(reason) });
         document.getElementById(`${prefix}-motivo`)?.focus();
       } else {
         setState({ status: "bad", message: issue?.message ?? "Revisá los datos." });

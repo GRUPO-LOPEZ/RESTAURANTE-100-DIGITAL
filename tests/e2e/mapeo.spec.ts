@@ -65,7 +65,7 @@ test.describe("en la computadora", () => {
     await expect(page.getByRole("status").filter({ hasText: "1 mapeo sin guardar" })).toBeVisible();
     // Sin motivo no se guarda.
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Escribí el motivo del cambio")).toBeVisible();
+    await expect(page.getByText("Escribí el motivo de los cambios.")).toBeVisible();
     await page.getByLabel(/Motivo/).fill("Es el plato del día de la casa");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Mapeo guardado.")).toBeVisible({ timeout: 20_000 });

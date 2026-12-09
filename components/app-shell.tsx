@@ -188,15 +188,15 @@ async function SessionTopbar() {
           <div className="relative">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink"
             />
             <input
-              aria-label="Búsqueda global de recetas y materias primas"
+              aria-label="Búsqueda global de recetas, materias primas y códigos de proveedor"
               type="search"
               name="q"
               enterKeyHint="search"
-              placeholder="Buscar recetas y materias primas"
-              className="min-h-control w-72 min-w-0 rounded-sm border border-line bg-app pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted"
+              placeholder="Buscar recetas, materias primas o códigos"
+              className="min-h-control w-80 min-w-0 rounded-sm border border-line bg-app pr-3 pl-10 text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
         </form>
@@ -207,7 +207,7 @@ async function SessionTopbar() {
           title="Buscar"
           className="hidden min-h-control w-control shrink-0 items-center justify-center rounded-sm text-ink hover:bg-line/50 desk:flex xl:hidden"
         >
-          <Search aria-hidden="true" className="size-5" />
+          <Search aria-hidden="true" className="size-6" />
           <span className="sr-only">Ir a la búsqueda global</span>
         </Link>
       ) : null}

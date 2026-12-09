@@ -24,6 +24,7 @@ import { getUnmappedArticles, type UnmappedArticle } from "@/lib/price-lists-dat
 export default function SinMapearPage({ searchParams }: PageProps<"/materias-primas/sin-mapear">) {
   return (
     <AppShell
+      fill
       title="Artículos sin mapear"
       description="Lo que mandaron los proveedores y todavía no sabemos qué es. Se resuelve una sola vez."
       back={
@@ -134,7 +135,7 @@ async function Queue({
 
   const notice = NOTICES[first(raw.aviso) ?? ""];
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
       {notice ? <Notice status="ok">{notice}</Notice> : null}
       <FilterBar label="Filtros de la cola" active={active}>
         <Field id="sm-proveedor" label="Proveedor" className="w-full desk:w-72">
@@ -148,7 +149,7 @@ async function Queue({
           </Select>
         </Field>
       </FilterBar>
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
         <CardTitle className="tabular-nums">
           {total === 1
             ? "1 artículo sin mapear"
@@ -165,6 +166,7 @@ async function Queue({
           </EmptyState>
         ) : (
           <DataTable
+            scroll
             caption="Artículos sin mapear"
             columns={columns}
             rows={rows}

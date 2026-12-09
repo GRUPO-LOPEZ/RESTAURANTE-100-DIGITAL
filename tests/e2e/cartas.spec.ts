@@ -125,7 +125,7 @@ test.describe("en la computadora", () => {
     // La fila que sale (fondo pastel) también pasa axe: el texto va en su tono oscuro.
     await axe(page);
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Escribí el motivo del cambio (al menos 3 letras).")).toBeVisible();
+    await expect(page.getByText("Escribí el motivo de los cambios.")).toBeVisible();
     await page.locator("#carta-motivo").fill("En Norte no salen los ñoquis");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Cambios guardados.")).toBeVisible();
@@ -157,6 +157,10 @@ test.describe("en la computadora", () => {
     await expect(request).toContainText("Es la primera versión de la carta.");
     await request.getByRole("button", { name: "Aprobar" }).click();
     await expect(page.getByRole("heading", { name: /Resueltas/ })).toBeVisible();
+    // «Resueltas» ya puede estar de pedidos anteriores: se espera a que esta quede aprobada antes de ir a la ficha.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Aprobada" }).first(),
+    ).toBeVisible({ timeout: 20_000 });
     await page.goto(url);
     await ready(page);
     await expect(page.getByText("Versión 1: Publicada")).toBeVisible();
