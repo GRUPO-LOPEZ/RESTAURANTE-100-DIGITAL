@@ -36,6 +36,7 @@ import {
 import { PLACE_REQUIRED, missingLabel, type RestaurantDraft } from "@/lib/org-sheet";
 import { DOCUMENT_STATUS_LABEL, documentStatus } from "@/lib/legal-entity";
 import { FocusTarget } from "@/components/focus-target";
+import { PlaceMailAccount } from "@/components/place-mail-account";
 
 // Ficha del local en una pantalla (Tanda 1 de Soy, ADR-0061), con el patrón de las pantallas de carga sin scroll
 // (ADR-0046): una línea de encabezado, 4 indicadores y tres columnas de tarjetas que se editan donde se ven; todo se
@@ -390,6 +391,9 @@ async function Place({
           </Tile>
           <Tile id="ubicacion" title="Ubicación y contacto" scroll>
             <LocationSection placeName={p.name} />
+            <Suspense fallback={null}>
+              <PlaceMailAccount placeId={p.id} editable={editable} />
+            </Suspense>
           </Tile>
           <div className="flex min-h-0 min-w-0 flex-col gap-4">
             <Tile
