@@ -322,5 +322,6 @@ test("la Cocinera no ve la configuración ni entra", async ({ page }) => {
   await page.goto("/materias-primas");
   await expect(page.getByRole("link", { name: "Configuración" })).toHaveCount(0);
   await page.goto(SETTINGS);
-  await expect(page).toHaveURL(/\/$/);
+  // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+  await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
 });

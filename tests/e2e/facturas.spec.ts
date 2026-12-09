@@ -258,7 +258,8 @@ test.describe("en la computadora", () => {
         .getByRole("link", { name: "Facturas" }),
     ).toHaveCount(0);
     await page.goto("/compras/facturas");
-    await expect(page).toHaveURL(/\/$/);
+    // Sin permiso, va a la pantalla que lo explica (A4, ADR-0084), no al Inicio.
+    await expect(page).toHaveURL(/\/sin-permiso\?pantalla=/);
   });
 
   test("la ficha entra sin scroll en 1440, 1600, 1715 × 843 y 1920, para quien edita y para quien solo lee", async ({
