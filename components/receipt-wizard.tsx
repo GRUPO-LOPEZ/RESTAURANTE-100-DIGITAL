@@ -17,7 +17,7 @@ import { Notice } from "@/components/ui/notice";
 import { Segmented } from "@/components/ui/segmented";
 import { ToggleField } from "@/components/ui/toggle-field";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
-import { shrinkPhoto } from "@/lib/photos";
+import { preparePhoto, uploadMessage } from "@/lib/photos";
 import { qtyText } from "@/lib/purchase-orders";
 import {
   ISSUES,
@@ -541,7 +541,7 @@ function PhotoPages({
     if (!file) return;
     startUpload(async () => {
       try {
-        const blob = await shrinkPhoto(file);
+        const blob = await preparePhoto(file);
         const form = new FormData();
         form.set("receiptId", receiptId);
         form.set("kind", kind);
@@ -550,8 +550,8 @@ function PhotoPages({
         const result = await uploadReceiptPhotoAction(form);
         if (result.status === "ok" && result.photo) onSaved(result.photo);
         else setError(result.message ?? "No pudimos guardar la foto. Probá de nuevo.");
-      } catch {
-        setError("No pudimos leer la foto. Probá de nuevo.");
+      } catch (e) {
+        setError(uploadMessage(e, "No pudimos leer la foto. Probá de nuevo."));
       } finally {
         if (inputRef.current) inputRef.current.value = "";
       }
@@ -892,7 +892,7 @@ function ProductPhotos({
     setError(null);
     startUpload(async () => {
       try {
-        const blob = await shrinkPhoto(file);
+        const blob = await preparePhoto(file);
         const form = new FormData();
         form.set("receiptId", receiptId);
         form.set("file", new File([blob], "foto.jpg", { type: "image/jpeg" }));
@@ -900,8 +900,8 @@ function ProductPhotos({
         if (result.status === "ok" && result.path)
           onChange([...photos, { path: result.path, url: result.url ?? null }]);
         else setError(result.message ?? "No pudimos guardar la foto. Probá de nuevo.");
-      } catch {
-        setError("No pudimos leer la foto. Probá de nuevo.");
+      } catch (e) {
+        setError(uploadMessage(e, "No pudimos leer la foto. Probá de nuevo."));
       } finally {
         if (inputRef.current) inputRef.current.value = "";
       }

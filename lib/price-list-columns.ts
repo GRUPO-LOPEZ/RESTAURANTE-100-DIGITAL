@@ -18,7 +18,9 @@ export const LIST_FIELD_LABELS: Record<ListField, string> = {
   perUnit: "Bonif. $ por unidad",
   vat: "IVA",
 };
-export type ColumnMap = Partial<Record<ListField, number>>;
+// Además de los datos del renglón, la presentación («6 x 750 CC»), que se suma al nombre: en una lista de vinos el mismo
+// Malbec viene en caja de 6, de 12 o de 24 (prueba con listas reales de Soy, 2026-12-09).
+export type ColumnMap = Partial<Record<ListField | "pack", number>>;
 
 // Las columnas de la planilla modelo (la que se descarga desde la ficha del proveedor), en orden.
 export const TEMPLATE_HEADERS: Record<ListField, string> = {
@@ -53,8 +55,12 @@ const PATTERNS: [ListField, RegExp][] = [
   ["vat", /^(iva|alicuota|% iva|iva %)(\b|$)/],
   ["sku", /^(cod\w*|sku|art n|n art|ref\w*)(\b|$)/],
   ["list", /^(precio|p lista|importe|valor|\$ ?unit\w*|unitario)(\b|$)/],
-  ["name", /^(articulo|descripcion|producto|detalle|item|nombre|concepto)(\b|$)/],
+  [
+    "name",
+    /^(articulo|descripcion|producto|detalle|item|nombre|concepto|variedad|vino|denominacion)(\b|$)/,
+  ],
 ];
+const PACK = /^(presentacion|envase|formato|empaque|bulto)(\b|$)/;
 
 export function fieldOfHeader(v: ImportCell): ListField | null {
   const key = headerKey(v);
@@ -64,14 +70,25 @@ export function fieldOfHeader(v: ImportCell): ListField | null {
 }
 
 // La fila de encabezados: la primera de las 15 primeras con al menos el artículo y el precio. Devuelve su índice y qué
-// columna es cada dato (la primera que aparece de cada uno).
+// columna es cada dato (la primera que aparece de cada uno). Si tiene el código y el precio pero el nombre no se llama
+// de ninguna manera conocida (Santa Julia lo titula con el nombre de la línea: «SANTA JULIA RESERVA»), el nombre es la
+// primera columna con título después del código.
 export function findHeaderRow(rows: ImportCell[][]): { index: number; map: ColumnMap } | null {
   for (let r = 0; r < Math.min(15, rows.length); r++) {
+    const row = rows[r] ?? [];
     const map: ColumnMap = {};
-    (rows[r] ?? []).forEach((cell, c) => {
+    row.forEach((cell, c) => {
       const field = fieldOfHeader(cell);
       if (field && map[field] === undefined) map[field] = c;
+      else if (!field && map.pack === undefined && PACK.test(headerKey(cell))) map.pack = c;
     });
+    if (map.name === undefined && map.sku !== undefined && map.list !== undefined) {
+      const taken = new Set(Object.values(map));
+      const next = row.findIndex(
+        (cell, c) => c > (map.sku ?? 0) && !taken.has(c) && headerKey(cell) !== "",
+      );
+      if (next >= 0 && next < (map.list ?? 0)) map.name = next;
+    }
     if (map.name !== undefined && map.list !== undefined) return { index: r, map };
   }
   return null;
@@ -137,10 +154,18 @@ export function rowsFromTable(
   const cell = (row: ImportCell[], f: ListField) =>
     map[f] === undefined ? null : (row[map[f]] ?? null);
   for (const row of rows.slice(headerIndex + 1)) {
-    const name = String(cell(row, "name") ?? "")
+    const base = String(cell(row, "name") ?? "")
       .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 200);
+      .trim();
+    const pack =
+      map.pack === undefined
+        ? ""
+        : String(row[map.pack] ?? "")
+            .replace(/\s+/g, " ")
+            .trim();
+    const name = (
+      base && pack && !base.toLowerCase().includes(pack.toLowerCase()) ? `${base} ${pack}` : base
+    ).slice(0, 200);
     const list = readImportNumber(cell(row, "list"));
     // Los totales y subtotales de la planilla no son artículos.
     const total = /^(sub)?total(es)?(\s|:|$)/i.test(name);

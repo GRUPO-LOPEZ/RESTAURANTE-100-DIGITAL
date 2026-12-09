@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { toActionState, type ActionState } from "@/lib/auth/results";
+import { checkDocumentFile } from "@/lib/document-file";
 import { readNumber } from "@/lib/invoices";
 import { getPayable, type Payable } from "@/lib/payments-data";
 import { paymentOrderSchema } from "@/lib/payment-orders";
@@ -18,7 +19,6 @@ import { createClient } from "@/lib/supabase/server";
 const uuid = z.string().uuid();
 const reason = z.string().trim().min(3, "Escribí el motivo.").max(500, "Hasta 500 caracteres.");
 const BUCKET = "purchasing-documents";
-const FILE_MAX_BYTES = 3.5 * 1024 * 1024;
 const CHANNEL_LABELS: Record<string, string> = {
   whatsapp: "WhatsApp",
   email: "correo",
@@ -52,16 +52,9 @@ export async function loadPayableAction(
 // ---------------------------------------------------------------------------
 export type RegisterState = ActionState & { paymentId?: string };
 
+// Por su contenido, no por el tipo que manda el navegador (lib/document-file.ts).
 async function checkFile(entry: FormDataEntryValue | null): Promise<File | null | string> {
-  if (!(entry instanceof File) || entry.size === 0) return null;
-  if (entry.size > FILE_MAX_BYTES) return "El comprobante pesa más de 3,5 MB: probá con otro.";
-  const head = new Uint8Array(await entry.slice(0, 4).arrayBuffer());
-  const jpeg =
-    entry.type === "image/jpeg" && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
-  const pdf =
-    entry.type === "application/pdf" && String.fromCharCode(...head.slice(0, 4)) === "%PDF";
-  if (!jpeg && !pdf) return "El comprobante tiene que ser una foto (JPG) o un PDF.";
-  return entry;
+  return checkDocumentFile(entry, "El comprobante");
 }
 
 export async function registerPaymentAction(formData: FormData): Promise<RegisterState> {

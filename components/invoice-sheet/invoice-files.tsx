@@ -12,7 +12,7 @@ import { SegmentedField } from "@/components/ui/segmented-field";
 import type { ActionState } from "@/lib/auth/results";
 import { todayInArgentina } from "@/lib/forms/schemas";
 import { NOTE_KINDS } from "@/lib/invoices";
-import { shrinkPhoto } from "@/lib/photos";
+import { prepareUpload, uploadMessage } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 
 // La foto (o el PDF) de una factura o de una nota (ADR-0058). La foto se achica en el navegador; el PDF va como está.
@@ -41,10 +41,7 @@ export function InvoiceFileUpload({
     if (!file) return;
     start(async () => {
       try {
-        const body =
-          file.type === "application/pdf"
-            ? file
-            : new File([await shrinkPhoto(file)], "foto.jpg", { type: "image/jpeg" });
+        const body = await prepareUpload(file);
         const form = new FormData();
         form.set("invoiceId", invoiceId);
         form.set("sourceTable", sourceTable);
@@ -55,10 +52,10 @@ export function InvoiceFileUpload({
         // Bien: vuelve a la ficha con el aviso en la barra (este botón puede desaparecer: la nota ya tiene su foto).
         if (result.status !== "bad" && result.notice)
           router.replace(`${pathname}?aviso=${result.notice}`, { scroll: false });
-      } catch {
+      } catch (e) {
         setState({
           status: "bad",
-          message: "No pudimos leer el archivo: probá con otra foto o un PDF.",
+          message: uploadMessage(e, "No pudimos leer el archivo: probá con otra foto o un PDF."),
         });
       }
     });
