@@ -63,6 +63,11 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
   - decidir con Soy e Imanol el plan de Supabase y el proceso de publicación con aprobación de Soy.
 - **Sección 9, respuestas pendientes de Joaco:** si el SMTP y Vault de ADR-0072 están cargados en staging, y la fecha para A1.
 
+## Mejoras del sistema (pedido de Luciano, aprobado el 2026-12-09)
+
+- 16 mejoras de rapidez, fortaleza, seguridad y forma de trabajo, en 8 prompts: `docs/prompts/2026-12-09-mejoras-del-sistema.md`.
+- **Sigue Joaco:** el Prompt 0 (en qué región están la app y la base de staging) ya, sin código. Los demás, después del PR abierto, en el orden 1 → 2 → 8 → 3 → 4. El 5, 6 y 7 van antes de producción.
+
 ## Fase 4: precios y carta (Módulo 3, órbita Rentabilidad)
 
 - **Pedido de Soy (2026-11-23, documentos fusionados en el PR #112):**
