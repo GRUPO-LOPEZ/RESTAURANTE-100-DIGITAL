@@ -115,7 +115,7 @@ test.describe("en la computadora", () => {
     await dialog.getByLabel("Punto de venta").fill("1");
     await dialog.getByLabel("Número", { exact: true }).fill(number);
     // El alta no pide ni la fecha ni el CAE: van en la ficha.
-    await expect(dialog.getByLabel("Número de autorización")).toHaveCount(0);
+    await expect(dialog.getByLabel(/autorización/i)).toHaveCount(0);
     // El PDF de la factura, como llega desde algunas computadoras: sin tipo (A2 de la revisión de Soy, 2026-12-08).
     // Antes decía «No pudimos leer la foto»; ahora se reconoce por su contenido y se guarda como PDF.
     await dialog.getByLabel("Foto o PDF de la factura").setInputFiles(invoicePdf());
@@ -143,7 +143,7 @@ test.describe("en la computadora", () => {
     await page.getByLabel("Total", { exact: true }).fill("2077,40");
     await expect(page.getByText("La cuenta cierra")).toBeVisible();
     // El CAE se carga en la ficha: sin él, la base no deja controlar.
-    await page.getByLabel("Número de autorización").fill("75000000000099");
+    await page.getByLabel("N.º de autorización").fill("75000000000099");
     await expect(
       page.getByRole("status").filter({ hasText: "5 cambios sin guardar" }),
     ).toBeVisible();

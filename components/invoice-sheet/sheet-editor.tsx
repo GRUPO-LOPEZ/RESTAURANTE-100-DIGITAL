@@ -344,7 +344,7 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
           <HeaderInput field="issued_on" label="Fecha" type="date" />
           <HeaderInput
             field="due_on"
-            label="Vencimiento impreso"
+            label="Vence (impreso)"
             tip="El que dice el papel. Vacío: sale de la condición de pago del proveedor (contado, el mismo día; cuenta corriente, la fecha más los días)."
             type="date"
           />
@@ -365,14 +365,23 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
               />
               <HeaderInput
                 field="authorization_code"
-                label="Número de autorización"
+                label="N.º de autorización"
                 inputMode="numeric"
                 maxLength={14}
-                className="col-span-2 wide:col-span-1"
+                className="wide:col-span-1"
               />
+              {/* Hasta 1700 px, al lado del número de autorización: con los títulos de 28 y 20 px (ADR-0085) la
+                  columna entra sin scroll en 1440 × 900. Desde 1700, en su renglón (CAE y número van juntos arriba). */}
+              <p className="flex min-w-0 flex-col gap-1 text-sm text-ink wide:col-span-2 wide:flex-row wide:items-baseline wide:justify-between wide:gap-3">
+                <span>CUIT del emisor</span>
+                <span className="flex min-h-control-sm items-center text-base whitespace-nowrap tabular-nums wide:min-h-0">
+                  {cuit(h.issuer_tax_id) || "—"}
+                </span>
+              </p>
             </>
-          ) : null}
-          <FixedRow label="CUIT del emisor" value={cuit(h.issuer_tax_id)} />
+          ) : (
+            <FixedRow label="CUIT del emisor" value={cuit(h.issuer_tax_id)} />
+          )}
           {/* El CUIT del receptor al lado del de la razón social del local: se comparan de un vistazo y la columna
               entra sin scroll (ADR-0068). */}
           <HeaderInput
@@ -383,11 +392,7 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
             className={legalEntityTaxId ? undefined : "col-span-2"}
           />
           {legalEntityTaxId ? (
-            <FixedRow
-              label="El de la razón social del local"
-              value={formatCuit(legalEntityTaxId)}
-              half
-            />
+            <FixedRow label="CUIT del local" value={formatCuit(legalEntityTaxId)} half />
           ) : null}
         </div>
       }
