@@ -30,7 +30,7 @@ import {
 } from "@/lib/payment-orders";
 import type { Payable } from "@/lib/payments-data";
 import { DUE_LABELS, checkAllocations, distribute } from "@/lib/payments";
-import { shrinkPhoto } from "@/lib/photos";
+import { prepareUpload, uploadMessage } from "@/lib/photos";
 
 // «Registrar pago» (ADR-0070): una orden de pago en un panel de dos columnas, sin scroll (criterio 4 de Soy). A la
 // izquierda, el proveedor, de qué caja o cuenta de la razón social sale la plata, los medios (de 1 a 5: efectivo,
@@ -143,12 +143,7 @@ export function RegisterPayment({
         form.set("lines", JSON.stringify(base.lines));
         form.set("allocations", JSON.stringify(check.lines));
         if (file) {
-          form.set(
-            "file",
-            file.type === "application/pdf"
-              ? file
-              : new File([await shrinkPhoto(file)], "comprobante.jpg", { type: "image/jpeg" }),
-          );
+          form.set("file", await prepareUpload(file, "comprobante.jpg"));
         }
         // Si sale bien, la acción abre la orden de pago; si no, vuelve con el motivo.
         const result = await registerPaymentOrderAction(form);
@@ -157,7 +152,10 @@ export function RegisterPayment({
         if (e instanceof Error && e.message.includes("NEXT_REDIRECT")) throw e;
         setState({
           status: "bad",
-          message: "No pudimos leer el comprobante: probá con otra foto o un PDF.",
+          message: uploadMessage(
+            e,
+            "No pudimos leer el comprobante: probá con otra foto o un PDF.",
+          ),
         });
       }
     });

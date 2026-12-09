@@ -8,7 +8,12 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
   1. reglas 1 y 2 (tres pruebas y semáforo): **en curso**, rama `feat/reglas-pruebas-y-semaforo`;
      - 1b: la banda amarilla configurable (`warn_margin` junto a cada parámetro de la política);
   2. A1: datos simulados de todo Compras en staging, con aprobaciones pendientes de otras personas;
-  3. A2 y A3: lectura del PDF de facturas y listas;
+  3. A2 y A3: lectura del PDF de facturas y listas: **en curso**, rama `fix/lectura-pdf`;
+     - A3 (comprobado): el worker de pdfjs no entraba en el rastro del build y Vercel no lo publicaba; ahora se carga con un import literal;
+     - A2 (causa probable): el PDF sin tipo del navegador se trataba como foto; los comprobantes se reconocen por su contenido (`lib/document-file.ts`), en el navegador y en el servidor, y una foto HEIC del iPhone avisa su motivo;
+     - **para retomar (2026-12-08, noche):** commiteado y subido, **sin PR todavía**. Hecho: revisores de seguridad («apto») y de pantalla (medios corregidos), Vitest (las fallas fueron por tiempo y pasaron solas), pgTAP completa en verde, build con `pdf.worker.mjs` en el rastro, e2e de facturas y de listas en verde. Falta: Playwright completo (se cortó a la mitad), abrir el PR y, en otro PR, el aviso HEIC en las fotos de recetas y materias primas;
+     - #130 (A1): después del merge de `main` falló pgTAP en GitHub (el log se baja cuando termina la corrida; sospecha: un control de tiempo). Mirarlo y relanzar antes de fusionar;
+     - falta la prueba 2 de la regla 1: pedirle a Soy 2 o 3 listas y una factura en PDF reales (se disfrazan y nunca van al repositorio); después de publicar, Soy repite e05 y e08 en staging;
   4. A4 y A5: pantalla sin permiso, rol con vencimiento y sesión de 30 minutos;
   5. y 6. S1 a S6 y P1 a P5;
   6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);

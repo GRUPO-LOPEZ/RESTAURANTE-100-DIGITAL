@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -130,6 +132,16 @@ describe("leer el archivo", () => {
       ["FR008", "Perejil, por kg", "2047,68", "21"],
       ["FR011", "Carne picada especial, por kg", "2491,56", "10.5"],
     ]);
+  });
+
+  // A3 de la revisión de Soy (2026-12-08): en Vercel ningún PDF abría porque el worker de pdfjs no se publicaba (el
+  // build solo publica lo que se importa con un texto literal). El lector lo carga él y lo deja a mano de pdfjs.
+  it("el worker de pdfjs viaja con la app: se carga con un import literal y pdfjs lo usa", async () => {
+    const source = readFileSync("lib/imports/price-list-file.ts", "utf8");
+    expect(source).toContain('await import("pdfjs-dist/legacy/build/pdf.worker.mjs")');
+    await readPriceListFile(await pdfFixture(), "lista.pdf");
+    const loaded = (globalThis as { pdfjsWorker?: { WorkerMessageHandler?: unknown } }).pdfjsWorker;
+    expect(loaded?.WorkerMessageHandler).toBeTruthy();
   });
 
   it("un PDF escaneado o una foto: la pantalla dividida", async () => {

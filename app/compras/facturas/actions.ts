@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { toActionState, type ActionState } from "@/lib/auth/results";
+import { checkDocumentFile } from "@/lib/document-file";
 import { fieldErrors, formValues } from "@/lib/forms/schemas";
 import { isFiscal, newInvoiceSchema, noteSchema, readNumber } from "@/lib/invoices";
 import { createClient } from "@/lib/supabase/server";
@@ -20,8 +21,8 @@ const reason = z
   .min(3, "Escribí el motivo (al menos 3 letras).")
   .max(500, "Hasta 500 caracteres.");
 const BUCKET = "purchasing-documents";
-// La foto llega achicada desde el navegador (JPEG); el PDF, como está. Entra en el tope de la acción (4 MB).
-const FILE_MAX_BYTES = 3.5 * 1024 * 1024;
+// La foto llega achicada desde el navegador (JPEG); el PDF, como está. Entra en el tope de la acción (4 MB): el tope del
+// archivo está en lib/document-file.ts.
 
 function revalidate(invoiceId?: string) {
   revalidatePath("/compras/facturas");
@@ -267,16 +268,9 @@ export async function addNoteAction(_prev: ActionState, formData: FormData): Pro
 // ---------------------------------------------------------------------------
 // Foto o PDF de la factura o de una nota
 // ---------------------------------------------------------------------------
+// Por su contenido, no por el tipo que manda el navegador (lib/document-file.ts).
 async function checkFile(entry: FormDataEntryValue | null): Promise<File | string> {
-  if (!(entry instanceof File) || entry.size === 0) return "Elegí la foto o el PDF.";
-  if (entry.size > FILE_MAX_BYTES) return "El archivo pesa más de 3,5 MB: probá con otro.";
-  const head = new Uint8Array(await entry.slice(0, 4).arrayBuffer());
-  const jpeg =
-    entry.type === "image/jpeg" && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
-  const pdf =
-    entry.type === "application/pdf" && String.fromCharCode(...head.slice(0, 4)) === "%PDF";
-  if (!jpeg && !pdf) return "Tiene que ser una foto (JPG) o un PDF.";
-  return entry;
+  return (await checkDocumentFile(entry, "El archivo")) ?? "Elegí la foto o el PDF.";
 }
 
 // Lo que vuelve de subir un archivo: además del mensaje, qué aviso mostrar en la barra de la ficha.

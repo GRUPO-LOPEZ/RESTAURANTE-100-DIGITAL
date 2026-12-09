@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { DESK_SIZES, login, noPageScroll } from "./helpers";
-import { PNG_HEAD } from "../fixtures/listas";
+import { PNG_HEAD, pdfFixture } from "../fixtures/listas";
 
 test.describe.configure({ timeout: 240_000 });
 
@@ -120,6 +120,25 @@ test.describe("en la computadora", () => {
     }
     await page.goto(`/listas-de-precios/${VIGENTE}`);
     await expect(page.getByText("Vigente", { exact: true }).first()).toBeVisible();
+  });
+
+  // A3 de la revisión de Soy (2026-12-08): un PDF hecho por computadora se lee solo, sin IA (decisión 17). En staging no
+  // hacía nada porque el worker de pdfjs no se publicaba. Llega sin tipo, como desde algunas computadoras. No se carga.
+  test("un PDF hecho por computadora se lee solo", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, COMPRAS, { mfa: true });
+    await page.goto(`/listas-de-precios/nueva?proveedor=${FRIGORIFICO}`);
+    // La pantalla tiene que estar lista (hidratada): si no, el archivo elegido se pierde.
+    await page.waitForLoadState("networkidle");
+    await page.getByLabel("La lista del proveedor").setInputFiles({
+      name: "lista-prueba.pdf",
+      mimeType: "",
+      buffer: Buffer.from(await pdfFixture()),
+    });
+    await expect(page.getByText(/Leímos 3 renglones/)).toBeVisible();
+    await expect(page.getByLabel("Artículo, renglón 1")).toHaveValue("Albahaca fresca, por kg");
+    await expect(page.getByText(/No pudimos (abrir|leer) el PDF/)).toHaveCount(0);
+    await noPageScroll(page, "la carga con el PDF leído");
   });
 
   test("una foto abre la pantalla dividida, con zoom", async ({ page }) => {
