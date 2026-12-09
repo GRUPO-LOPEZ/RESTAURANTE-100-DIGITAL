@@ -45,7 +45,7 @@ select is(pg_temp.save(401, null, '{"name": "Compras del grupo", "from_address":
 select is(pg_temp.save(401, null, '{"name": "Compras Pastas", "from_address": "pastas@ejemplo.test", "smtp_host": "inbucket", "smtp_port": 1025, "username": "pastas@ejemplo.test"}', 'clave-de-aplicacion-2'),
   'applied', 'y otro');
 select is(pg_temp.save(402, null, '{"name": "De Direccion", "from_address": "d@ejemplo.test", "username": "d@ejemplo.test"}', 'otra-clave'),
-  'denied', 'Dirección General no carga correos (no tiene org.manage)');
+  'applied', 'Dirección General también (org.mail_accounts)');
 select is(pg_temp.save(403, null, '{"name": "De la marca", "from_address": "marca@ejemplo.test", "username": "marca@ejemplo.test"}', 'otra-clave'),
   'denied', 'la directora de una marca no carga correos (es del grupo)');
 select is(pg_temp.save(404, null, '{"name": "Del gerente", "from_address": "g@ejemplo.test", "username": "g@ejemplo.test"}', 'otra-clave'),
@@ -74,8 +74,8 @@ select is(pg_temp.q(pg_temp.u(401), format('select count(*)::text from org.mail_
   'ERROR permission denied for function mail_account_credentials', 'ni las credenciales, que son solo de la función de envío');
 select is(pg_temp.q(pg_temp.u(401), format('select count(*)::text from vault.decrypted_secrets')),
   'ERROR permission denied for schema vault', 'ni Vault');
-select ok(pg_temp.q(pg_temp.u(401), 'select count(*)::text from org.mail_accounts') = '2',
-  'el Superadministrador ve las dos cuentas (sin la contraseña)');
+select ok(pg_temp.q(pg_temp.u(401), 'select count(*)::text from org.mail_accounts') = '3',
+  'el Superadministrador ve las tres cuentas (sin la contraseña)');
 
 -- Cambiar sin contraseña deja la anterior; con una nueva, la cambia y queda «sin probar».
 select org.mark_mail_account(pg_temp.acc('Compras del grupo'), 'connected', null);
@@ -102,7 +102,7 @@ select is((select string_agg(name, ',') from org.mail_accounts where is_primary 
 select is(pg_temp.q(pg_temp.u(404), format('select org.set_restaurant_mail_account(%L, %L, %L) ->> ''result''',
                                             pg_temp.u(201), pg_temp.acc('Compras del grupo LF'), 'Correo del local')),
   'applied', 'el gerente elige el correo de su local');
-select is(pg_temp.q(pg_temp.u(404), 'select count(*)::text from org.mail_accounts'), '2',
+select is(pg_temp.q(pg_temp.u(404), 'select count(*)::text from org.mail_accounts'), '3',
   'y ve las cuentas del grupo para elegir');
 select alike(pg_temp.q(pg_temp.u(404), format('select org.set_restaurant_mail_account(%L, %L, %L) ->> ''result''',
                                                pg_temp.u(202), pg_temp.acc('Compras del grupo LF'), 'Correo del local')),

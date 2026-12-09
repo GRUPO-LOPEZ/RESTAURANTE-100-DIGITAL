@@ -51,8 +51,8 @@ select is(
 select is((select count(*)::int from core.roles where deleted_at is null), 10, 'hay 10 roles');
 -- Los del recetario (Fase 2) se fijan, uno por uno y rol por rol, en 140_catalog.
 select is((select count(*)::int from core.permissions where deleted_at is null
-             and module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales')), 18,
-  'hay 18 permisos de la Fase 1 (los 14 de M4 más permissions.manage, security.view, org.archive y users.view_admin_details, ADR-0015)');
+             and module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales')), 19,
+  'hay 19 permisos de la Fase 1 (los 14 de M4 más permissions.manage, security.view, org.archive y users.view_admin_details, ADR-0015, y org.mail_accounts, ADR-0086)');
 select is(
   (select array_agg(code order by level) from core.roles where requires_mfa),
   array['superadmin', 'general_management', 'brand_director', 'restaurant_manager', 'controller', 'purchasing'],
@@ -102,10 +102,10 @@ $$;
 select is(pg_temp.perms('superadmin'), pg_temp.sorted(array['org.view', 'org.manage', 'org.transfer', 'users.view',
   'users.invite', 'users.manage', 'users.deactivate', 'roles.assign', 'roles.manage', 'audit.view', 'audit.export',
   'workflows.manage', 'approvals.view', 'permissions.manage', 'security.view', 'org.archive',
-  'users.view_admin_details']), 'matriz completa de Superadministrador');
+  'users.view_admin_details', 'org.mail_accounts']), 'matriz completa de Superadministrador');
 select is(pg_temp.perms('general_management'), pg_temp.sorted(array['org.view', 'org.transfer', 'users.view',
-  'audit.view', 'audit.export', 'approvals.view', 'approvals.decide', 'security.view', 'users.view_admin_details']),
-  'matriz completa de Dirección General');
+  'audit.view', 'audit.export', 'approvals.view', 'approvals.decide', 'security.view', 'users.view_admin_details',
+  'org.mail_accounts']), 'matriz completa de Dirección General');
 select is(pg_temp.perms('brand_director'), pg_temp.sorted(array['org.view', 'org.manage', 'users.view', 'users.invite',
   'users.manage', 'users.deactivate', 'roles.assign', 'audit.view', 'approvals.view', 'approvals.decide', 'org.archive',
   'users.view_admin_details']),

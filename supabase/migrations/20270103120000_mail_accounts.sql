@@ -5,12 +5,31 @@
 --   * una cuenta del grupo es la principal: la usan los mensajes que no son de un local (los pedidos de lista de
 --     precios) y los de un local sin correo propio (decisión de Joaco del 2026-12-09);
 --   * cada local elige su cuenta (org.restaurants.mail_account_id); una cuenta sirve para varios locales;
---   * las administra quien administra todo el grupo (org.manage de grupo); elegir la de un local, quien edita el local;
+--   * las administra quien tiene el permiso nuevo org.mail_accounts en todo el grupo (Superadministrador y Dirección
+--     General, decisión de Joaco del 2026-12-09); elegir la de un local, quien edita el local (org.manage del local);
 --   * «Conectado» sale de probar la conexión (la función mail-check) y de cada envío.
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- La tabla
 -- ---------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
+-- El permiso
+-- ---------------------------------------------------------------------------------------------------------------------
+do $$
+begin
+  perform core.set_change_context('Permiso de correos de salida (P5 de Soy, ADR-0086)', 'maintenance');
+  insert into core.permissions (code, module, action, name, sort_order, description, is_sensitive) values
+    ('org.mail_accounts', 'org', 'mail_accounts', 'Administrar los correos de salida', 60,
+     'Cargar las cuentas de correo desde las que salen los mails de compras, su contraseña de aplicación y cuál es la principal del grupo.',
+     true);
+  insert into core.role_permissions (role_id, permission_id)
+  select r.id, p.id
+    from (values ('general_management'), ('superadmin')) as v (role_code)
+    join core.roles r on r.code = v.role_code and r.deleted_at is null
+    join core.permissions p on p.code = 'org.mail_accounts' and p.deleted_at is null;
+end
+$$;
+
 create type org.mail_status as enum ('untested', 'connected', 'failing');
 comment on type org.mail_status is 'Estado de una cuenta de correo: sin probar, conectada o que no conecta.';
 
@@ -51,6 +70,7 @@ create unique index mail_accounts_primary_key on org.mail_accounts (group_id) wh
 create unique index mail_accounts_name_key on org.mail_accounts (group_id, lower(btrim(name))) where deleted_at is null;
 comment on table org.mail_accounts is
   'Cuentas de correo de salida del grupo (P5 de Soy, ADR-0086): desde dónde salen los mails a proveedores y personas. La contraseña nunca está acá: vive en Vault y solo la lee la función de envío con la clave de servidor. Las administra quien administra todo el grupo; se dan de baja, no se borran.';
+comment on column org.mail_accounts.id is 'Identificador de la cuenta.';
 comment on column org.mail_accounts.group_id is 'Grupo.';
 comment on column org.mail_accounts.name is 'Cómo se la llama: «Compras RAGU».';
 comment on column org.mail_accounts.from_address is 'Remitente que ven los proveedores.';
@@ -78,7 +98,7 @@ grant select (id, group_id, name, from_address, smtp_host, smtp_port, username, 
 -- La ve quien administra todo el grupo, y quien edita un local del grupo (para elegirla en su ficha).
 create policy mail_accounts_select on org.mail_accounts for select to authenticated
   using (deleted_at is null
-         and (group_id in (select core.permitted_group_ids('org.manage'))
+         and (group_id in (select core.permitted_group_ids('org.mail_accounts'))
               or exists (select 1 from org.restaurants r
                           where r.group_id = mail_accounts.group_id and r.deleted_at is null
                             and r.id in (select core.permitted_restaurant_ids('org.manage')))));
@@ -120,7 +140,7 @@ begin
     v_group := p_group_id;
   end if;
   if v_group is null or (p_id is not null and v_acc.id is null)
-     or not core.has_permission_in_group('org.manage', v_group) then
+     or not core.has_permission_in_group('org.mail_accounts', v_group) then
     return core.deny('org.save_mail_account', 'No tenés permiso para cargar los correos de salida.', null,
                      jsonb_build_object('mail_account_id', p_id), v_group, null, null);
   end if;
@@ -185,7 +205,7 @@ exception
 end
 $$;
 comment on function org.save_mail_account(uuid, uuid, jsonb, text, text) is
-  'Da de alta o cambia una cuenta de correo de salida (org.manage de grupo, con motivo). La contraseña va a Vault y nunca se devuelve; al editar, vacía deja la anterior. Marcar una como principal desmarca la anterior. Otra contraseña o servidor la deja «sin probar».';
+  'Da de alta o cambia una cuenta de correo de salida (org.mail_accounts de grupo, con motivo). La contraseña va a Vault y nunca se devuelve; al editar, vacía deja la anterior. Marcar una como principal desmarca la anterior. Otra contraseña o servidor la deja «sin probar».';
 revoke execute on function org.save_mail_account(uuid, uuid, jsonb, text, text) from public, anon;
 grant execute on function org.save_mail_account(uuid, uuid, jsonb, text, text) to authenticated;
 
@@ -201,7 +221,7 @@ declare
   v_users text;
 begin
   select * into v_acc from org.mail_accounts where id = p_id and deleted_at is null for update;
-  if v_acc.id is null or not core.has_permission_in_group('org.manage', v_acc.group_id) then
+  if v_acc.id is null or not core.has_permission_in_group('org.mail_accounts', v_acc.group_id) then
     return core.deny('org.archive_mail_account', 'No tenés permiso para dar de baja este correo.', null,
                      jsonb_build_object('mail_account_id', p_id), v_acc.group_id, null, null);
   end if;
@@ -220,7 +240,7 @@ begin
 end
 $$;
 comment on function org.archive_mail_account(uuid, text) is
-  'Da de baja (lógica) una cuenta de correo de salida que no es la principal ni la usa un local. org.manage de grupo y motivo.';
+  'Da de baja (lógica) una cuenta de correo de salida que no es la principal ni la usa un local. org.mail_accounts de grupo y motivo.';
 revoke execute on function org.archive_mail_account(uuid, text) from public, anon;
 grant execute on function org.archive_mail_account(uuid, text) to authenticated;
 
@@ -262,7 +282,7 @@ set search_path = ''
 as $$
   select exists (select 1 from org.mail_accounts a
                   where a.id = p_id and a.deleted_at is null
-                    and core.has_permission_in_group('org.manage', a.group_id));
+                    and core.has_permission_in_group('org.mail_accounts', a.group_id));
 $$;
 comment on function org.can_manage_mail_account(uuid) is
   'Si la sesión administra el grupo de esa cuenta de correo (para «Probar conexión»).';
