@@ -272,6 +272,7 @@ export type IngredientDetail = {
     isActive: boolean;
     // Para editarlo (ADR-0044): los valores tal como los guarda la base.
     supplierId: string | null;
+    supplierSku: string | null;
     notes: string | null;
     packageUnitCode: string;
     unitsPerPackage: number;
@@ -328,7 +329,7 @@ export async function getIngredient(id: string): Promise<IngredientDetail | null
       catalog
         .from("purchase_products")
         .select(
-          "id, code, description, brand_name, supplier_id, notes, package_unit_id, units_per_package, content_per_unit, content_unit_id, is_active",
+          "id, code, description, brand_name, supplier_id, supplier_sku, notes, package_unit_id, units_per_package, content_per_unit, content_unit_id, is_active",
         )
         .eq("ingredient_id", id)
         .order("is_active", { ascending: false })
@@ -403,6 +404,7 @@ export async function getIngredient(id: string): Promise<IngredientDetail | null
       ),
       isActive: p.is_active,
       supplierId: p.supplier_id,
+      supplierSku: p.supplier_sku,
       notes: p.notes,
       packageUnitCode: unit.get(p.package_unit_id)?.code ?? "",
       unitsPerPackage: p.units_per_package,

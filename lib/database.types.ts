@@ -1627,6 +1627,10 @@ export type Database = {
         Args: { p_action: string; p_ingredient_id: string };
         Returns: undefined;
       };
+      check_supplier_sku: {
+        Args: { p_group_id: string; p_product_id: string; p_sku: string; p_supplier_id: string };
+        Returns: string;
+      };
       code_format: {
         Args: { p_number: number; p_prefix: string; p_width: number };
         Returns: string;
@@ -10531,6 +10535,10 @@ export type Database = {
           vat_rate: number;
         }[];
       };
+      find_queued_article: {
+        Args: { p_name: string; p_sku: string; p_supplier_id: string };
+        Returns: string;
+      };
       import_suppliers: {
         Args: { p_confirm: boolean; p_group_id: string; p_reason: string; p_rows: Json };
         Returns: Json;
@@ -11149,6 +11157,7 @@ export type Database = {
         Args: { p_restaurant_id: string; p_supplier_id: string };
         Returns: Json;
       };
+      storable_sku: { Args: { p_sku: string }; Returns: string };
       submit_order: { Args: { p_id: string; p_reason: string }; Returns: Json };
       supplier_account: {
         Args: { p_movements?: number; p_restaurant_id?: string; p_supplier_id: string };
