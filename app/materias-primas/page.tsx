@@ -82,6 +82,7 @@ async function Actions() {
           href="/materias-primas/nueva"
           label="Nueva materia prima"
           title="Nueva materia prima"
+          wide
           description="Se carga una sola vez para todo el grupo. Después le agregás cómo se compra, sus conversiones y alérgenos."
         >
           <NewIngredientForm inModal />

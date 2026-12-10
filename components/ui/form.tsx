@@ -134,7 +134,14 @@ export function ServerForm({
   );
 }
 
-type FieldProps = { name: string; id: string; label: string; hint?: string; className?: string };
+type FieldProps = {
+  name: string;
+  id: string;
+  label: string;
+  hint?: string;
+  tip?: React.ReactNode;
+  className?: string;
+};
 
 function useRegistered(name: string) {
   const context = useFormContext();
@@ -150,12 +157,13 @@ export function FormInput({
   id,
   label,
   hint,
+  tip,
   className,
   ...props
 }: FieldProps & Omit<React.ComponentProps<"input">, "name" | "id">) {
   const { props: registered, error } = useRegistered(name);
   return (
-    <Field id={id} label={label} hint={hint} error={error} className={className}>
+    <Field id={id} label={label} hint={hint} tip={tip} error={error} className={className}>
       <Input {...props} {...registered} />
     </Field>
   );
@@ -232,12 +240,13 @@ export function FormSelect({
   id,
   label,
   hint,
+  tip,
   className,
   ...props
 }: FieldProps & Omit<React.ComponentProps<"select">, "name" | "id">) {
   const { props: registered, error } = useRegistered(name);
   return (
-    <Field id={id} label={label} hint={hint} error={error} className={className}>
+    <Field id={id} label={label} hint={hint} tip={tip} error={error} className={className}>
       <Select {...props} {...registered} />
     </Field>
   );
@@ -248,12 +257,13 @@ export function FormTextarea({
   id,
   label,
   hint,
+  tip,
   className,
   ...props
 }: FieldProps & Omit<React.ComponentProps<"textarea">, "name" | "id">) {
   const { props: registered, error } = useRegistered(name);
   return (
-    <Field id={id} label={label} hint={hint} error={error} className={className}>
+    <Field id={id} label={label} hint={hint} tip={tip} error={error} className={className}>
       <Textarea {...props} {...registered} />
     </Field>
   );
