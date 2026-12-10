@@ -24,7 +24,7 @@ type Props = PageProps<"/calidad/[indicador]">;
 // pestaña de la ficha donde se corrige cada registro.
 export default function IndicadorPage({ params, searchParams }: Props) {
   return (
-    <AppShell title="Qué hay que corregir">
+    <AppShell fill title="Qué hay que corregir">
       <Suspense fallback={<Loading />}>
         <Items params={params} searchParams={searchParams} />
       </Suspense>
@@ -105,7 +105,7 @@ async function Items({ params, searchParams }: Pick<Props, "params" | "searchPar
   return (
     <>
       <BackLink href={`/calidad?local=${local}`}>Volver a la calidad de datos</BackLink>
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
         <div className="flex flex-col gap-1">
           <CardTitle>{indicator.missing}</CardTitle>
           <CardDescription>
@@ -116,6 +116,7 @@ async function Items({ params, searchParams }: Pick<Props, "params" | "searchPar
           <EmptyState title="No queda nada por corregir acá." />
         ) : result.items.length === 0 ? null : (
           <DataTable
+            scroll
             caption={indicator.missing}
             columns={columns}
             rows={result.items}

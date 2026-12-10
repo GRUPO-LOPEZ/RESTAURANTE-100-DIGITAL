@@ -3144,6 +3144,7 @@ export type Database = {
         Args: { p_valid_from: string; p_valid_until: string };
         Returns: boolean;
       };
+      is_meaningful_text: { Args: { p_text: string }; Returns: boolean };
       is_sensitive_role: { Args: { p_role_id: string }; Returns: boolean };
       lift_suspension: { Args: { p_reason: string; p_user_id: string }; Returns: Json };
       lock_group_roles: { Args: { p_group_id: string }; Returns: undefined };
@@ -3330,7 +3331,8 @@ export type Database = {
         | "menu_published"
         | "sales_mapping_missing"
         | "menu_cover_margin_low"
-        | "menu_monthly_report";
+        | "menu_monthly_report"
+        | "approval_commented";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -13256,6 +13258,57 @@ export type Database = {
   };
   workflow: {
     Tables: {
+      approval_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          request_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          request_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          request_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "approval_comments_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "approval_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       approval_decisions: {
         Row: {
           comment: string | null;
@@ -13508,6 +13561,7 @@ export type Database = {
       };
       cancel_request: { Args: { p_reason: string; p_request_id: string }; Returns: Json };
       cannot_apply: { Args: { p_why: string }; Returns: undefined };
+      comment_approval: { Args: { p_body: string; p_request_id: string }; Returns: Json };
       decide_approval: {
         Args: { p_comment?: string; p_decision: string; p_request_id: string };
         Returns: Json;
@@ -13779,6 +13833,7 @@ export const Constants = {
         "sales_mapping_missing",
         "menu_cover_margin_low",
         "menu_monthly_report",
+        "approval_commented",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],

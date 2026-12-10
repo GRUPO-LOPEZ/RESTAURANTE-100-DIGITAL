@@ -187,7 +187,6 @@ export function RegisterPayment({
         }}
         title="Registrar pago"
         description={`En ${restaurant.name}${payable?.payer ? ` · paga ${payable.payer.name}` : ""}. Lo que no se aplica a facturas queda a cuenta del proveedor.`}
-        className="desk:w-[64rem]"
       >
         <div className="grid gap-6 desk:grid-cols-2">
           {/* Columna 1: a quién, de dónde y cómo. */}

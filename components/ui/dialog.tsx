@@ -18,6 +18,7 @@ function Modal({
   trigger,
   title,
   description,
+  size = "form",
   children,
 }: {
   open?: boolean;
@@ -25,6 +26,8 @@ function Modal({
   trigger?: React.ReactNode;
   title: string;
   description?: string;
+  // S2 de Soy (ADR-0085): los modales con datos van al doble; las altas cortas, angostas.
+  size?: "form" | "wide";
   children: React.ReactNode;
 }) {
   return (
@@ -34,7 +37,10 @@ function Modal({
         {/* A la altura del contenido: también tapa un panel abierto (el contenido va después y queda encima). */}
         <Dialog.Overlay className={cn(overlay, "z-50")} />
         <Dialog.Content
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border border-line bg-surface p-6"
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border border-line bg-surface p-6",
+            size === "wide" ? "max-w-[64rem]" : "max-w-lg",
+          )}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <div className="flex items-start justify-between gap-4">
@@ -78,7 +84,7 @@ function SidePanel({
         <Dialog.Overlay className={overlay} />
         <Dialog.Content
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-6 desk:w-[32rem]",
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-6 desk:w-[min(64rem,calc(100vw-2rem))]",
             className,
           )}
           {...(description ? {} : { "aria-describedby": undefined })}

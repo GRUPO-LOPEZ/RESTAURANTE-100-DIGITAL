@@ -88,6 +88,7 @@ Cada estado sale de una regla verificable y cada tarjeta enlaza a los registros 
 
 - Una sola familia: **Inter**, con la fuente del sistema de respaldo.
 - Escala: 12 (`xs`), 14 (`sm`), 16 (`base`), 20 (`xl`) y 28 px (`2xl`); números de KPI en 32 px (`kpi`), peso 600. **Mínimo 12 px** en cualquier texto.
+- **Títulos con jerarquía (S1 de Soy, ADR-0085):** el de pantalla, 28 px (`2xl`), también en las fichas; el de tarjeta, 20 px (`xl`). Si algo no entra, se achica el espacio de las listas, nunca la letra.
 - Pesos: 400 normal, 500 etiquetas, 600 títulos y KPI.
 - Números tabulares (`tabular-nums`), alineados a la derecha en las tablas.
 
@@ -123,7 +124,7 @@ Mismo lugar para los botones, misma lógica de filtros y mismos nombres para las
 
 Las fichas (materia prima, receta y proveedor), los listados en una pantalla (Costos) y los paneles como el Inicio entran enteros, sin scroll de página, desde 1440 × 900 y hasta la pantalla real más baja medida: **1715 × 843** (la de Soy, ADR-0051). Todo nuevo tipo B sigue este patrón:
 
-1. **Encabezado en una línea:** «← Volver», nombre (h1 de 20 px, `xl`, no de 28), código · rubro · lo que lo define, y el estado con palabra (`AppShell` con `back` y `meta`). La acción secundaria (por ejemplo, Desactivar) es un botón a la derecha, no un desplegable. El aviso de guardado va en la barra de abajo, no en una fila arriba (en el celular, arriba).
+1. **Encabezado en una línea:** «← Volver», nombre (h1 de 28 px, `2xl`, como toda pantalla: ADR-0085), código · rubro · lo que lo define, y el estado con palabra (`AppShell` con `back` y `meta`). La acción secundaria (por ejemplo, Desactivar) es un botón a la derecha, no un desplegable. El aviso de guardado va en la barra de abajo, no en una fila arriba (en el celular, arriba).
 2. **4 indicadores arriba** con `Metric` (`compact`). No se repiten más abajo. La unidad va en `unit`, no dentro del valor; el motivo de un dato faltante se ve entero, en su renglón. En el celular van de a uno (los montos no entran de a dos). Si un indicador tiene su lista, «Ver cuáles» la abre en un panel (`action`).
 3. **Tarjetas en columnas** (`components/ui/tile.tsx`) que ocupan el alto que queda (`AppShell fill`). Se edita donde se ve. Lo que no entra en la tarjeta se edita en un panel corto que trabaja sobre el mismo borrador (cuenta en la barra y se guarda junto).
 4. **Las listas se cortan** en 3 a 5 filas con «Ver los N …» (`components/ui/short-list.tsx`), que abre el panel lateral. La pantalla no crece con los datos. «Ver los N» también puede estar con la lista entera a la vista, si el panel tiene más (editar, historial), y su número cuenta lo que el panel muestra.
@@ -143,7 +144,7 @@ Salen de la revisión del Módulo 1 y de Compras. **Valen para todo módulo nuev
 1. **Una pantalla por tarea, sin scroll de página** en 1440 × 900, 1600 × 900, 1715 × 843 y 1920 × 1080. Lo que crece (listas, renglones) se desplaza dentro de su tarjeta.
 2. **Sin subpantallas ni pasos intermedios.** No hay pantallas de «elegí el local» o «elegí el proveedor» antes de trabajar: el local sale del selector de arriba (si está en «Todos mis locales», la pantalla lo pide en la misma línea, con botones) y lo demás se elige en la misma pantalla. En la computadora no hay asistentes de varios pasos; en el celular de cocina, sí (un paso por vez).
 3. **Las altas, en un modal corto:** 3 a 5 datos, sin scroll, que crea el borrador y abre la ficha. **Nunca se carga dos veces el mismo dato** (lo que se pidió en el modal no se vuelve a pedir en la ficha).
-4. **Paneles laterales y modales sin scroll.** Si un formulario no entra, se acomoda en dos columnas, lo opcional va en «Más datos» (cerrado), o pasa a ser la ficha.
+4. **Paneles laterales y modales sin scroll.** El panel lateral mide 1024 px y los modales con datos también (`Modal size="wide"`); las altas cortas siguen angostas (S2, ADR-0085). Si un formulario no entra, se acomoda en dos columnas, lo opcional va en «Más datos» (cerrado), o pasa a ser la ficha.
 5. **Encabezado en una línea:** «← Volver», nombre, lo que lo define, estado con palabra y las acciones a la derecha **en fila**, nunca apiladas.
 6. **Fichas:** 4 indicadores arriba, tarjetas en columnas que se editan donde se ven y barra fija abajo con contador, motivo, Descartar y Guardar cambios (ADR-0046).
 7. **Listados:** a la izquierda, un panel fijo de 250 px con la agrupación (rubros, proveedores, estados), con ícono, nombre y cantidad, que no se desplaza; a la derecha, la tabla con su propio scroll, la búsqueda y las etiquetas de filtro.
@@ -162,6 +163,11 @@ Salen de la revisión del Módulo 1 y de Compras. **Valen para todo módulo nuev
 - Sobre un fondo pastel, el texto va **siempre** en su tono oscuro (`ok-ink` sobre `ok`, etc.). `ink-muted` sobre pastel no llega a AA.
 - Los estados hover no aclaran fondos con texto encima: usar `primary-hover`, subrayado o `bg-line/50`.
 - Todo se puede usar con teclado, con foco visible. Los estados no dependen solo del color.
+
+## Aprobaciones y motivos (S6 de Soy, ADR-0085)
+
+- En cada pedido, los mismos tres botones: **Aprobar | Rechazar | Comentar** (`app/aprobaciones/decision-form.tsx`). Rechazar y Comentar piden el texto.
+- Un motivo o comentario **se tiene que entender**: 2 palabras con vocal, o una de 6 letras o más (`lib/meaningful-text.ts` y `core.is_meaningful_text`). Lo controla la base.
 
 ## Componentes nuevos de shadcn/ui
 

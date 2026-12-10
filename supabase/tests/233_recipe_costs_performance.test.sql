@@ -137,10 +137,10 @@ set local role authenticated;
 do $$
 declare
   t0 timestamptz;
-  v_scenario uuid := costing.create_scenario('00000000-0000-4000-8000-000000000201', 'Carga', 'Medir');
+  v_scenario uuid := costing.create_scenario('00000000-0000-4000-8000-000000000201', 'Carga', 'Medir el escenario');
   v bigint;
 begin
-  perform costing.set_scenario_override(v_scenario, 'price', 'Medir', '00000000-0000-4000-8000-000000070001', null, 5);
+  perform costing.set_scenario_override(v_scenario, 'price', 'Medir el escenario', '00000000-0000-4000-8000-000000070001', null, 5);
   t0 := clock_timestamp();
   select max(r.total_rows) into v from costing.scenario_result(v_scenario, 50) r;
   insert into timings values ('escenario', extract(epoch from clock_timestamp() - t0) * 1000);
@@ -151,10 +151,10 @@ $$;
 do $$
 declare
   t0 timestamptz;
-  v_scenario uuid := costing.create_scenario('00000000-0000-4000-8000-000000000201', 'Solo platos', 'Medir');
+  v_scenario uuid := costing.create_scenario('00000000-0000-4000-8000-000000000201', 'Solo platos', 'Medir el escenario');
   v bigint;
 begin
-  perform costing.set_scenario_override(v_scenario, 'price', 'Medir', '00000000-0000-4000-8000-000000070021', null, 5);
+  perform costing.set_scenario_override(v_scenario, 'price', 'Medir el escenario', '00000000-0000-4000-8000-000000070021', null, 5);
   t0 := clock_timestamp();
   select max(r.total_rows) into v from costing.scenario_result(v_scenario, 50) r;
   insert into timings values ('escenario_platos', extract(epoch from clock_timestamp() - t0) * 1000);

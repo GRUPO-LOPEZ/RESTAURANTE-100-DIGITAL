@@ -24,6 +24,7 @@ import { BackLink } from "@/components/back-link";
 export default function ImportacionesPage({ searchParams }: PageProps<"/recetas/importar">) {
   return (
     <AppShell
+      fill
       title="Importaciones"
       description="Los recetarios de Excel que se subieron y en qué paso está cada uno."
       actions={
@@ -108,7 +109,7 @@ async function Jobs({
   return (
     <>
       <BackLink href="/recetas">Volver a recetas</BackLink>
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
         <CardTitle className="tabular-nums">
           {total === 1 ? "1 importación" : `${total.toLocaleString("es-AR")} importaciones`}
         </CardTitle>
@@ -123,6 +124,7 @@ async function Jobs({
           </EmptyState>
         ) : (
           <DataTable
+            scroll
             caption="Importaciones"
             columns={COLUMNS}
             rows={rows}

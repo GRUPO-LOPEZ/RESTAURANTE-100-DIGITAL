@@ -14,7 +14,7 @@ const entity = {
   name: "Demo S.R.L.",
   tax_id: "30-12345678-1",
   vat_condition: "registered",
-  reason: "Alta",
+  reason: "Alta nueva",
 };
 
 describe("formularios de la estructura", () => {
@@ -38,18 +38,22 @@ describe("formularios de la estructura", () => {
   });
 
   it("el código de una marca queda en mayúsculas y sigue el formato de la base", () => {
-    const parsed = schemas.brand.safeParse({ name: "Casa Nonnos", code: "nonnos", reason: "Alta" });
+    const parsed = schemas.brand.safeParse({
+      name: "Casa Nonnos",
+      code: "nonnos",
+      reason: "Alta nueva",
+    });
     expect(parsed.success && parsed.data.code).toBe("NONNOS");
-    expect(errorsOf("brand", { name: "Casa Nonnos", code: "N", reason: "Alta" })).toHaveProperty(
-      "code",
-    );
-    expect(errorsOf("brand", { name: "", code: "NONNOS", reason: "Alta" })).toEqual({
+    expect(
+      errorsOf("brand", { name: "Casa Nonnos", code: "N", reason: "Alta nueva" }),
+    ).toHaveProperty("code");
+    expect(errorsOf("brand", { name: "", code: "NONNOS", reason: "Alta nueva" })).toEqual({
       name: "Escribí el nombre.",
     });
   });
 
   it("el local: código, teléfono y fecha opcionales, con el formato de la base", () => {
-    const base = { name: "Nonnos Palermo", reason: "Alta" };
+    const base = { name: "Nonnos Palermo", reason: "Alta nueva" };
     expect(
       schemas.restaurant.safeParse({ ...base, code: "", phone: "", opened_on: "" }).success,
     ).toBe(true);
@@ -68,7 +72,7 @@ describe("formularios de la estructura", () => {
   });
 
   it("una fecha de apertura que no existe se rechaza", () => {
-    const base = { name: "Nonnos Palermo", reason: "Alta" };
+    const base = { name: "Nonnos Palermo", reason: "Alta nueva" };
     expect(errorsOf("restaurant", { ...base, opened_on: "2026-02-31" })).toEqual({
       opened_on: "Esa fecha no existe.",
     });

@@ -125,7 +125,7 @@ test.describe("en la computadora", () => {
     // La fila que sale (fondo pastel) también pasa axe: el texto va en su tono oscuro.
     await axe(page);
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Escribí el motivo del cambio (al menos 3 letras).")).toBeVisible();
+    await expect(page.getByText("Escribí el motivo de los cambios.")).toBeVisible();
     await page.locator("#carta-motivo").fill("En Norte no salen los ñoquis");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Cambios guardados.")).toBeVisible();

@@ -12,6 +12,7 @@ import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 import type { ActionState } from "@/lib/auth/results";
 import { TAGS, TAG_LABELS, type MenuTag } from "@/lib/menu";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha del plato (Fase 4, ADR-0075): se edita donde se ve (nombre de fantasía, descripción y etiquetas) sobre un
 // borrador común; la barra fija de abajo cuenta los cambios, pide el motivo y guarda todo en una transacción
@@ -88,8 +89,8 @@ export function ItemSheetProvider({
     },
     save: () => {
       if (count === 0) return;
-      if (reason.trim().length < 3) {
-        setState({ status: "bad", message: "Escribí el motivo del cambio (al menos 3 letras)." });
+      if (!isMeaningfulText(reason)) {
+        setState({ status: "bad", message: reasonMessage(reason) });
         document.getElementById("plato-motivo")?.focus();
         return;
       }

@@ -226,8 +226,8 @@ select is(pg_temp.publish_new(pg_temp.u(413), pg_temp.u(402), pg_temp.u(1), null
     '[' || pg_temp.sub('PRB-C', 100, 'g') || ']'), 'published', 'B usa C');
 select is(pg_temp.publish_new(pg_temp.u(413), pg_temp.u(402), pg_temp.u(1), null, 'PRB-A', 'Prueba A', 'preparation',
     '[' || pg_temp.sub('PRB-B', 0.1, 'kg') || ']'), 'published', 'A usa B (en kilos: se convierte)');
-select is(pg_temp.res(pg_temp.u(413), $$recipes.new_version(pg_temp.rec('PRB-C'), 'Con A')$$), 'applied', 'versión nueva de C');
-select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.set_components(%L, %L, 'Con A')$$, pg_temp.ver('PRB-C', 2),
+select is(pg_temp.res(pg_temp.u(413), $$recipes.new_version(pg_temp.rec('PRB-C'), 'Usa la receta A')$$), 'applied', 'versión nueva de C');
+select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.set_components(%L, %L, 'Usa la receta A')$$, pg_temp.ver('PRB-C', 2),
     '[' || pg_temp.sub('PRB-A', 100, 'g') || ']')),
   'Línea 1 (Prueba A): esa preparación ya usa esta receta: se formaría un círculo.', 'caso 10: C no puede usar A');
 select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.set_components(%L, %L, 'Sí misma')$$, pg_temp.ver('PRB-C', 2),
@@ -237,7 +237,7 @@ select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.set_components(%L,
 insert into recipes.recipe_components (group_id, recipe_version_id, line_order, sub_recipe_id, quantity, unit_id, quantity_basis)
 select group_id, id, 2, pg_temp.rec('PRB-A'), 100, (select id from catalog.units where code = 'g'), 'finished'
   from recipes.recipe_versions where id = pg_temp.ver('PRB-C', 2);
-select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.request_review(%L, 'Con A')$$, pg_temp.ver('PRB-C', 2))),
+select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.request_review(%L, 'Usa la receta A')$$, pg_temp.ver('PRB-C', 2))),
   'Línea 2 (Prueba A): la preparación ya usa esta receta: se formaría un círculo. Corregila antes de pedir la revisión.',
   'caso 10: el círculo también se frena al pedir la revisión');
 update recipes.recipe_components set deleted_at = now()
@@ -263,8 +263,8 @@ select is(pg_temp.res(pg_temp.u(405), format($$recipes.set_components(%L, %L, 'P
   'applied', 'diez justos, sí');
 select is(pg_temp.allergens(pg_temp.u(405), pg_temp.ver('PRB-N10', 1)), 'DEMO-GLUTEN=free_verified, DEMO-LECHE=not_verified',
   'los alérgenos bajan los 10 niveles (el tomate de N1 está verificado sin gluten)');
-select is(pg_temp.res(pg_temp.u(413), $$recipes.new_version(pg_temp.rec('PRB-N1'), 'Con C')$$), 'applied', 'versión nueva de la más baja');
-select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.set_components(%L, %L, 'Con C')$$, pg_temp.ver('PRB-N1', 2),
+select is(pg_temp.res(pg_temp.u(413), $$recipes.new_version(pg_temp.rec('PRB-N1'), 'Usa la receta C')$$), 'applied', 'versión nueva de la más baja');
+select is(pg_temp.msg(pg_temp.u(413), format($$select recipes.set_components(%L, %L, 'Usa la receta C')$$, pg_temp.ver('PRB-N1', 2),
     '[' || pg_temp.sub('PRB-C', 100, 'g') || ']')),
   'Línea 1 (Prueba C): se pasaría de 10 niveles de preparaciones.',
   'la cadena tampoco se alarga desde abajo: cuenta los niveles que tiene encima');
@@ -289,9 +289,9 @@ select is(pg_temp.res(pg_temp.u(405), format($$recipes.set_components(%L, %L, 'C
     '[{"ingredient_id": "00000000-0000-4000-8000-000000000801", "quantity": 100, "unit": "g"}, '
       || pg_temp.sub('PRB-SALSA', 150, 'g') || ']')),
   'applied', 'el plato usa la salsa');
-select is(pg_temp.res(pg_temp.u(405), format($$recipes.set_steps(%L, '[{"instructions": "Servir", "active_minutes": 5}]', 'Pasos')$$,
+select is(pg_temp.res(pg_temp.u(405), format($$recipes.set_steps(%L, '[{"instructions": "Servir", "active_minutes": 5}]', 'Pasos nuevos')$$,
     pg_temp.id('plato_v1'))), 'applied', 'con un paso');
-select is(pg_temp.res(pg_temp.u(405), format($$recipes.save_draft(%L, '{"yield_quantity": "1", "yield_unit": "unit", "portions": 1}', 'Rinde')$$,
+select is(pg_temp.res(pg_temp.u(405), format($$recipes.save_draft(%L, '{"yield_quantity": "1", "yield_unit": "unit", "portions": 1}', 'Rinde una porción')$$,
     pg_temp.id('plato_v1'))), 'applied', 'y su rendimiento');
 select is(pg_temp.publish(pg_temp.u(405), pg_temp.u(403), pg_temp.id('plato_v1')), 'published',
   'lo pide la Chef y lo aprueba la Directora de marca');
@@ -352,11 +352,11 @@ select is(pg_temp.status(pg_temp.id('var_v1')) || '/' ||
   'draft/6', 'en borrador, con las 6 líneas de la maestra (también su preparación)');
 select is(pg_temp.q(pg_temp.u(405), format($$select count(*)::text from recipes.variant_diff(%L)$$, pg_temp.id('var'))), '0',
   'todavía igual a la maestra');
-select is(pg_temp.msg(pg_temp.u(405), $$select recipes.create_variant(pg_temp.rec('DEMO-PAS-03'), pg_temp.u(201), 'Otra', 'Otra')$$),
+select is(pg_temp.msg(pg_temp.u(405), $$select recipes.create_variant(pg_temp.rec('DEMO-PAS-03'), pg_temp.u(201), 'Otra', 'Otra variante')$$),
   'Ese local ya tiene una variante de esta receta.', 'una sola variante por local');
-select is(pg_temp.msg(pg_temp.u(402), $$select recipes.create_variant(pg_temp.rec('DEMO-PAS-03'), pg_temp.u(203), 'Otra', 'Otra')$$),
+select is(pg_temp.msg(pg_temp.u(402), $$select recipes.create_variant(pg_temp.rec('DEMO-PAS-03'), pg_temp.u(203), 'Otra', 'Otra variante')$$),
   'Ese local no usa esa receta: está fuera de su alcance.', 'no se hace la variante para un local de otra marca');
-select is(pg_temp.msg(pg_temp.u(405), $$select recipes.create_variant(pg_temp.rec('DEMO-LOC-01'), pg_temp.u(202), 'Otra', 'Otra')$$),
+select is(pg_temp.msg(pg_temp.u(405), $$select recipes.create_variant(pg_temp.rec('DEMO-LOC-01'), pg_temp.u(202), 'Otra', 'Otra variante')$$),
   'Solo se hacen variantes de una receta maestra del grupo o de una marca, activa.', 'ni de una receta de local');
 
 select is(pg_temp.res(pg_temp.u(406), format($$recipes.set_components(%L, %L, 'Más ricota')$$, pg_temp.id('var_v1'),

@@ -20,6 +20,9 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
      - pgTAP 411 (17), Vitest y Playwright `sin-permiso-y-sesion.spec.ts` en verde; revisores de base, seguridad (el desbloqueo roto, corregido) y pantalla, sin graves abiertos;
      - la pgTAP 432 (rendimiento de alarmas de la carta) falla en esta máquina también sin los cambios: a mirar en GitHub;
   5. y 6. S1 a S6 y P1 a P5;
+     - S1 a S6 (ADR-0085), en su PR: títulos de 28 px (pantalla) y 20 px (tarjeta); paneles y ventanas con datos al doble de ancho; tablas con su propio scroll; selector de local más ancho y sin «Aplicado» a la vista; búsqueda por el código del proveedor; motivos con letras reales en todo el sistema (la base lo controla en `set_change_context`, y las pantallas usan la misma regla) y «Comentar» en las aprobaciones, que avisa solo a quien pidió (decisión de Joaco);
+     - pruebas: pgTAP 470 y 17 pgTAP viejas con motivos reales; Vitest 748; e2e `todo-el-sistema.spec.ts` y las de pantallas sin scroll en verde. La pgTAP 432 falla en esta máquina, también sin el cambio;
+     - quedan las validaciones de servidor con «al menos 3 letras» (Compras, listas, sin mapear): dejan pasar un motivo corto y lo frena la base con el mensaje nuevo;
      - P1 a P4 (rama `feat/panel-de-control`, ADR-0061 actualizado): solapas en el Panel, un solo nombre para la configuración del catálogo, «Ver en Google Maps» (Georef respondía 521), teléfonos con +54 al guardar y el dígito del CUIT también en el navegador. De P4 quedan la IA (C1) y el padrón de ARCA (Imanol);
      - P5 (correo de cada local, con Vault): PR aparte, con su ADR;
   6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);

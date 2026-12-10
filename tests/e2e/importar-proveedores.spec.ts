@@ -131,10 +131,12 @@ test.describe("en la computadora", () => {
     await expect(page.getByText("Escribí el motivo.")).toBeVisible();
     await expect(motivo).toBeFocused();
     await axe(page);
-    // Un motivo que la base no acepta (muy corto): el aviso se ve y se puede corregir sin volver a subir.
+    // Un motivo que no se entiende (S6, ADR-0085): el aviso se ve y se puede corregir sin volver a subir.
     await motivo.fill("ok");
     await crear.click();
-    await expect(page.getByText("Escribí el motivo de la importación.")).toBeVisible();
+    await expect(
+      page.getByText("Escribí un motivo que se entienda", { exact: false }),
+    ).toBeVisible();
     await expect(crear).toBeEnabled();
     await motivo.fill("Carga inicial (prueba)");
     await crear.click();
