@@ -60,7 +60,7 @@ export default function AprobacionesPage() {
 async function MarkRead() {
   await requireMenu("approvals");
   const unread = await getUnreadCount();
-  if (unread === 0) return null;
+  if (unread === null || unread === 0) return null;
   return (
     <form action={markNotificationsReadAction}>
       <Button type="submit" variant="outline" className="w-full desk:w-auto">

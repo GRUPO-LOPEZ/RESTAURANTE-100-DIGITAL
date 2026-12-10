@@ -307,8 +307,9 @@ export async function getInbox(pending: boolean, limit = 50): Promise<InboxRow[]
   return parsed.success ? parsed.data : failed("las solicitudes");
 }
 
-// Avisos sin leer de la sesión (la RLS deja ver solo los propios).
-export async function getUnreadCount(): Promise<number> {
+// Avisos sin leer de la sesión (la RLS deja ver solo los propios). Si la lectura falla, null: la campana
+// muestra «—» con el motivo, nunca un 0 que parezca «sin avisos» (Métricas confiables, design.md).
+export async function getUnreadCount(): Promise<number | null> {
   const supabase = await createClient();
   const { count, error } = await supabase
     .schema("core")
@@ -316,7 +317,7 @@ export async function getUnreadCount(): Promise<number> {
     .select("id", { count: "exact", head: true })
     .is("read_at", null)
     .is("deleted_at", null);
-  if (error) return 0;
+  if (error) return null;
   return count ?? 0;
 }
 

@@ -2,6 +2,13 @@
 
 _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. PR 1 (reglas 1 y 2, ADR-0081 y ADR-0082) en el #128 y PR 1b (banda amarilla, ADR-0083) en curso. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
 
+## Mejoras del sistema (aprobadas por Soy el 2026-12-09)
+
+- Plan: `docs/prompts/2026-12-09-mejoras-del-sistema.md` (rama `docs/prompts-mejoras-sistema`). Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
+- **Prompt 0 (hecho, 2026-12-10):** staging tiene la base en `us-west-2` y la app pasó de `iad1` a `pdx1`. Producción se crea en San Pablo (`sa-east-1` y `gru1`). El detalle está en la rama del PR #132.
+- **Prompt 1 (PR abierto, rama `perf/menu-en-una-consulta`):** `core.my_menu_permissions` responde los 49 permisos del menú en una llamada (por dentro, las mismas `has_permission_anywhere` y `permitted_group_ids`; tope de 100 por lista). Si falla, ningún menú. La campana muestra «—» si no se pudieron leer los avisos. pgTAP 463 (igualdad por persona y valores fijos por rol) y Vitest `menu-and-unread`. Revisores de base y seguridad sin graves.
+  - Playwright local no se pudo completar: otras sesiones (`wt-m2`, `wt-m3`) resetearon la misma base en medio de la corrida. Queda en manos de GitHub Actions. Falta medir el antes y el después con la base libre.
+
 ## Revisión de staging de Soy (2026-12-08)
 
 - **Plan de PRs (aprobado por Joaco el 2026-12-08):**

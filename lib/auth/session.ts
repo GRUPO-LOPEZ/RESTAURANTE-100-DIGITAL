@@ -49,23 +49,82 @@ export async function requireOperable(): Promise<MySession> {
   return session;
 }
 
+// Permisos que pregunta el menú (Prompt 1 de las mejoras del sistema): van todos juntos a la base en una sola
+// llamada (core.my_menu_permissions), que por dentro usa las mismas has_permission_anywhere y permitted_group_ids.
+// check() y groupWide() solo aceptan los de estas listas: si falta uno, no compila.
+const ANYWHERE = [
+  "users.view",
+  "users.invite",
+  "approvals.view",
+  "audit.view",
+  "audit.export",
+  "permissions.manage",
+  "catalog.view",
+  "yields.record",
+  "recipes.view",
+  "recipes.draft",
+  "imports.run",
+  "imports.approve",
+  "org.manage",
+  "prices.view",
+  "prices.propose",
+  "recipes.view_costs",
+  "scenarios.manage",
+  "reports.export",
+  "purchasing.view_suppliers",
+  "purchasing.view_payment_terms",
+  "purchasing.view_price_lists",
+  "catalog.map_articles",
+  "purchasing.view_orders",
+  "purchasing.create_orders",
+  "purchasing.record_order_news",
+  "purchasing.approve_orders",
+  "purchasing.receive",
+  "inventory.view",
+  "purchasing.view_invoices",
+  "purchasing.manage_invoices",
+  "purchasing.approve_invoices",
+  "purchasing.view_payments",
+  "purchasing.pay",
+  "purchasing.view_dashboard",
+  "menu.view",
+  "menu.manage_items",
+  "menu.propose_prices",
+  "menu.manage_policies",
+  "menu.view_margins",
+  "sales.view",
+] as const;
+// El catálogo es de todo el grupo: la base pide catalog.manage para el grupo entero, así que el
+// menú usa la misma regla (no basta tenerlo en una marca o un local).
+const GROUP_WIDE = [
+  "catalog.manage",
+  "yields.approve",
+  "recipes.draft",
+  "org.manage",
+  "prices.configure",
+  "recipes.manage_categories",
+  "purchasing.manage_suppliers",
+  "purchasing.manage_price_lists",
+  "catalog.create_ingredients",
+] as const;
+
+const menuPermissionsSchema = z.object({
+  anywhere: z.record(z.string(), z.boolean()),
+  group_wide: z.record(z.string(), z.boolean()),
+});
+
 // Qué menús mostrar. SOLO para la interfaz: cada acción la vuelve a validar la base.
+// Si la consulta falla o la respuesta no es válida, todo en false (denegar por defecto).
 export const getMenus = cache(async () => {
   const supabase = await createClient();
-  const check = async (permission: string) => {
-    const { data } = await supabase
-      .schema("core")
-      .rpc("has_permission_anywhere", { p_permission: permission });
-    return data === true;
-  };
-  // El catálogo es de todo el grupo: la base pide catalog.manage para el grupo entero, así que el
-  // menú usa la misma regla (no basta tenerlo en una marca o un local).
-  const groupWide = async (permission: string) => {
-    const { data } = await supabase
-      .schema("core")
-      .rpc("permitted_group_ids", { p_permission: permission });
-    return Array.isArray(data) && data.length > 0;
-  };
+  const { data, error } = await supabase
+    .schema("core")
+    .rpc("my_menu_permissions", { p_anywhere: [...ANYWHERE], p_group_wide: [...GROUP_WIDE] });
+  const parsed = error ? null : menuPermissionsSchema.safeParse(data);
+  const granted = parsed?.success ? parsed.data : { anywhere: {}, group_wide: {} };
+  const check = (permission: (typeof ANYWHERE)[number]) => granted.anywhere[permission] === true;
+  const groupWide = (permission: (typeof GROUP_WIDE)[number]) =>
+    granted.group_wide[permission] === true;
   const [
     users,
     invite,
@@ -116,7 +175,7 @@ export const getMenus = cache(async () => {
     menuPolicies,
     menuMargins,
     sales,
-  ] = await Promise.all([
+  ] = [
     check("users.view"),
     check("users.invite"),
     check("approvals.view"),
@@ -189,7 +248,7 @@ export const getMenus = cache(async () => {
     check("menu.view_margins"),
     // Ventas del POS (ADR-0077): la pestaña Ventas de Precios y Carta.
     check("sales.view"),
-  ]);
+  ];
   return {
     users,
     invite,
