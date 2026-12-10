@@ -18,6 +18,7 @@ function Modal({
   trigger,
   title,
   description,
+  wide = false,
   size = "form",
   children,
 }: {
@@ -26,6 +27,8 @@ function Modal({
   trigger?: React.ReactNode;
   title: string;
   description?: string;
+  // Un alta que en una columna no entra sin scroll: dos columnas (criterio 4 de Soy).
+  wide?: boolean;
   // S2 de Soy (ADR-0085): los modales con datos van al doble; las altas cortas, angostas.
   size?: "form" | "wide";
   children: React.ReactNode;
@@ -39,7 +42,7 @@ function Modal({
         <Dialog.Content
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border border-line bg-surface p-6",
-            size === "wide" ? "max-w-[64rem]" : "max-w-lg",
+            size === "wide" ? "max-w-[64rem]" : wide ? "max-w-3xl" : "max-w-lg",
           )}
           {...(description ? {} : { "aria-describedby": undefined })}
         >

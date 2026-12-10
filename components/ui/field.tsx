@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { InfoTip } from "@/components/ui/info-tip";
 import { cn } from "@/lib/utils";
 
 const control =
@@ -26,12 +27,15 @@ function Field({
   hint,
   error,
   required,
+  tip,
   children,
   className,
 }: {
   id: string;
   label: string;
   hint?: string;
+  // El criterio del dato, en el «?» junto a la etiqueta (edición directa, ADR-0039: explicaciones en tooltip).
+  tip?: React.ReactNode;
   error?: string;
   // Obligatorio: el asterisco junto a la etiqueta (la validación es del formulario).
   required?: boolean;
@@ -53,10 +57,20 @@ function Field({
 
   return (
     <div data-slot="field" className={cn("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </label>
+      {tip ? (
+        <span className="flex items-center gap-1 desk:-my-2">
+          <label htmlFor={id} className="text-sm font-medium text-ink">
+            {label}
+            {required ? <span aria-hidden="true"> *</span> : null}
+          </label>
+          <InfoTip label={label}>{tip}</InfoTip>
+        </span>
+      ) : (
+        <label htmlFor={id} className="text-sm font-medium text-ink">
+          {label}
+          {required ? <span aria-hidden="true"> *</span> : null}
+        </label>
+      )}
       {control}
       {hint ? (
         <p id={hintId} className="text-sm text-ink-muted">
