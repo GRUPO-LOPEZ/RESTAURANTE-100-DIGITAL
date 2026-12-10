@@ -341,7 +341,7 @@ select is((select target_yield_ratio::text from recipes.recipe_versions where id
           'rendimiento objetivo = 1.500 g netos ÷ 2.015 g brutos');
 select is(pg_temp.q(pg_temp.u(402), $$
   select r ->> 'result' from workflow.decide_approval((select approval_request_id from recipes.recipe_versions where id = pg_temp.ver(1105, 'in_review')),
-                                                      'approved', 'Ok') r$$),
+                                                      'approved', 'Todo en orden') r$$),
   'approved', 'Dirección la aprueba');
 select throws_ok($$update recipes.recipe_versions set target_yield_ratio = 0.9 where id = pg_temp.ver(1105, 'published')$$,
                  null, 'el rendimiento objetivo aprobado no cambia más');

@@ -3,7 +3,9 @@ import { z } from "zod";
 import { parseMoney, parseAmount } from "@/lib/money";
 import { LINE_UNIT_CODES } from "@/lib/recipe-format";
 import { validCuit } from "@/lib/suppliers";
+import { formatArPhone } from "@/lib/phone";
 import { newInvoiceSchema, noteSchema } from "@/lib/invoices";
+import { isMeaningfulText, MEANINGFUL_MESSAGE } from "@/lib/meaningful-text";
 
 // Esquemas de los formularios (ADR-0016): los mismos en el navegador (React Hook Form, antes de
 // enviar) y en las acciones de servidor (que validan igual, porque nunca se confía en la pantalla).
@@ -37,7 +39,9 @@ export const reasonField = z
   .string()
   .trim()
   .min(1, "Escribí el motivo.")
-  .max(500, "El motivo tiene hasta 500 caracteres.");
+  .max(500, "El motivo tiene hasta 500 caracteres.")
+  // Que se entienda (S6 de Soy, ADR-0085): la misma regla que la base.
+  .refine(isMeaningfulText, MEANINGFUL_MESSAGE);
 
 const email = z
   .string()
@@ -142,7 +146,13 @@ export const taxId = z
   .string({ message: "Escribí el CUIT." })
   .trim()
   .transform((v) => v.replace(/[\s-]/g, ""))
-  .pipe(z.string().regex(/^[0-9]{11}$/, "El CUIT tiene 11 números (con o sin guiones)."));
+  .pipe(
+    z
+      .string()
+      .regex(/^[0-9]{11}$/, "El CUIT tiene 11 números (con o sin guiones).")
+      // Con su dígito verificador, como core.valid_cuit en la base (P4 de Soy).
+      .refine(validCuit, "El CUIT no es válido: revisá los números."),
+  );
 const restaurantFields = {
   name: orgName,
   code: z
@@ -160,6 +170,8 @@ const restaurantFields = {
     .string()
     .trim()
     .regex(/^$|^[0-9 +()-]{6,30}$/, "Solo números, espacios, +, guiones y paréntesis.")
+    // Con el +54 al guardar (P3 de Soy).
+    .transform(formatArPhone)
     .optional(),
   opened_on: z
     .string()
@@ -205,6 +217,34 @@ const scenarioPick = (message: string) => z.string({ message }).min(1, message).
 
 const repeatMatches = (v: { password: string; repeat: string }) => v.password === v.repeat;
 const repeatError = { message: "Las dos contraseñas no coinciden.", path: ["repeat"] };
+
+// Los puertos que acepta la base (org.mail_accounts): 465 con TLS (Gmail), 587 con STARTTLS, y los de prueba.
+export const MAIL_PORTS = ["465", "587", "25", "2525", "1025"] as const;
+
+function mailAccountSchema(creating: boolean) {
+  const password = z.string().transform((v) => v.replace(/\s+/g, ""));
+  return z.object({
+    name: z.string().trim().min(1, "Escribí el nombre.").max(80, "Hasta 80 caracteres."),
+    from_address: z
+      .string()
+      .trim()
+      .email("Escribí un correo, como compras@empresa.com.ar.")
+      .max(254),
+    smtp_host: z
+      .string()
+      .trim()
+      .min(1, "Escribí el servidor.")
+      .max(253)
+      .regex(/^[A-Za-z0-9.-]+$/, "Solo letras, números, puntos y guiones."),
+    smtp_port: z.enum(MAIL_PORTS, { message: "Elegí el puerto." }),
+    username: z.string().trim().min(1, "Escribí el usuario.").max(254),
+    password: creating
+      ? password.refine((v) => v.length > 0, "Escribí la contraseña de aplicación.")
+      : password,
+    is_primary: z.enum(["true", "false"]).default("false"),
+    reason: reasonField,
+  });
+}
 
 export const schemas = {
   // Escenarios de costo (ADR-0032).
@@ -756,6 +796,11 @@ export const schemas = {
   invoiceNew: newInvoiceSchema,
   invoiceNote: noteSchema,
   invoiceReason: z.object({ reason: reasonField }),
+  // Correos de salida (ADR-0086): el alta pide la contraseña de aplicación; al editar, vacía deja la anterior.
+  mailAccountNew: mailAccountSchema(true),
+  mailAccountEdit: mailAccountSchema(false),
+  mailAccountArchive: z.object({ reason: reasonField }),
+  restaurantMailAccount: z.object({ reason: reasonField }),
 } as const;
 
 export type FormSchemaName = keyof typeof schemas;
@@ -971,7 +1016,9 @@ const phoneField = z
   .regex(
     /^$|^[0-9 +()-]{6,30}$/,
     "El teléfono va con números, espacios, +, guiones o paréntesis (de 6 a 30).",
-  );
+  )
+  // Con el +54 al guardar (P3 de Soy).
+  .transform(formatArPhone);
 const emailField = z
   .string()
   .trim()

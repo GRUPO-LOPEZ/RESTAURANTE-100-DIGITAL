@@ -7,6 +7,7 @@ import {
 } from "@/app/configuracion/actions";
 import { ActionForm } from "@/components/action-form";
 import { AppShell, Loading } from "@/components/app-shell";
+import { PanelTabs } from "@/components/panel-tabs";
 import { Disclosure } from "@/components/disclosure";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { FormInput, FormTextarea } from "@/components/ui/form";
@@ -26,6 +27,9 @@ export default function PreciosConfigPage() {
       title="Configuración de precios"
       description="Cuándo un precio necesita también la aprobación de Dirección y cuándo está desactualizado."
     >
+      <Suspense fallback={null}>
+        <PanelTabs current="precios" />
+      </Suspense>
       <Suspense fallback={<Loading />}>
         <PriceSettingsPanel />
       </Suspense>

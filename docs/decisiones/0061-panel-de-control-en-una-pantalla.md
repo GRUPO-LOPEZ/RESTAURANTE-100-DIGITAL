@@ -141,3 +141,10 @@ Soy pidió que el Panel de control se cargue como las fichas de receta y de mate
 - Si alguien cargó a mano un código de local con la forma automática de otra marca (por ejemplo, `PASTAS-002` en otra), el alta de esa marca avisa en palabras y lo tiene que revisar quien administra el grupo.
 - El cálculo de la retención (P8): hoy «Agente de retención» solo se marca.
 - El Panel trae todas las marcas, locales y razones sociales de una vez (sin paginar). Con el volumen de hoy alcanza y las tarjetas se desplazan adentro; si el grupo crece a decenas de marcas, hay que paginar o filtrar por marca.
+
+## Cambios de la revisión de staging de Soy (2026-12-09, P1 a P4)
+
+- **Solapas arriba** (P1): Estructura, Usuarios, Roles y permisos, Configuración del catálogo y Configuración de precios (`components/panel-tabs.tsx`), cada una según los permisos de la persona. Se sacó la fila «También en el Panel:» del pie, que Soy no encontró. La pantalla de listas se llama siempre «Configuración del catálogo».
+- **Dirección** (P2): Georef sigue siendo el buscador, pero el 2026-12-09 su API respondía 521 (caída). Al lado de «Buscar» va «Ver en Google Maps», un enlace común a la búsqueda de Google Maps, sin la API ni una clave: sin tarjeta y sin gasto. Reemplaza lo decidido el 22/11 de sumar un mapa de OpenStreetMap; el mapa que ya existe se sigue viendo cuando hay coordenadas.
+- **Teléfonos** (P3): al guardar, un número sin «+» pasa a «+54 …», sin el 0 de la característica (`lib/phone.ts`). El 15 del celular no se toca: sacarlo bien exige conocer cada característica.
+- **CUIT** (P4): el dígito verificador ya lo controlaba la base. Ahora lo controla también el navegador en el alta de la razón social. Quedan para después la lectura de la constancia con IA (depende de C1) y la consulta al padrón de ARCA (certificado digital, con Imanol).

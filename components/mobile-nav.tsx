@@ -53,11 +53,11 @@ export function MobileMenu({
             className="mb-3 flex gap-2"
           >
             <input
-              aria-label="Búsqueda global de recetas y materias primas"
+              aria-label="Búsqueda global de recetas, materias primas y códigos"
               type="search"
               name="q"
               enterKeyHint="search"
-              placeholder="Buscar recetas y materias primas"
+              placeholder="Buscar recetas, materias primas o códigos"
               className="min-h-touch min-w-0 flex-1 rounded-sm border border-line bg-surface px-3 text-base text-ink placeholder:text-ink-muted"
             />
             <button

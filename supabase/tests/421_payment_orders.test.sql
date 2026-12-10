@@ -252,7 +252,7 @@ select is((select count(*)::int from purchasing.payments where payment_order_id 
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.void_payment_order(%L, %L)', pg_temp.k('op1'), 'Otra vez')),
           'Esta orden de pago ya está anulada.', 'no se anula dos veces');
 
-select is(pg_temp.msg(pg_temp.u(401), format($s$select org.save_legal_entity_accounts(%L, '[{"remove": true}]', 'Baja')$s$,
+select is(pg_temp.msg(pg_temp.u(401), format($s$select org.save_legal_entity_accounts(%L, '[{"remove": true}]', 'Baja de la cuenta')$s$,
                                              pg_temp.u(1501))),
           'Para dar de baja, elegí cuál.', 'una baja sin decir cuál no crea nada');
 select ok(not has_function_privilege('anon', 'purchasing.register_payment_order(uuid, uuid, date, uuid, jsonb, jsonb, text, text)', 'execute')

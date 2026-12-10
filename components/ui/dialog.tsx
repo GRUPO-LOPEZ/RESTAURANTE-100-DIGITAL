@@ -19,6 +19,7 @@ function Modal({
   title,
   description,
   wide = false,
+  size = "form",
   children,
 }: {
   open?: boolean;
@@ -28,6 +29,8 @@ function Modal({
   description?: string;
   // Un alta que en una columna no entra sin scroll: dos columnas (criterio 4 de Soy).
   wide?: boolean;
+  // S2 de Soy (ADR-0085): los modales con datos van al doble; las altas cortas, angostas.
+  size?: "form" | "wide";
   children: React.ReactNode;
 }) {
   return (
@@ -39,7 +42,7 @@ function Modal({
         <Dialog.Content
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-md border border-line bg-surface p-6",
-            wide ? "max-w-3xl" : "max-w-lg",
+            size === "wide" ? "max-w-[64rem]" : wide ? "max-w-3xl" : "max-w-lg",
           )}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
@@ -84,7 +87,7 @@ function SidePanel({
         <Dialog.Overlay className={overlay} />
         <Dialog.Content
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-6 desk:w-[32rem]",
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-6 desk:w-[min(64rem,calc(100vw-2rem))]",
             className,
           )}
           {...(description ? {} : { "aria-describedby": undefined })}

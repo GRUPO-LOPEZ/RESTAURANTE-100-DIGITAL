@@ -91,7 +91,7 @@ test.describe("en la computadora", () => {
     await everyScreen(page, "Auditor");
   });
 
-  test("el panel de proveedores cuenta lo mismo que la tabla y el título va de 20 px", async ({
+  test("el panel de proveedores cuenta lo mismo que la tabla y el título va de 28 px (ADR-0085)", async ({
     page,
   }) => {
     await page.setViewportSize(DESK_SIZES[0]);
@@ -103,7 +103,7 @@ test.describe("en la computadora", () => {
         .getByRole("heading", { level: 1 })
         .locator("visible=true")
         .evaluate((el) => getComputedStyle(el).fontSize),
-    ).toBe("20px");
+    ).toBe("28px");
     const panel = page.getByRole("navigation", { name: "Proveedores" });
     await expect(panel.getByRole("link", { name: /^Todos los proveedores/ })).toHaveAttribute(
       "aria-current",

@@ -27,6 +27,7 @@ import {
 } from "@/lib/sales";
 import type { SyncOverview } from "@/lib/sales-data";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // La pestaña Ventas en la computadora (ADR-0077): los locales con su ID de tienda y su estado, la sincronización y las
 // equivalencias de canal. Se edita donde se ve; todo va a un borrador que se guarda en un lote con motivo (ADR-0039).
@@ -84,8 +85,8 @@ export function SalesSyncEditor({
       setState({ status: "bad", message: errors[0] });
       return;
     }
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí el motivo del cambio (al menos 3 letras)." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById("ventas-motivo")?.focus();
       return;
     }

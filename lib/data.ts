@@ -668,6 +668,7 @@ export const TABLE_LABELS: Record<string, string> = {
   "core.test_documents": "Documento de ensayo",
   "workflow.approval_requests": "Solicitud de aprobación",
   "workflow.approval_decisions": "Decisión de aprobación",
+  "workflow.approval_comments": "Comentario de aprobación",
   "workflow.approval_workflows": "Tipo de aprobación",
   "catalog.units": "Unidad de medida",
   "catalog.unit_conversions": "Conversión de unidades",
@@ -732,6 +733,7 @@ export const TABLE_LABELS: Record<string, string> = {
   "sales.sync_settings": "Sincronización de ventas",
   "org.legal_entities": "Razón social",
   "org.legal_entity_accounts": "Caja o cuenta de una razón social",
+  "org.mail_accounts": "Correo de salida",
   "org.legal_entity_activities": "Actividad de una razón social",
   "org.legal_entity_documents": "Constancia de una razón social",
   "org.restaurant_legal_entities": "Razón social de un local",
@@ -1001,4 +1003,33 @@ export function formatDate(value: string): string {
 
 export function formatMoney(value: number, currency: string): string {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency }).format(value);
+}
+
+// Comentarios de los pedidos de aprobación (S6 de Soy, ADR-0085): solo los de los pedidos que la sesión ve (RLS).
+export type ApprovalComment = { requestId: string; author: string; body: string; at: string };
+
+export async function getApprovalComments(requestIds: string[]): Promise<ApprovalComment[]> {
+  if (requestIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("workflow")
+    .from("approval_comments")
+    .select("request_id, author_id, body, created_at")
+    .in("request_id", requestIds)
+    .order("created_at");
+  if (error || !data) return [];
+  const authors = [...new Set(data.map((c) => c.author_id))];
+  const names = new Map<string, string>();
+  await Promise.all(
+    authors.map(async (id) => {
+      const res = await supabase.schema("core").rpc("display_name", { p_user_id: id });
+      names.set(id, typeof res.data === "string" ? res.data : "Alguien");
+    }),
+  );
+  return data.map((c) => ({
+    requestId: c.request_id,
+    author: names.get(c.author_id) ?? "Alguien",
+    body: c.body,
+    at: c.created_at,
+  }));
 }

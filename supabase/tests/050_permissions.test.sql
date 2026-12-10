@@ -64,7 +64,7 @@ select is(
         'core.can_view_scope', 'core.can_view_user', 'core.close_user_sessions', 'core.current_aal',
         'core.current_actor_id', 'core.current_actor_subject', 'core.current_session_ok', 'core.disable_user',
         'core.has_permission', 'core.has_permission_anywhere', 'core.has_permission_for_scope',
-        'core.has_permission_in_brand', 'core.has_permission_in_group', 'core.is_assignment_current',
+        'core.has_permission_in_brand', 'core.has_permission_in_group', 'core.is_assignment_current', 'core.is_meaningful_text',
         'core.lift_suspension', 'core.mark_notifications_read', 'core.my_account', 'core.my_active_restaurant', 'core.my_scopes',
         'core.my_session', 'core.permission_matrix', 'core.permitted_brand_ids', 'core.permitted_group_ids',
         'core.permitted_restaurant_ids', 'core.request_reactivation',
@@ -86,12 +86,12 @@ select is(
         'menu.save_service_periods', 'menu.save_settings',
         'menu.set_alert_status', 'menu.set_channel_terms', 'menu.set_menu_item_components', 'menu.set_menu_item_tag', 'menu.settings',
         'menu.submit_menu_version', 'menu.visible_brand_ids',
-        'org.add_legal_entity_document', 'org.brand_code', 'org.brand_word', 'org.can_read_document', 'org.can_see_legal_entity', 'org.can_upload_document', 'org.close_restaurant',
+        'org.add_legal_entity_document', 'org.archive_mail_account', 'org.brand_code', 'org.brand_word', 'org.can_manage_mail_account', 'org.can_read_document', 'org.can_see_legal_entity', 'org.can_upload_document', 'org.close_restaurant',
         'org.code_word', 'org.create_area', 'org.create_brand', 'org.create_legal_entity', 'org.create_restaurant', 'org.document_status',
         'org.legal_entity_sheet_state', 'org.peek_brand_code', 'org.peek_restaurant', 'org.reopen_restaurant',
         'org.request_transfer', 'org.restaurant_code', 'org.restaurant_name', 'org.restaurant_sheet_state',
-        'org.save_legal_entity_accounts', 'org.save_legal_entity_sheet', 'org.save_restaurant_sheet', 'org.set_deleted',
-        'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.update_area',
+        'org.save_legal_entity_accounts', 'org.save_legal_entity_sheet', 'org.save_mail_account', 'org.save_restaurant_sheet', 'org.set_deleted',
+        'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.set_restaurant_mail_account', 'org.update_area',
         'org.update_brand', 'org.update_group', 'org.update_legal_entity', 'org.update_restaurant',
         'purchasing.accept_price_list', 'purchasing.add_credit_debit_note', 'purchasing.add_invoice_attachment', 'purchasing.add_payment_attachment',
         'purchasing.add_price_list_attachment', 'purchasing.add_receipt_attachment', 'purchasing.apply_payment_credit', 'purchasing.approve_invoice',
@@ -120,7 +120,7 @@ select is(
         'recipes.visible_version_ids',
         'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'sales.coverage', 'sales.create_item_from_product', 'sales.item_pos_products', 'sales.save_mappings',
         'sales.save_sync_settings', 'sales.sync_overview', 'sales.unmapped_products', 'workflow.cancel_request',
-        'workflow.decide_approval', 'workflow.inbox'],
+        'workflow.comment_approval', 'workflow.decide_approval', 'workflow.inbox'],
   'authenticated solo puede llamar a estas funciones (en los 16 esquemas de negocio)'
 );
 select is(
@@ -148,7 +148,7 @@ select is(
         'recipes.recipe_components', 'recipes.recipe_media', 'recipes.recipe_step_dependencies', 'recipes.recipe_steps', 'recipes.recipe_versions',
         'recipes.recipes', 'recipes.top_categories', 'sales.pos_channel_map', 'sales.pos_fiscal_docs', 'sales.pos_mappings',
         'sales.pos_products', 'sales.pos_shifts', 'sales.pos_stores', 'sales.pos_sync_requests', 'sales.pos_ticket_lines',
-        'sales.pos_tickets', 'sales.sync_settings', 'workflow.approval_decisions',
+        'sales.pos_tickets', 'sales.sync_settings', 'workflow.approval_comments', 'workflow.approval_decisions',
         'workflow.approval_workflows'],
   'authenticated solo puede leer estas tablas enteras (y nada de audit ni de cuentas técnicas)'
 );

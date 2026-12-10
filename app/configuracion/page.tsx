@@ -6,6 +6,7 @@ import { createLegalEntityAction } from "@/app/configuracion/structure-actions";
 import { ActionForm } from "@/components/action-form";
 import { ActionModal } from "@/components/action-modal";
 import { AppShell, Loading } from "@/components/app-shell";
+import { PanelTabs } from "@/components/panel-tabs";
 import { CreateModal } from "@/components/create-modal";
 import { FocusTarget } from "@/components/focus-target";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,7 +34,7 @@ import { missingLabel } from "@/lib/org-sheet";
 
 // Panel de control en una pantalla (Tanda 1 de Soy, ADR-0061): «¿Cómo está armado el grupo?». Tipo A (design.md): 4
 // indicadores, las marcas con sus locales a la izquierda y el mapa y las razones sociales a la derecha; lo demás que se
-// administra, en una línea abajo. Cada fila abre su ficha. Lo que se muestra para editar sale de los permisos de cada
+// administra, en las solapas de arriba (P1 de Soy). Cada fila abre su ficha. Lo que se muestra para editar sale de los permisos de cada
 // persona; la base vuelve a controlar cada cambio.
 export default function PanelPage({ searchParams }: PageProps<"/configuracion">) {
   return (
@@ -48,6 +49,9 @@ export default function PanelPage({ searchParams }: PageProps<"/configuracion">)
         </Suspense>
       }
     >
+      <Suspense fallback={null}>
+        <PanelTabs current="estructura" />
+      </Suspense>
       <Suspense fallback={<Loading />}>
         <Panel searchParams={searchParams} />
       </Suspense>
@@ -414,32 +418,6 @@ async function Panel({
         </div>
       </div>
 
-      <nav
-        aria-label="También en el Panel"
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
-      >
-        <span className="text-ink-muted">También en el Panel:</span>
-        {menus.pricesConfigure ? (
-          <Link href="/configuracion/precios" className={link}>
-            Configuración de precios
-          </Link>
-        ) : null}
-        {menus.users ? (
-          <Link href="/usuarios" className={link}>
-            Usuarios
-          </Link>
-        ) : null}
-        {menus.roles ? (
-          <Link href="/roles" className={link}>
-            Roles y permisos
-          </Link>
-        ) : null}
-        {menus.catalogSettings ? (
-          <Link href="/materias-primas/configuracion" className={link}>
-            Configuración del catálogo
-          </Link>
-        ) : null}
-      </nav>
       <FocusTarget />
     </>
   );

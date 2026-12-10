@@ -178,7 +178,7 @@ select is(pg_temp.msg(pg_temp.u(406), format($$select recipes.set_components(%L,
   'Línea 1 (Huevo): no se puede pasar de g a la unidad de la materia prima. Cargá la conversión en su ficha o usá otra unidad.',
   'una unidad que no se puede convertir se rechaza: el costo no se podría calcular');
 select is(pg_temp.msg(pg_temp.u(406), format($$select recipes.set_components(%L, '[
-    {"ingredient_id": "00000000-0000-4000-8000-000000000827", "quantity": 0, "unit": "g"}]', 'Cero')$$, pg_temp.id('nueva_v1'))),
+    {"ingredient_id": "00000000-0000-4000-8000-000000000827", "quantity": 0, "unit": "g"}]', 'Cantidad en cero')$$, pg_temp.id('nueva_v1'))),
   'Línea 1 (Harina 000): la cantidad tiene que ser mayor que cero.', 'cantidad cero, en español');
 select is((select count(*)::int from recipes.recipe_components where recipe_version_id = pg_temp.id('nueva_v1') and deleted_at is null),
   2, 'un guardado rechazado no toca las líneas que había');
@@ -188,15 +188,15 @@ select is(pg_temp.res(pg_temp.u(406), format($$recipes.set_steps(%L, '[
     {"kind": "cooking", "instructions": "Cocinar", "active_minutes": 15, "passive_minutes": 45, "depends_on": [1]},
     {"instructions": "Otra preparación", "active_minutes": 30, "depends_on": [1]},
     {"kind": "plating", "instructions": "Terminar", "active_minutes": 10, "depends_on": [2, 3]}
-  ]', 'Pasos')$$, pg_temp.id('nueva_v1'))), 'applied', 'carga los pasos con sus dependencias');
+  ]', 'Pasos nuevos')$$, pg_temp.id('nueva_v1'))), 'applied', 'carga los pasos con sus dependencias');
 select is((select total_minutes from recipes.critical_path(pg_temp.id('nueva_v1'))), 90, 'y el camino crítico da 90');
 select is(pg_temp.msg(pg_temp.u(406), format($$select recipes.set_steps(%L, '[
-    {"instructions": "A", "depends_on": [2]}, {"instructions": "B", "depends_on": [1]}]', 'Ciclo')$$, pg_temp.id('nueva_v1'))),
+    {"instructions": "A", "depends_on": [2]}, {"instructions": "B", "depends_on": [1]}]', 'Pasos en círculo')$$, pg_temp.id('nueva_v1'))),
   'Los pasos no pueden esperarse en círculo.', 'los pasos no se esperan en círculo');
 select is((select count(*)::int from recipes.recipe_steps where recipe_version_id = pg_temp.id('nueva_v1') and deleted_at is null),
   4, 'y los pasos que había siguen');
 
-select is(pg_temp.msg(pg_temp.u(406), format($$select recipes.request_review(%L, 'Lista')$$, pg_temp.id('nueva_v1'))),
+select is(pg_temp.msg(pg_temp.u(406), format($$select recipes.request_review(%L, 'Lista para revisar')$$, pg_temp.id('nueva_v1'))),
   'Para pedir la revisión, la receta necesita al menos un componente, un paso y su rendimiento.',
   'sin rendimiento no se pide revisión');
 select is(pg_temp.res(pg_temp.u(406), format($$recipes.save_draft(%L, '{"yield_quantity": "1", "yield_unit": "kg", "portions": 4}', 'Rendimiento')$$,
@@ -251,7 +251,7 @@ select is((select count(*)::int from recipes.recipe_components where recipe_vers
   '7/2', 'copia las líneas y las dependencias de los pasos');
 select is(pg_temp.q(pg_temp.u(409), $$select recipes.kitchen_card(pg_temp.rec('DEMO-SAL-01')) ->> 'version_number'$$), '1',
   'la cocina sigue viendo la v1');
-select is(pg_temp.msg(pg_temp.u(413), $$select recipes.new_version(pg_temp.rec('DEMO-SAL-01'), 'Otra')$$),
+select is(pg_temp.msg(pg_temp.u(413), $$select recipes.new_version(pg_temp.rec('DEMO-SAL-01'), 'Otra versión')$$),
   'Ya hay una versión en borrador o en revisión: seguí con esa.', 'una sola versión abierta por receta');
 select is(pg_temp.res(pg_temp.u(413), format($$recipes.set_components(%L, '[
     {"ingredient_id": "00000000-0000-4000-8000-000000000835", "quantity": 2000, "unit": "g"},
@@ -331,9 +331,9 @@ select ok(exists (select 1 from audit.audit_events where table_name = 'recipe_co
                     and scope_restaurant_id = pg_temp.u(201) and new_values ->> 'recipe_version_id' = pg_temp.id('nueva_v1')::text),
   'la auditoría de las líneas queda con el alcance de la receta (su local)');
 update catalog.ingredients set is_active = false where id = '00000000-0000-4000-8000-000000000820';
-select is(pg_temp.res(pg_temp.u(405), $$recipes.new_version(pg_temp.rec('DEMO-PAS-02'), 'Otra')$$), 'ERROR 23505',
+select is(pg_temp.res(pg_temp.u(405), $$recipes.new_version(pg_temp.rec('DEMO-PAS-02'), 'Otra versión')$$), 'ERROR 23505',
   'no hay otra versión abierta posible mientras la v2 sigue en borrador');
-select is(pg_temp.msg(pg_temp.u(405), format($$select recipes.request_review(%L, 'Lista')$$, pg_temp.ver('DEMO-PAS-02', 2))),
+select is(pg_temp.msg(pg_temp.u(405), format($$select recipes.request_review(%L, 'Lista para revisar')$$, pg_temp.ver('DEMO-PAS-02', 2))),
   'Línea 4 (Queso rallado): la materia prima ya no está vigente. Corregila antes de pedir la revisión.',
   'las líneas copiadas se vuelven a validar al pedir la revisión');
 

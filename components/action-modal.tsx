@@ -24,6 +24,7 @@ export function ActionModal({
   accessibleName,
   className,
   side = false,
+  wide = variant === "link",
   children,
 }: {
   label: string;
@@ -36,6 +37,9 @@ export function ActionModal({
   className?: string;
   // Al costado y de alto entero (un formulario que no entra en una ventana).
   side?: boolean;
+  // Al doble de ancho (S2 de Soy, ADR-0085): los que muestran datos. «Ver los N …» (variante link) lo es siempre; las
+  // altas cortas, no.
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -76,7 +80,13 @@ export function ActionModal({
           {children}
         </SidePanel>
       ) : (
-        <Modal open={open} onOpenChange={change} title={title} description={description}>
+        <Modal
+          open={open}
+          onOpenChange={change}
+          title={title}
+          description={description}
+          size={wide ? "wide" : "form"}
+        >
           {children}
         </Modal>
       )}

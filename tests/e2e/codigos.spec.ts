@@ -1,11 +1,11 @@
 // Códigos automáticos y listados por rubro (pedido de Soy del 2026-11-12, ADR-0041): el código de recetas y
 // materias primas lo arma la base (PLA-PAS-0001, PRE-SAL-0001, MPR-CAR-0001); el alta lo muestra antes de crear y
-// avisa si otra alta tomó el número en el medio. Los listados tienen arriba las tarjetas de los rubros, que filtran
+// avisa si otra alta tomó el número en el medio. Los listados tienen a la izquierda el panel de rubros, que filtra
 // la tabla con un clic. En celular y computadora (1440, 1600 y 1920), con axe.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { login, notice } from "./helpers";
+import { login, noPageScroll, notice } from "./helpers";
 
 async function axe(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -119,7 +119,7 @@ test("alta de una materia prima en kilos: MPR y el rubro, y se calcula en gramos
   await expect(page.getByText(/ · Carnes · se usa en g$/)).toBeVisible();
 });
 
-test("las tarjetas de rubros filtran la tabla: un clic filtra, otro clic o la ✕ lo quitan", async ({
+test("el panel de rubros filtra la tabla: un clic filtra, «Todos» o la ✕ lo quitan", async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -130,22 +130,35 @@ test("las tarjetas de rubros filtran la tabla: un clic filtra, otro clic o la �
     "aria-current",
     "page",
   );
-  const cards = page.getByRole("list", { name: "Rubros de platos" });
-  const pastas = cards.getByRole("link", { name: /^Pastas/ });
+  // En el celular no hay panel: el rubro se elige en los filtros de arriba.
+  if (testInfo.project.name !== "computadora") {
+    await expect(page.getByRole("navigation", { name: "Rubros de platos" })).toBeHidden();
+    await page.getByLabel("Rubro", { exact: true }).selectOption({ label: "Pastas" });
+    await expect(page).toHaveURL(/rubro=/);
+    await expect(page.getByText("Rubro: Pastas")).toBeVisible();
+    await axe(page);
+    await noHorizontalScroll(page);
+    await page.screenshot({ path: testInfo.outputPath("recetas-celular.png"), fullPage: true });
+    return;
+  }
+  // Criterio 7 de Soy: a la izquierda, el panel fijo con los rubros de la clase, su nombre y su cantidad.
+  const panel = page.getByRole("navigation", { name: "Rubros de platos" });
+  const pastas = panel.getByRole("link", { name: /^Pastas/ });
   await pastas.click();
   await expect(pastas).toHaveAttribute("aria-current", "true");
   await expect(page).toHaveURL(/rubro=/);
   await expect(page.getByText("Rubro: Pastas")).toBeVisible();
   // Todas las filas son del rubro elegido.
-  const rows = page.getByRole("table", { name: "Recetas" }).getByRole("row");
-  if (testInfo.project.name === "computadora") {
-    const rubros = await rows.locator("td:nth-child(3)").allTextContents();
-    expect(rubros.length).toBeGreaterThan(0);
-    expect(rubros.every((r) => r.startsWith("Pastas"))).toBe(true);
-  }
+  const rubros = await page
+    .getByRole("table", { name: "Recetas" })
+    .getByRole("row")
+    .locator("td:nth-child(3)")
+    .allTextContents();
+  expect(rubros.length).toBeGreaterThan(0);
+  expect(rubros.every((r) => r.startsWith("Pastas"))).toBe(true);
   await axe(page);
-  // Otro clic en la misma tarjeta quita el filtro.
-  await pastas.click();
+  // «Todos los rubros» quita el filtro.
+  await panel.getByRole("link", { name: /^Todos los rubros/ }).click();
   await expect(page).not.toHaveURL(/rubro=/);
   await expect(pastas).not.toHaveAttribute("aria-current", "true");
   // Y la ✕ de la etiqueta también.
@@ -156,28 +169,26 @@ test("las tarjetas de rubros filtran la tabla: un clic filtra, otro clic o la �
     .getByRole("link", { name: /Rubro: Pastas/ })
     .click();
   await expect(page).not.toHaveURL(/rubro=/);
-  // Preparaciones: las tarjetas pasan a los rubros de sub-recetas.
+  // Preparaciones: el panel pasa a los rubros de sub-recetas.
   await kinds.getByRole("link", { name: /^Preparaciones/ }).click();
-  await expect(page.getByRole("list", { name: "Rubros de preparaciones" })).toContainText("Salsas");
+  await expect(page.getByRole("navigation", { name: "Rubros de preparaciones" })).toContainText(
+    "Salsas",
+  );
   await axe(page);
 
-  // Disposición: 2 columnas en el celular y 5 en la computadora (1440, 1600 y 1920), sin scroll de costado.
-  const columns = () =>
-    page
-      .getByRole("list", { name: "Rubros de preparaciones" })
-      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-  if (testInfo.project.name !== "computadora") {
-    expect(await columns()).toBe(2);
-    await noHorizontalScroll(page);
-    await page.screenshot({ path: testInfo.outputPath("recetas-celular.png"), fullPage: true });
-    return;
-  }
-  for (const width of [1440, 1600, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
+  // Una pantalla sin scroll en las cuatro medidas (criterio 1): la tabla se desplaza adentro.
+  for (const [width, height] of [
+    [1440, 900],
+    [1600, 900],
+    [1715, 843],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto("/recetas?tipo=preparaciones");
-    expect(await columns()).toBe(5);
+    await expect(page.getByRole("table", { name: "Recetas" })).toBeVisible();
+    await noPageScroll(page);
     await noHorizontalScroll(page);
-    await page.screenshot({ path: testInfo.outputPath(`recetas-${width}.png`), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath(`recetas-${width}.png`) });
   }
 });
 
