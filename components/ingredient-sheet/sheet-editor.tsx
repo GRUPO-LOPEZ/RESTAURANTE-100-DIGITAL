@@ -32,6 +32,7 @@ import {
 import type { AllergenStatus, ConversionKind, DataSource } from "@/lib/catalog";
 import { changesLabel } from "@/lib/recipe-sheet";
 import { cn } from "@/lib/utils";
+import { reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha única de materia prima (ADR-0043). La página (del servidor) pone cada sección en su lugar; los campos que se
 // editan, el interruptor de congelada y la barra de abajo comparten un borrador: todo se guarda junto, con un motivo,
@@ -215,7 +216,7 @@ export function IngredientSheetProvider({
         document.getElementById(`${prefix}-${where.key}`)?.focus();
       } else if (!reasonField.safeParse(reason).success) {
         setInvalid("motivo");
-        setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+        setState({ status: "bad", message: reasonMessage(reason) });
         document.getElementById(`${prefix}-motivo`)?.focus();
       } else {
         setState({ status: "bad", message: issue?.message ?? "Revisá los datos." });

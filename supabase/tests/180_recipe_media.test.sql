@@ -128,7 +128,7 @@ select is(pg_temp.q(pg_temp.u(406), $$with x as (update storage.objects set name
 select is(pg_temp.msg(pg_temp.u(406), $$select recipes.add_media(pg_temp.rec('DEMO-LOC-01'), pg_temp.file('local'), 'plating',
                                                                 null, 'Foto nueva')$$),
   'Las fotos van con una versión: creá una versión nueva para agregarlas.', 'sin borrador no se agrega una foto');
-select is(pg_temp.q(pg_temp.u(406), $$select (recipes.new_version(pg_temp.rec('DEMO-LOC-01'), 'Fotos')) ->> 'result'$$),
+select is(pg_temp.q(pg_temp.u(406), $$select (recipes.new_version(pg_temp.rec('DEMO-LOC-01'), 'Fotos nuevas')) ->> 'result'$$),
   'applied', 'el Jefe de Cocina abre una versión nueva');
 select is(pg_temp.q(pg_temp.u(406), $$select (recipes.add_media(pg_temp.rec('DEMO-LOC-01'), pg_temp.file('local'), 'plating',
                                                                 'Emplatado final', 'Foto nueva')) ->> 'result'$$),

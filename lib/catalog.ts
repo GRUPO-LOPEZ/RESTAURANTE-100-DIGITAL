@@ -166,17 +166,54 @@ export async function getIngredients(
     );
   if (filter.categoryIds) query = query.in("category_id", filter.categoryIds);
   if (filter.status) query = query.eq("is_active", filter.status === "active");
-  if (filter.search) {
-    // Por nombre, código o alias.
-    const { data: aliases, error } = await supabase
-      .schema("catalog")
-      .from("ingredient_aliases")
-      .select("ingredient_id")
-      .ilike("alias", `%${filter.search.toLowerCase()}%`)
-      .limit(200);
-    if (error) failed("las materias primas");
-    const ids = [...new Set(aliases.map((a) => a.ingredient_id))];
-    const conditions = [`name.ilike.%${filter.search}%`, `code.ilike.%${filter.search}%`];
+  // Se limpia también acá: el texto entra en un filtro de PostgREST (.or) y no depende de quien llama.
+  const search = cleanSearch(filter.search);
+  if (search) {
+    // Por nombre, código, alias o código del proveedor (S5 de Soy): el de su producto de compra o el que figura en
+    // sus artículos de listas y facturas. Cada tabla con su RLS.
+    const like = `%${search}%`;
+    const [aliases, products, articles] = await Promise.all([
+      supabase
+        .schema("catalog")
+        .from("ingredient_aliases")
+        .select("ingredient_id")
+        .ilike("alias", `%${search.toLowerCase()}%`)
+        .limit(200),
+      supabase
+        .schema("catalog")
+        .from("purchase_products")
+        .select("ingredient_id")
+        .ilike("supplier_sku", like)
+        .is("deleted_at", null)
+        .limit(200),
+      supabase
+        .schema("purchasing")
+        .from("article_aliases")
+        .select("purchase_product_id")
+        .ilike("supplier_sku", like)
+        .is("deleted_at", null)
+        .limit(200),
+    ]);
+    if (aliases.error || products.error || articles.error) failed("las materias primas");
+    let fromArticles: string[] = [];
+    const productIds = [...new Set((articles.data ?? []).map((a) => a.purchase_product_id))];
+    if (productIds.length > 0) {
+      const { data, error } = await supabase
+        .schema("catalog")
+        .from("purchase_products")
+        .select("ingredient_id")
+        .in("id", productIds);
+      if (error) failed("las materias primas");
+      fromArticles = data.map((row) => row.ingredient_id);
+    }
+    const ids = [
+      ...new Set([
+        ...(aliases.data ?? []).map((a) => a.ingredient_id),
+        ...(products.data ?? []).map((row) => row.ingredient_id),
+        ...fromArticles,
+      ]),
+    ];
+    const conditions = [`name.ilike.%${search}%`, `code.ilike.%${search}%`];
     if (ids.length > 0) conditions.push(`id.in.(${ids.join(",")})`);
     query = query.or(conditions.join(","));
   }

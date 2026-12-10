@@ -206,7 +206,7 @@ select is(pg_temp.q(pg_temp.u(407), format($s$select menu.propose_prices(jsonb_b
             'menu_item_id', %L::uuid, 'restaurant_id', %L::uuid, 'list_value', 9000)), 'Prueba') ->> 'result'$s$,
             pg_temp.u(2004), pg_temp.u(203))),
           'ERROR 23514', 'una excepción solo en un local de la marca del plato');
-select is(pg_temp.q(pg_temp.u(402), format($s$select menu.decide_price_batch(%L, 'approved', 'Ok') ->> 'decided'$s$,
+select is(pg_temp.q(pg_temp.u(402), format($s$select menu.decide_price_batch(%L, 'approved', 'Todo en orden') ->> 'decided'$s$,
                                            pg_temp.k('lote'))),
           '2', 'Dirección aprueba el lote entero en una sola transacción');
 select is((select list_value from menu.sale_prices p
@@ -227,7 +227,7 @@ update workflow.approval_requests
    set proposed_changes = jsonb_set(proposed_changes, '{valid_from}', to_jsonb(recipes.today() - 5))
  where id = pg_temp.k('excepcion');
 alter table workflow.approval_requests enable trigger validate_workflow;
-select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Bien')::text is not null$s$,
+select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Todo en orden')::text is not null$s$,
                                            pg_temp.k('excepcion'))),
           'true', 'otra persona de Dirección aprueba de a uno la excepción del local');
 select is((select list_value from menu.sale_prices where request_id = pg_temp.k('excepcion') and restaurant_id = pg_temp.u(201)),

@@ -19,6 +19,7 @@ import type { NewItemCandidate } from "@/lib/menu-data";
 import { mappingChanges, type MappingDraft } from "@/lib/sales";
 import type { Unmapped, UnmappedProduct } from "@/lib/sales-data";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Platos → «Sin mapear en TapTapChef» (Prompt 5B, ADR-0079): los productos que se vendieron en el local en los últimos
 // 30 días y no tienen plato. Para cada uno, la sugerencia (el mapeo del mismo código en otro local de la marca o un
@@ -71,8 +72,8 @@ export function UnmappedTable({
 
   const save = () => {
     if (count === 0) return;
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí el motivo del cambio (al menos 3 letras)." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById("mapeo-motivo")?.focus();
       return;
     }

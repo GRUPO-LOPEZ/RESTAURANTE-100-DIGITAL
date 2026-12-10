@@ -82,7 +82,7 @@ select is(pg_temp.q(pg_temp.u(409), format('select count(*)::text from recipes.r
 select is(pg_temp.res(pg_temp.u(406), format($$recipes.set_components(%L, '[
     {"ingredient_id": "00000000-0000-4000-8000-000000000827", "quantity": 250, "unit": "g"}]', 'Componentes')$$, pg_temp.id('v1'))),
   'applied', '3. carga los componentes');
-select is(pg_temp.res(pg_temp.u(406), format($$recipes.set_steps(%L, '[{"instructions": "Amasar", "active_minutes": 20}]', 'Pasos')$$, pg_temp.id('v1'))),
+select is(pg_temp.res(pg_temp.u(406), format($$recipes.set_steps(%L, '[{"instructions": "Amasar", "active_minutes": 20}]', 'Pasos nuevos')$$, pg_temp.id('v1'))),
   'applied', '3. y los pasos');
 select is(pg_temp.res(pg_temp.u(406), format($$recipes.save_draft(%L, '{"yield_quantity": "1", "yield_unit": "kg", "portions": 4}', 'Rendimiento')$$, pg_temp.id('v1'))),
   'applied', '3. y el rendimiento');

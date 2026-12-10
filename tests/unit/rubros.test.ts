@@ -149,10 +149,12 @@ describe("los formularios de rubros", () => {
 
   it("una subcategoría pide su rubro", () => {
     expect(
-      schemas.subcategory.safeParse({ name: "Quesos", parent_id: "", reason: "Sub" }).success,
+      schemas.subcategory.safeParse({ name: "Quesos", parent_id: "", reason: "Subrubro nuevo" })
+        .success,
     ).toBe(false);
     expect(
-      schemas.subcategory.safeParse({ name: "Quesos", parent_id: "abc", reason: "Sub" }).success,
+      schemas.subcategory.safeParse({ name: "Quesos", parent_id: "abc", reason: "Subrubro nuevo" })
+        .success,
     ).toBe(true);
   });
 });

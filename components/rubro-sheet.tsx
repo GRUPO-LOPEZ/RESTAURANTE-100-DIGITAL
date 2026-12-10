@@ -27,6 +27,7 @@ import {
   type RubroSheet,
 } from "@/lib/rubros";
 import { cn } from "@/lib/utils";
+import { reasonMessage } from "@/lib/meaningful-text";
 
 // La ficha de un rubro (pedido de Soy, ADR-0066): se edita donde se ve y se guarda junta, con motivo, con la barra de
 // abajo. Quien no administra los rubros de esa clase la lee. El código no cambia.
@@ -101,9 +102,7 @@ export function RubroSheetCard({
   function save() {
     const found = {
       name: nameError(),
-      reason: reasonField.min(3).safeParse(reason).success
-        ? undefined
-        : "Escribí el motivo de los cambios.",
+      reason: reasonField.safeParse(reason).success ? undefined : reasonMessage(reason),
     };
     setErrors(found);
     if (found.name || found.reason) {

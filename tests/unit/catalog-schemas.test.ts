@@ -14,7 +14,7 @@ const ingredient = {
   name: "Rúcula",
   category_id: "00000000-0000-4000-8000-000000000701",
   recipe_unit: "g",
-  reason: "Alta",
+  reason: "Alta nueva",
 };
 
 describe("formularios del catálogo", () => {
@@ -62,7 +62,12 @@ describe("formularios del catálogo", () => {
 
   it("una conversión necesita fuente y fecha: nunca se supone", () => {
     expect(
-      errorsOf("conversion", { kind: "density", factor: "0,92", source: "", reason: "x" }),
+      errorsOf("conversion", {
+        kind: "density",
+        factor: "0,92",
+        source: "",
+        reason: "Medición nueva",
+      }),
     ).toEqual({
       source: "Elegí de dónde sale el dato.",
       measured_on: "Elegí la fecha de la medición.",
@@ -77,7 +82,7 @@ describe("formularios del catálogo", () => {
       units_per_package: "12",
       content_per_unit: "500",
       content_unit: "ml",
-      reason: "Alta",
+      reason: "Alta nueva",
     };
     expect(errorsOf("product", product)).toEqual({});
     expect(errorsOf("product", { ...product, units_per_package: "0" })).toEqual({
@@ -102,7 +107,7 @@ describe("formularios del catálogo", () => {
 
   // ADR-0050: el código lo pone la base y el CUIT se controla con su dígito verificador.
   it("el CUIT del proveedor es opcional y, si se carga, tiene que ser válido", () => {
-    const supplier = { name: "Verdulería", reason: "Alta" };
+    const supplier = { name: "Verdulería", reason: "Alta nueva" };
     expect(errorsOf("supplier", supplier)).toEqual({});
     expect(errorsOf("supplier", { ...supplier, tax_id: "30-12345678-1" })).toEqual({});
     expect(errorsOf("supplier", { ...supplier, tax_id: "30-12345678-9" })).toEqual({

@@ -16,6 +16,7 @@ import { Modal } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import type { ActionState } from "@/lib/auth/results";
 import { LINE_UNITS, unitGroups, unitOptionLabel } from "@/lib/recipe-format";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Altas cortas sin salir de la receta (ADR-0064): una materia prima, o un sector, una partida o un equipo de las listas.
 // Se crean en el momento, con su motivo: no son parte del borrador de la receta. La base controla quién puede.
@@ -109,7 +110,7 @@ function IngredientForm({
     if (name.trim() === "") next.name = "Escribí el nombre.";
     if (categoryId === "") next.categoryId = "Elegí el rubro.";
     if (unit === "") next.unit = "Elegí la unidad.";
-    if (reason.trim().length < 3) next.reason = "Escribí el motivo.";
+    if (!isMeaningfulText(reason)) next.reason = reasonMessage(reason);
     setErrors(next);
     const first = ["name", "categoryId", "unit", "reason"].find((f) => next[f]);
     if (first) {
@@ -307,7 +308,7 @@ function ListForm({
     if (capacity.trim() === "" && unit !== "") next.capacity = "Escribí cuánto entra.";
     if (unit === IN_WORDS && label.trim() === "")
       next.label = "Escribí en qué, por ejemplo canastos.";
-    if (reason.trim().length < 3) next.reason = "Escribí el motivo.";
+    if (!isMeaningfulText(reason)) next.reason = reasonMessage(reason);
     setErrors(next);
     const first = ["name", "capacity", "unit", "label", "reason"].find((f) => next[f]);
     if (first) {

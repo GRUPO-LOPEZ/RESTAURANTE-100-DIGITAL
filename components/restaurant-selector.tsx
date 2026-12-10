@@ -121,7 +121,7 @@ function Selector({
           setChoice(next);
           if (!keyboard.current && next !== applied) apply(next);
         }}
-        className="min-h-touch min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-busy:cursor-progress desk:min-h-control desk:w-48 desk:flex-none desk:text-sm"
+        className="min-h-touch min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-busy:cursor-progress desk:min-h-control desk:w-72 desk:flex-none desk:text-sm"
       >
         <option value="">Todos mis locales</option>
         {options.map((o) => (
@@ -131,7 +131,12 @@ function Selector({
         ))}
       </select>
       <span role="status" aria-live="polite" className="inline-flex">
-        <Badge status={status.status}>{status.label}</Badge>
+        {/* «Aplicado» no se entendía (S4 de Soy): queda solo para el lector de pantalla. «Aplicando…» y «Sin aplicar», a la vista. */}
+        {status.status === "ok" ? (
+          <span className="sr-only">{status.label}</span>
+        ) : (
+          <Badge status={status.status}>{status.label}</Badge>
+        )}
       </span>
       {!scripted || unapplied ? (
         <button

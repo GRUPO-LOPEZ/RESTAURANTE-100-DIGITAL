@@ -198,7 +198,7 @@ select is(pg_temp.msg(pg_temp.u(404), $$
                              jsonb_build_object('purchase_order_line_id', pg_temp.line(pg_temp.k('oc'), 2), 'ok', false,
                                                 'issue', 'missing', 'received_quantity', 2),
                              jsonb_build_object('purchase_order_line_id', pg_temp.line(pg_temp.k('oc'), 3), 'ok', true)),
-           null, 'Faltó') $$),
+           null, 'Faltó mercadería') $$),
   'En el renglón 2 marcaste que faltó: lo recibido tiene que ser menos que lo pedido.',
   '«faltó» con todo lo pedido no tiene sentido');
 select is(pg_temp.msg(pg_temp.u(404), $$
