@@ -21,6 +21,7 @@ const preview = (over: Partial<PricePreview> = {}): PricePreview => ({
   lookbackDays: 30,
   first: false,
   direction: false,
+  impact: null,
   ...over,
 });
 const text = (p: PricePreview, invoice = true) => previewText(p, invoice).replace(/\s/g, " ");

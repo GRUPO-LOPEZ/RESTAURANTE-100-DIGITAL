@@ -6,6 +6,7 @@ import { DecisionForm } from "@/app/aprobaciones/decision-form";
 import { PriceBatchForm } from "@/components/menu/price-batch-form";
 import { markNotificationsReadAction } from "@/app/shell-actions";
 import { AppShell, Loading } from "@/components/app-shell";
+import { ApprovalPriceImpact } from "@/components/approval-price-impact";
 import { Badge, type BadgeStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
@@ -25,7 +26,7 @@ import {
 } from "@/lib/data";
 import { diffSummary } from "@/lib/menus";
 import { formatMoney } from "@/lib/prices";
-import { requireMenu } from "@/lib/auth/session";
+import { getMenus, requireMenu } from "@/lib/auth/session";
 import { getApprovalComments, type ApprovalComment } from "@/lib/data";
 
 const STATUS: Record<InboxRow["status"], { label: string; status: BadgeStatus }> = {
@@ -73,11 +74,12 @@ async function MarkRead() {
 async function Inbox() {
   await requireMenu("approvals");
   // Las pendientes (hasta 100) y las últimas 20 resueltas.
-  const [pending, resolved, roles, notices] = await Promise.all([
+  const [pending, resolved, roles, notices, menus] = await Promise.all([
     getInbox(true, 100),
     getInbox(false, 20),
     getRoles(),
     getRecipeNotices(),
+    getMenus(),
   ]);
   const roleNames = Object.fromEntries(roles.map((r) => [r.code, r.name]));
   const comments = await getApprovalComments([...pending, ...resolved].map((r) => r.id));
@@ -115,6 +117,7 @@ async function Inbox() {
                   roleNames={roleNames}
                   toDirection={toDirection}
                   comments={comments}
+                  seesCosts={menus.costs}
                 />
               </>
             )}
@@ -353,11 +356,14 @@ function RequestList({
   roleNames,
   toDirection,
   comments,
+  seesCosts = false,
 }: {
   rows: InboxRow[];
   roleNames: Record<string, string>;
   toDirection: Set<string>;
   comments: ApprovalComment[];
+  // M2: el impacto en las recetas antes de aprobar un precio, para quien ve costos (las resueltas no lo llevan).
+  seesCosts?: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-4">
@@ -387,7 +393,20 @@ function RequestList({
                 deje de requerir aprobación de sus órdenes de compra.
               </p>
             ) : r.workflow_code.startsWith("costing.") ? (
-              <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
+              <>
+                <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
+                {seesCosts && r.status === "pending" ? (
+                  <Suspense
+                    fallback={
+                      <p role="status" className="text-sm text-ink-muted">
+                        Calculando el impacto en las recetas…
+                      </p>
+                    }
+                  >
+                    <ApprovalPriceImpact requestId={r.id} />
+                  </Suspense>
+                ) : null}
+              </>
             ) : r.workflow_code === "menu.approve_price" ? (
               <MenuPriceSummary row={r} />
             ) : r.workflow_code === "menu.publish_menu" ? (

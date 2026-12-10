@@ -9,6 +9,7 @@ import { ChoiceField } from "@/components/choice-field";
 import { MoreData } from "@/components/more-data";
 import { Button } from "@/components/ui/button";
 import { schemas } from "@/lib/forms/schemas";
+import { proposalImpactText } from "@/lib/price-impact";
 import { FormInput, FormSelect, FormTextarea, FormDate } from "@/components/ui/form";
 import { ToggleField } from "@/components/ui/toggle-field";
 import {
@@ -378,6 +379,9 @@ function Preview({ values, invoice }: { values: Values; invoice: boolean }) {
           <>
             <p className="font-medium">{previewText(fresh.preview, invoice)}</p>
             <p>{approversText(fresh.preview)}</p>
+            {fresh.preview.impact
+              ? proposalImpactText(fresh.preview.impact).map((line, i) => <p key={i}>{line}</p>)
+              : null}
           </>
         ) : (
           <p>{fresh.message}</p>

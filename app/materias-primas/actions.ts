@@ -344,6 +344,17 @@ const previewSchema = z.object({
   direction: z.boolean(),
 });
 
+// Lo que devuelve costing.preview_price_impact (M2).
+const impactSchema = z.object({
+  recipes: z.number(),
+  restaurants: z.number(),
+  incomplete: z.number(),
+  top_recipe: z.string().nullable(),
+  top_restaurant: z.string().nullable(),
+  top_difference: z.number().nullable(),
+  top_difference_pct: z.number().nullable(),
+});
+
 export async function previewPriceAction(
   values: Record<string, string>,
 ): Promise<{ preview?: PricePreview; message?: string }> {
@@ -378,8 +389,34 @@ export async function previewPriceAction(
   const row = previewSchema.safeParse(data);
   if (!row.success) return { message: "No pudimos calcular cómo queda." };
   const r = row.data;
+  // M2: cuántas recetas cambian si se aprueba. Si falla, la vista previa de importes sale igual.
+  const { data: impactData, error: impactError } = await supabase
+    .schema("costing")
+    .rpc("preview_price_impact", {
+      p_purchase_product_id: product.data,
+      p_scope_type: scope as string,
+      p_brand_id: (scope === "brand" ? placeId : null) as string,
+      p_restaurant_id: (scope === "restaurant" ? placeId : null) as string,
+      p_document_type: v.document_type,
+      p_net_unit_cost: r.net_unit_cost,
+      p_gross_unit_cost: r.gross_unit_cost,
+      p_valid_from: v.valid_from,
+    });
+  const impact = impactError ? null : impactSchema.safeParse(impactData);
   return {
     preview: {
+      impact:
+        impact?.success === true
+          ? {
+              recipes: impact.data.recipes,
+              restaurants: impact.data.restaurants,
+              incomplete: impact.data.incomplete,
+              topRecipe: impact.data.top_recipe,
+              topRestaurant: impact.data.top_restaurant,
+              topDifference: impact.data.top_difference,
+              topDifferencePct: impact.data.top_difference_pct,
+            }
+          : null,
       netUnitCost: r.net_unit_cost,
       grossUnitCost: r.gross_unit_cost,
       baseUnit: r.base_unit,

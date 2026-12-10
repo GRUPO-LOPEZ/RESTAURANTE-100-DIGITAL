@@ -3952,6 +3952,19 @@ export type Database = {
     Functions: {
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       apply_price_direction: { Args: { p_request_id: string }; Returns: undefined };
+      approval_price_impact: {
+        Args: { p_request_id: string };
+        Returns: {
+          cost_after: number;
+          cost_before: number;
+          difference: number;
+          difference_pct: number;
+          recipe: string;
+          recipe_id: string;
+          restaurant: string;
+          restaurant_id: string;
+        }[];
+      };
       archive_scenario: { Args: { p_reason: string; p_scenario_id: string }; Returns: undefined };
       category_price_summary: {
         Args: { p_category_id: string; p_restaurant_id: string };
@@ -4208,6 +4221,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      preview_price_impact: {
+        Args: {
+          p_brand_id: string;
+          p_document_type: string;
+          p_gross_unit_cost: number;
+          p_net_unit_cost: number;
+          p_purchase_product_id: string;
+          p_restaurant_id: string;
+          p_scope_type: string;
+          p_valid_from: string;
+        };
+        Returns: Json;
+      };
       preview_sheet_lines: {
         Args: { p_lines: Json; p_restaurant_id: string; p_version_id: string };
         Returns: {
@@ -4236,6 +4262,30 @@ export type Database = {
           total_rows: number;
           valid_from: string;
           version_changed: boolean;
+        }[];
+      };
+      price_impact_preview_internal: {
+        Args: {
+          p_brand_id: string;
+          p_document: Database["costing"]["Enums"]["price_document"];
+          p_gross_unit: number;
+          p_ingredient_id: string;
+          p_net_unit: number;
+          p_only_costs: boolean;
+          p_restaurant_id: string;
+          p_scope: Database["core"]["Enums"]["scope_type"];
+          p_valid_from: string;
+        };
+        Returns: {
+          can_see: boolean;
+          cost_after: number;
+          cost_before: number;
+          difference: number;
+          difference_pct: number;
+          recipe: string;
+          recipe_id: string;
+          restaurant: string;
+          restaurant_id: string;
         }[];
       };
       price_origins: {
