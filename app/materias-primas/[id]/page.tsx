@@ -992,37 +992,51 @@ function PurchaseCard({
           );
         }}
       />
-      {detailCount > 0 ? (
-        <ActionModal
-          label={detailCount === 1 ? "Ver el producto" : `Ver los ${detailCount} productos`}
-          variant="link"
-          icon="none"
-          size="sm"
-          title={prices ? "Precios de compra" : "Cómo se compra"}
-          description="Cada producto dice qué trae el envase. Varios productos pueden ser de la misma materia prima."
-        >
-          <ProductsDetail
-            ingredient={ingredient}
-            prices={prices}
-            place={place}
-            noPlaceLabel={noPlaceLabel}
-            productPrices={productPrices}
-            canManage={canManage}
-            pricedProducts={pricedProducts}
-            volver={volver}
-            units={units}
-            suppliers={suppliers}
-          />
-          {prices ? (
-            <IngredientPrices
-              part="detail"
-              ingredient={ingredient}
-              canPropose={canPropose}
-              canSeeImpact={canSeeImpact}
-              suppliers={suppliers}
-            />
+      {/* M2: «Ver el impacto» del precio que vale en el local, a la vista (antes estaba dentro del panel). */}
+      {detailCount > 0 || (canSeeImpact && localCost?.price_record_id) ? (
+        <div className="flex flex-wrap items-center gap-x-4">
+          {detailCount > 0 ? (
+            <ActionModal
+              label={detailCount === 1 ? "Ver el producto" : `Ver los ${detailCount} productos`}
+              variant="link"
+              icon="none"
+              size="sm"
+              title={prices ? "Precios de compra" : "Cómo se compra"}
+              description="Cada producto dice qué trae el envase. Varios productos pueden ser de la misma materia prima."
+            >
+              <ProductsDetail
+                ingredient={ingredient}
+                prices={prices}
+                place={place}
+                noPlaceLabel={noPlaceLabel}
+                productPrices={productPrices}
+                canManage={canManage}
+                pricedProducts={pricedProducts}
+                volver={volver}
+                units={units}
+                suppliers={suppliers}
+              />
+              {prices ? (
+                <IngredientPrices
+                  part="detail"
+                  ingredient={ingredient}
+                  canPropose={canPropose}
+                  canSeeImpact={canSeeImpact}
+                  suppliers={suppliers}
+                />
+              ) : null}
+            </ActionModal>
           ) : null}
-        </ActionModal>
+          {canSeeImpact && localCost?.price_record_id ? (
+            <Link
+              href={`/costos/impacto/${localCost.price_record_id}`}
+              className="inline-flex min-h-touch items-center text-sm text-primary underline-offset-4 hover:underline desk:min-h-control-sm"
+            >
+              Ver el impacto
+              <span className="sr-only"> del precio que vale en {localCost.restaurant}</span>
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {canManage || (prices && canPropose) ? (
         <div className="mt-auto flex flex-wrap gap-2">

@@ -1,4 +1,5 @@
 import { formatMoney, parseMoney } from "@/lib/money";
+import type { ProposalImpact } from "@/lib/price-impact";
 import { bigUnitPrice } from "@/lib/recipe-sheet";
 
 // «Proponer precio» (pedido de Soy, ADR-0067): textos y valores por defecto, sin React ni Supabase. Los números los
@@ -23,6 +24,8 @@ export type PricePreview = {
   first: boolean;
   // Además del Controller, lo aprueba Dirección General.
   direction: boolean;
+  // M2: cuántas recetas cambian de costo si se aprueba (null: no se pudo calcular; no frena la vista previa).
+  impact: ProposalImpact | null;
 };
 
 const pct = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
