@@ -1,7 +1,7 @@
 import { Tabs } from "@/components/ui/tabs";
 import { getMenus } from "@/lib/auth/session";
 
-export type PanelTab = "estructura" | "usuarios" | "roles" | "catalogo" | "precios";
+export type PanelTab = "estructura" | "usuarios" | "roles" | "catalogo" | "precios" | "correos";
 
 // Las solapas del Panel de control (P1 de Soy, revisión de staging): lo que se administra, arriba y a la vista, en vez
 // de la fila «También en el Panel:» del pie, que Soy no encontró. Cada solapa sale solo si la persona entra a esa
@@ -35,6 +35,9 @@ export async function PanelTabs({ current }: { current: PanelTab }) {
             current: current === "precios",
           },
         ]
+      : []),
+    ...(menus.mailAccounts
+      ? [{ href: "/configuracion/correos", label: "Correos", current: current === "correos" }]
       : []),
   ];
   // Con una sola, no hay entre qué elegir.

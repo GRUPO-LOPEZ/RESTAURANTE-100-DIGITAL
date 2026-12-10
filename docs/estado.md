@@ -24,7 +24,13 @@ _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 
      - pruebas: pgTAP 470 y 17 pgTAP viejas con motivos reales; Vitest 748; e2e `todo-el-sistema.spec.ts` y las de pantallas sin scroll en verde. La pgTAP 432 falla en esta máquina, también sin el cambio;
      - quedan las validaciones de servidor con «al menos 3 letras» (Compras, listas, sin mapear): dejan pasar un motivo corto y lo frena la base con el mensaje nuevo;
      - P1 a P4 (rama `feat/panel-de-control`, ADR-0061 actualizado): solapas en el Panel, un solo nombre para la configuración del catálogo, «Ver en Google Maps» (Georef respondía 521), teléfonos con +54 al guardar y el dígito del CUIT también en el navegador. De P4 quedan la IA (C1) y el padrón de ARCA (Imanol);
-     - P5 (correo de cada local, con Vault): PR aparte, con su ADR;
+     - P5 (correo de cada local, con Vault, ADR-0086): **PR 7**, rama `feat/correo-por-local` (sale de `feat/panel-de-control`);
+       - cuentas en `org.mail_accounts` con la contraseña en Vault; un correo principal del grupo; las administran el Superadministrador y Dirección (permiso nuevo `org.mail_accounts`); el correo del local lo elige quien edita el local;
+       - `dispatch-messages` manda por la cuenta de cada mensaje; `mail-check` (nueva) prueba la conexión sin mandar;
+       - pantallas: solapa «Correos» del Panel y «Correo de salida» en la ficha del local (aparte del guardado de la ficha, por el PR 5);
+       - probado: envío real contra Mailpit desde la cuenta cargada, pgTAP 480 (33) y completa, Vitest, Playwright `correos.spec.ts` y las del Panel;
+       - guía de Soy: `docs/guias/correo-de-salida-soy.md`. Al publicar: Soy carga el principal y después se borran los secretos `SMTP_*`; publicar `mail-check`;
+  - **Para un PR aparte (decisión de Joaco del 2026-12-09):** los rubros de Recetas, al panel fijo de la izquierda (criterio 7 de Soy). Hoy son tarjetas: 15 rubros ocupan 3 filas y, para que la tabla no quede en 0 px, el PR 5 le dio un mínimo de 24 rem, así que el listado puede necesitar scroll de página;
   6. y 8. M1 a M10 (M10 empieza por evaluar el recetario: pedírselo a Soy);
   7. C2 a C7 y PC1 a PC3 (incluye cambiar «deriva» por «suba del costo» en el aviso por factura);
   8. C1, facturas con IA: primero el ADR y la charla con Imanol;

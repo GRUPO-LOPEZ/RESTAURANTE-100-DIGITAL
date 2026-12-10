@@ -420,6 +420,10 @@ verify_jwt = false
 verify_jwt = true
 
 # La llama solo el disparador de la base, con su clave propia (DISPATCH_SECRET), no con una sesión.
+# «Probar conexión» del Panel (ADR-0086): con la sesión de la persona; la base decide si puede.
+[functions.mail-check]
+verify_jwt = true
+
 [functions.dispatch-messages]
 verify_jwt = false
 

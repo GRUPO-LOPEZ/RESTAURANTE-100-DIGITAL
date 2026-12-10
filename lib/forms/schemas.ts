@@ -218,6 +218,34 @@ const scenarioPick = (message: string) => z.string({ message }).min(1, message).
 const repeatMatches = (v: { password: string; repeat: string }) => v.password === v.repeat;
 const repeatError = { message: "Las dos contraseñas no coinciden.", path: ["repeat"] };
 
+// Los puertos que acepta la base (org.mail_accounts): 465 con TLS (Gmail), 587 con STARTTLS, y los de prueba.
+export const MAIL_PORTS = ["465", "587", "25", "2525", "1025"] as const;
+
+function mailAccountSchema(creating: boolean) {
+  const password = z.string().transform((v) => v.replace(/\s+/g, ""));
+  return z.object({
+    name: z.string().trim().min(1, "Escribí el nombre.").max(80, "Hasta 80 caracteres."),
+    from_address: z
+      .string()
+      .trim()
+      .email("Escribí un correo, como compras@empresa.com.ar.")
+      .max(254),
+    smtp_host: z
+      .string()
+      .trim()
+      .min(1, "Escribí el servidor.")
+      .max(253)
+      .regex(/^[A-Za-z0-9.-]+$/, "Solo letras, números, puntos y guiones."),
+    smtp_port: z.enum(MAIL_PORTS, { message: "Elegí el puerto." }),
+    username: z.string().trim().min(1, "Escribí el usuario.").max(254),
+    password: creating
+      ? password.refine((v) => v.length > 0, "Escribí la contraseña de aplicación.")
+      : password,
+    is_primary: z.enum(["true", "false"]).default("false"),
+    reason: reasonField,
+  });
+}
+
 export const schemas = {
   // Escenarios de costo (ADR-0032).
   scenario: z.object({
@@ -768,6 +796,11 @@ export const schemas = {
   invoiceNew: newInvoiceSchema,
   invoiceNote: noteSchema,
   invoiceReason: z.object({ reason: reasonField }),
+  // Correos de salida (ADR-0086): el alta pide la contraseña de aplicación; al editar, vacía deja la anterior.
+  mailAccountNew: mailAccountSchema(true),
+  mailAccountEdit: mailAccountSchema(false),
+  mailAccountArchive: z.object({ reason: reasonField }),
+  restaurantMailAccount: z.object({ reason: reasonField }),
 } as const;
 
 export type FormSchemaName = keyof typeof schemas;
