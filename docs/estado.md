@@ -2,6 +2,13 @@
 
 _Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. PR 1 (reglas 1 y 2, ADR-0081 y ADR-0082) en el #128 y PR 1b (banda amarilla, ADR-0083) en curso. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
 
+## Regiones de la nube (Prompt 0 de las mejoras del sistema, 2026-12-10)
+
+- **Staging:** base de Supabase en `us-west-2` (Oregón; la región de un proyecto no se puede cambiar). La app en Vercel estaba en `iad1` (Washington) y Joaco la pasó a `pdx1` (Portland) el 2026-12-10, al lado de la base.
+- **Producción se crea en San Pablo: Supabase `sa-east-1` y Vercel `gru1`, las dos en la misma región.**
+- Mover staging a San Pablo implica un proyecto nuevo de Supabase: queda para decidir con Soy cuando se arme producción.
+- Plan completo: `docs/prompts/2026-12-09-mejoras-del-sistema.md` (rama `docs/prompts-mejoras-sistema`). Orden: 1 → 2 → 8 → 3 → 4, y antes de producción 5 → 6 → 7.
+
 ## Revisión de staging de Soy (2026-12-08)
 
 - **Plan de PRs (aprobado por Joaco el 2026-12-08):**
