@@ -92,3 +92,17 @@ describe("listas del menú", () => {
     expect(quoted(between(sql, "pg_temp.group_wide()", "$$;"))).toEqual(tsGroup);
   });
 });
+
+// Con la lectura de avisos fallida, la barra y el celular muestran «—»: nunca nada, que parecería «sin avisos».
+describe("navegación con avisos que no se pudieron leer", () => {
+  it("marca el acceso de avisos como desconocido y no pone número", async () => {
+    const { mobileItems, navGroups } = await import("@/lib/nav");
+    const all = new Proxy({}, { get: () => true }) as Parameters<typeof mobileItems>[0];
+    const mobile = mobileItems(all, null);
+    expect(mobile.some((i) => i.noticesUnknown)).toBe(true);
+    expect(mobile.some((i) => i.count !== undefined)).toBe(false);
+    const desk = navGroups(all, null).flatMap((g) => g.items);
+    expect(desk.some((i) => i.noticesUnknown)).toBe(true);
+    expect(mobileItems(all, 3).some((i) => i.noticesUnknown)).toBe(false);
+  });
+});

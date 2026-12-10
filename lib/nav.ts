@@ -35,6 +35,8 @@ export type NavItem = {
   label: string;
   icon: NavIcon;
   count?: number;
+  // La lectura de avisos falló: se muestra «—», nunca nada (que parecería «sin avisos»).
+  noticesUnknown?: boolean;
   also?: string[];
 };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -155,7 +157,11 @@ export function navGroups(menus: NavMenus, unread: number | null): NavGroup[] {
                 href: "/aprobaciones",
                 label: "Aprobaciones",
                 icon: "approvals" as const,
-                ...(unread !== null && unread > 0 ? { count: unread } : {}),
+                ...(unread === null
+                  ? { noticesUnknown: true }
+                  : unread > 0
+                    ? { count: unread }
+                    : {}),
               },
             ]
           : []),
@@ -230,7 +236,7 @@ export function mobileItems(menus: NavMenus, unread: number | null): NavItem[] {
         label: "Control",
         icon: "approvals",
         ...(menus.quality ? { also: ["/calidad"] } : {}),
-        ...(unread !== null && unread > 0 ? { count: unread } : {}),
+        ...(unread === null ? { noticesUnknown: true } : unread > 0 ? { count: unread } : {}),
       }
     : menus.quality
       ? { href: "/calidad", label: "Control", icon: "quality" }
