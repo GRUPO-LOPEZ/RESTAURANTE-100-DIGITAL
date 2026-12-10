@@ -52,7 +52,10 @@ test.describe("en la computadora", () => {
     await login(page, "controller@ejemplo.test", { mfa: true });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    const search = page.getByPlaceholder("Buscar recetas, materias primas o códigos");
+    // El menú del celular tiene su propio buscador, escondido en la computadora: se usa el que se ve.
+    const search = page
+      .getByPlaceholder("Buscar recetas, materias primas o códigos")
+      .locator("visible=true");
     await search.fill("LA019");
     await search.press("Enter");
     await expect(page).toHaveURL(/\/buscar\?q=LA019/);
