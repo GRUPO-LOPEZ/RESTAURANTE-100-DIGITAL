@@ -180,7 +180,13 @@ describe("el panel de un filtro", () => {
 });
 
 describe("lo que cambió en la ficha", () => {
-  const saved = { name: "Carnes", description: "", icon: "meat" as const, usedInRecipes: true };
+  const saved = {
+    name: "Carnes",
+    description: "",
+    icon: "meat" as const,
+    usedInRecipes: true,
+    vatRate: "21",
+  };
   it("sin cambios, nada (los espacios de más no cuentan)", () => {
     expect(rubroChanges(saved, { ...saved, name: " Carnes ", description: "  " })).toEqual({});
   });
@@ -191,10 +197,19 @@ describe("lo que cambió en la ficha", () => {
     });
     expect(rubroChanges({ ...saved, description: "Algo" }, saved)).toEqual({ description: null });
   });
+  it("el IVA del rubro viaja como número", () => {
+    expect(rubroChanges(saved, { ...saved, vatRate: "10.5" })).toEqual({ vat_rate: 10.5 });
+  });
 });
 
 describe("lo que se estaba cambiando, si la ficha volvió distinta", () => {
-  const before = { name: "Carnes", description: "", icon: "meat" as const, usedInRecipes: true };
+  const before = {
+    name: "Carnes",
+    description: "",
+    icon: "meat" as const,
+    usedInRecipes: true,
+    vatRate: "21",
+  };
   it("se conserva solo lo propio; lo de la otra persona no se pisa", () => {
     const draft = { ...before, description: "Mía" };
     const now = { ...before, name: "Carnes y aves", usedInRecipes: false };

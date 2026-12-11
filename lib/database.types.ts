@@ -613,6 +613,8 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
           used_in_recipes: boolean;
+          vat_confirmed_at: string | null;
+          vat_rate: number;
         };
         ComputedFields: never;
         Insert: {
@@ -632,6 +634,8 @@ export type Database = {
           updated_at?: string;
           updated_by?: string | null;
           used_in_recipes?: boolean;
+          vat_confirmed_at?: string | null;
+          vat_rate?: number;
         };
         Update: {
           code?: string | null;
@@ -650,6 +654,8 @@ export type Database = {
           updated_at?: string;
           updated_by?: string | null;
           used_in_recipes?: boolean;
+          vat_confirmed_at?: string | null;
+          vat_rate?: number;
         };
         Relationships: [
           {
