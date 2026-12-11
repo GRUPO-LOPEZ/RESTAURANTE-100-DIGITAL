@@ -51,7 +51,7 @@ export default function MateriasPrimasPage({ searchParams }: PageProps<"/materia
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Ingredients searchParams={searchParams} />
       </Suspense>
     </AppShell>

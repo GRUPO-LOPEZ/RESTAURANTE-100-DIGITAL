@@ -85,7 +85,7 @@ export default function UsuarioPage({ params, searchParams }: PageProps<"/usuari
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Person params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

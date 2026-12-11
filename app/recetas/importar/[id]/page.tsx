@@ -46,7 +46,7 @@ export default function ImportacionPage({
       title="Vista previa de la importación"
       description="Lo que se crea, lo que ya existe y lo que hay que corregir, antes de confirmar."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Preview params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

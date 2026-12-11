@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { IdleWatcher } from "@/components/idle-watcher";
 import { BottomNav, MobileMenu } from "@/components/mobile-nav";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton, type SkeletonKind } from "@/components/ui/skeleton";
 import { LoadingState } from "@/components/ui/states";
 import { RestaurantSelector } from "@/components/restaurant-selector";
 import { Sidebar } from "@/components/sidebar";
@@ -279,7 +280,9 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "LF";
 }
 
-// Lo de siempre de las pantallas: el mismo estado de carga de la biblioteca.
-export function Loading({ label = "Cargando…" }: { label?: string }) {
-  return <LoadingState label={label} />;
+// Lo de siempre de las pantallas: el mismo estado de carga de la biblioteca. Con «kind», el esqueleto con la forma
+// de la pantalla (A panel, B ficha, C listado; Prompt 2 de las mejoras del sistema); sin él, el renglón de siempre,
+// para los bloques chicos dentro de una pantalla.
+export function Loading({ label = "Cargando…", kind }: { label?: string; kind?: SkeletonKind }) {
+  return kind ? <PageSkeleton kind={kind} label={label} /> : <LoadingState label={label} />;
 }

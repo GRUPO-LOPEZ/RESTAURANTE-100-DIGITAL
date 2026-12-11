@@ -19,7 +19,7 @@ export default function ImpactoPage({ params }: PageProps<"/costos/impacto/[id]"
       title="¿A qué le pegó este precio?"
       description="El costo de cada receta antes y después, por local."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Impact params={params} />
       </Suspense>
     </AppShell>

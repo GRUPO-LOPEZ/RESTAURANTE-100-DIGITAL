@@ -93,7 +93,7 @@ export default function RecetaPage({ params, searchParams }: PageProps<"/recetas
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Recipe params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>
