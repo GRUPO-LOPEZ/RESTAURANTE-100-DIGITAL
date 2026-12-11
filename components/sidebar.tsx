@@ -101,7 +101,13 @@ export function Sidebar({
                     <Link
                       href={i.href}
                       aria-current={isCurrent(pathname, i.href) ? "page" : undefined}
-                      aria-label={i.count ? `${i.label} (${i.count} avisos sin leer)` : i.label}
+                      aria-label={
+                        i.noticesUnknown
+                          ? `${i.label} (no se pudieron leer los avisos)`
+                          : i.count
+                            ? `${i.label} (${i.count} avisos sin leer)`
+                            : i.label
+                      }
                       title={i.label}
                       className={cn(item(isCurrent(pathname, i.href)), "relative")}
                     >
@@ -136,6 +142,13 @@ export function Sidebar({
                       {unreadOf(g)}
                       <span className="sr-only"> avisos sin leer</span>
                     </span>
+                  ) : !isOpen(g.label) && g.items.some((i) => i.noticesUnknown) ? (
+                    <span
+                      className="rounded-sm bg-none px-1.5 text-xs font-medium text-none-ink"
+                      title="No se pudieron leer los avisos"
+                    >
+                      —<span className="sr-only"> (no se pudieron leer los avisos)</span>
+                    </span>
                   ) : null}
                   <ChevronDown
                     aria-hidden="true"
@@ -156,6 +169,13 @@ export function Sidebar({
                           <span className="rounded-sm bg-warn px-1.5 text-xs font-medium text-warn-ink tabular-nums">
                             {i.count}
                             <span className="sr-only"> avisos sin leer</span>
+                          </span>
+                        ) : i.noticesUnknown ? (
+                          <span
+                            className="rounded-sm bg-none px-1.5 text-xs font-medium text-none-ink"
+                            title="No se pudieron leer los avisos"
+                          >
+                            —<span className="sr-only"> (no se pudieron leer los avisos)</span>
                           </span>
                         ) : null}
                       </Link>

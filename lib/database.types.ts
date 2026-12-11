@@ -3177,6 +3177,10 @@ export type Database = {
       };
       my_account: { Args: Record<PropertyKey, never>; Returns: Json };
       my_active_restaurant: { Args: Record<PropertyKey, never>; Returns: string };
+      my_menu_permissions: {
+        Args: { p_anywhere: string[]; p_group_wide: string[] };
+        Returns: Json;
+      };
       my_scopes: {
         Args: Record<PropertyKey, never>;
         Returns: {

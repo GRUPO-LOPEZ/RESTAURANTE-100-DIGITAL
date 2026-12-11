@@ -130,6 +130,13 @@ function MenuLink({ item, current }: { item: NavItem; current: boolean }) {
           {item.count}
           <span className="sr-only"> avisos sin leer</span>
         </span>
+      ) : item.noticesUnknown ? (
+        <span
+          className="rounded-sm bg-none px-2 text-sm font-medium text-none-ink"
+          title="No se pudieron leer los avisos"
+        >
+          —<span className="sr-only"> (no se pudieron leer los avisos)</span>
+        </span>
       ) : null}
     </Link>
   );
@@ -167,6 +174,13 @@ export function BottomNav({ items }: { items: NavItem[] }) {
                   <span className="absolute top-1 left-1/2 ml-2 rounded-sm bg-warn px-1 text-xs font-medium text-warn-ink tabular-nums">
                     {i.count}
                     <span className="sr-only"> avisos sin leer</span>
+                  </span>
+                ) : i.noticesUnknown ? (
+                  <span
+                    className="absolute top-1 left-1/2 ml-2 rounded-sm bg-none px-1 text-xs font-medium text-none-ink"
+                    title="No se pudieron leer los avisos"
+                  >
+                    —<span className="sr-only"> (no se pudieron leer los avisos)</span>
                   </span>
                 ) : null}
               </Link>
