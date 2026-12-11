@@ -14,7 +14,7 @@ export default function InvitarPage() {
       title="Invitar a una persona"
       description="El alta es solo por invitación. La persona recibe un correo para elegir su contraseña."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Invite />
       </Suspense>
     </AppShell>

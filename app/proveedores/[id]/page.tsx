@@ -63,7 +63,7 @@ export default function ProveedorPage({ params, searchParams }: PageProps<"/prov
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Supplier params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

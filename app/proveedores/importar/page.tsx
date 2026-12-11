@@ -22,7 +22,7 @@ export default function ImportarProveedoresPage({
       }
       fill
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <ImportSupplierScreen searchParams={searchParams} />
       </Suspense>
     </AppShell>

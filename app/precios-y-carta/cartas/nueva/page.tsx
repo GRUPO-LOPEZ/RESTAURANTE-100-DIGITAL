@@ -23,7 +23,7 @@ export default function NuevaCartaPage({
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <NewMenu searchParams={searchParams} />
       </Suspense>
     </AppShell>

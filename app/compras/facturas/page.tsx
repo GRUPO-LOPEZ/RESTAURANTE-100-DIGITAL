@@ -57,7 +57,7 @@ export default function FacturasPage({ searchParams }: PageProps<"/compras/factu
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Invoices searchParams={searchParams} />
       </Suspense>
     </AppShell>

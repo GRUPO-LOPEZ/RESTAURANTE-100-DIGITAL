@@ -36,7 +36,7 @@ export default function CorreosPage() {
       <Suspense fallback={null}>
         <PanelTabs current="correos" />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Accounts />
       </Suspense>
     </AppShell>

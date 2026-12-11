@@ -19,7 +19,7 @@ export default function RolesPage() {
       <Suspense fallback={null}>
         <PanelTabs current="roles" />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Matrix />
       </Suspense>
     </AppShell>

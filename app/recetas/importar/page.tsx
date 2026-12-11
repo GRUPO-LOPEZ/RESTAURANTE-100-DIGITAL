@@ -33,7 +33,7 @@ export default function ImportacionesPage({ searchParams }: PageProps<"/recetas/
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Jobs searchParams={searchParams} />
       </Suspense>
     </AppShell>

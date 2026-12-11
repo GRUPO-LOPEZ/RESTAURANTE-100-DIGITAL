@@ -36,7 +36,7 @@ export default function InicioPage({ searchParams }: PageProps<"/">) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Home searchParams={searchParams} />
       </Suspense>
     </AppShell>

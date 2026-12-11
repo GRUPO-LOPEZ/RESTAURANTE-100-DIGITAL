@@ -49,7 +49,7 @@ export default function UsuariosPage({ searchParams }: PageProps<"/usuarios">) {
       <Suspense fallback={null}>
         <PanelTabs current="usuarios" />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Dashboard searchParams={searchParams} />
       </Suspense>
     </AppShell>

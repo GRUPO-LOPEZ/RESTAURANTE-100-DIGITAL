@@ -41,7 +41,7 @@ export default function OrdenesPage({ searchParams }: PageProps<"/compras/ordene
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Orders searchParams={searchParams} />
       </Suspense>
     </AppShell>

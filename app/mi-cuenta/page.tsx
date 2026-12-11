@@ -35,7 +35,7 @@ export default function MiCuentaPage({ searchParams }: PageProps<"/mi-cuenta">) 
       title="Mi cuenta"
       description="Tus datos, tu contraseña y dónde tenés la sesión abierta."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Account searchParams={searchParams} />
       </Suspense>
     </AppShell>

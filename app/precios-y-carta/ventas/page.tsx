@@ -43,7 +43,7 @@ export default function VentasPage({ searchParams }: PageProps<"/precios-y-carta
       <Suspense fallback={null}>
         <SalesTabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Sales searchParams={searchParams} />
       </Suspense>
     </AppShell>

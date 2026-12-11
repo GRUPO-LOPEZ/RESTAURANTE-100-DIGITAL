@@ -33,7 +33,7 @@ export default function RecepcionDetallePage({
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Detail params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

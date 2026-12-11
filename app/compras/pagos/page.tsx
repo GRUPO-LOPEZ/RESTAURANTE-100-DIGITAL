@@ -60,7 +60,7 @@ export default function PagosPage({ searchParams }: PageProps<"/compras/pagos">)
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Payments searchParams={searchParams} />
       </Suspense>
     </AppShell>
