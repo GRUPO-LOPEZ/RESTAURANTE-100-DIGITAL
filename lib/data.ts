@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { createClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 import { noticeLink } from "@/lib/notices";
 import { describeCooking, formatCleaning } from "@/lib/yields";
 
@@ -515,17 +516,25 @@ const scopeRow = z.object({
 });
 export type ScopeRow = z.infer<typeof scopeRow>;
 
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("places").
 export async function getMyScopes(): Promise<ScopeRow[]> {
-  const supabase = await createClient();
+  "use cache: private";
+  cacheTag("places");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase.schema("core").rpc("my_scopes");
   if (error) return [];
   const parsed = z.array(scopeRow).safeParse(data);
   return parsed.success ? parsed.data : [];
 }
 
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("active-place") al cambiar el local.
 export async function getActiveRestaurantId(userId: string | undefined): Promise<string | null> {
+  "use cache: private";
+  cacheTag("active-place");
+  cacheLife({ stale: 60 });
   if (!userId) return null;
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   // Por función: la columna ya no se lee por la API, y cada uno ve solo el suyo (ADR-0015).
   const { data } = await supabase.schema("core").rpc("my_active_restaurant");
   return typeof data === "string" ? data : null;
@@ -549,8 +558,12 @@ export async function getRoles(): Promise<
 export type Place = { value: string; label: string };
 
 // Lugares en los que se puede asignar un rol, codificados como "scope:grupo:marca:local".
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("places").
 export async function getPlaces(): Promise<Place[]> {
-  const supabase = await createClient();
+  "use cache: private";
+  cacheTag("places");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const [groups, brands, restaurants] = await Promise.all([
     supabase.schema("org").from("groups").select("id, name").is("deleted_at", null).order("name"),
     supabase

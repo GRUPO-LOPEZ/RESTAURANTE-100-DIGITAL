@@ -20,8 +20,8 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 | 1      | El menú en una consulta y la campana sin falso cero                          | Fusionado (#139)    |
 | 2      | Esqueletos de carga con la forma de cada pantalla                            | Fusionado (#144)    |
 | 8      | Estado corto y skills `nueva-pantalla` y `prompt-para-joaco`                 | Este PR             |
-| 3      | Guardar en memoria lo que casi no cambia                                     | Sigue               |
-| 4      | Tope de 1 s por pantalla en las pruebas                                      | Pendiente           |
+| 3      | Guardar en memoria lo que casi no cambia                                     | Fusionado (#149)    |
+| 4      | Tope de 1 s por pantalla en las pruebas                                      | Sigue               |
 | 5      | Aviso de errores (Sentry: ADR con aprobación de Joaco) y «Salud del sistema» | Antes de producción |
 | 6      | Controles de seguridad automáticos en GitHub                                 | Antes de producción |
 | 7      | Lista de «antes de producción», respaldo restaurado y prueba de ataque       | Antes de producción |
@@ -29,7 +29,8 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 - **Regiones (Prompt 0):** la base de staging está en `us-west-2` (Oregón) y no se puede mover. La app pasó de `iad1` a `pdx1` el 2026-12-10. **Producción se crea en San Pablo: `sa-east-1` y `gru1`.** Mover staging implicaría un proyecto nuevo, así que queda para cuando se arme producción.
 - **Prompt 1:** `core.my_menu_permissions` responde los permisos del menú en una llamada. Por dentro usa las mismas `has_permission_anywhere` y `permitted_group_ids`, con un tope de 100 por lista. Si falla, no se muestra ningún menú. Si no se pudieron leer los avisos, la campana, la barra lateral y el celular muestran «—». Las pgTAP 463 y la Vitest `menu-and-unread` controlan que las listas de `session.ts` y de la 463 sean las mismas.
 - **Prompt 2:** las pantallas ya tenían carga (`Suspense` y armazón preparado por `cacheComponents` + `partialPrefetching`). Un `loading.tsx` habría vuelto a dibujar la barra lateral en cada clic, así que no se usó. `Loading kind=` admite panel, sheet, list, table o form (`components/ui/skeleton.tsx`). La Vitest `skeleton` avisa si una pantalla nueva no elige su forma. Los 4 `revalidatePath("/", "layout")` se dejan, con su motivo.
-- **Falta medir el antes y el después** (Inicio y Recetas, con la red frenada) con la base local libre. Va en el resumen para Soy: «lo que se nota en la pantalla».
+- **Prompt 3 (ADR-0090):** `"use cache: private"` de 60 s en el menú, los locales, el local activo, las medidas y los rubros. Nunca se comparte entre personas; quien cambia algo lo renueva con `updateTag` (`lib/cache-tags.ts`). Lo guardado lee la base con `createPrivateCacheClient` (Next prohíbe `connection()` ahí). Riesgo aceptado: a quien le quitan un permiso, el menú le puede mostrar la opción hasta 60 s; la base lo frena igual. Vitest `guardado-por-persona` y e2e del mismo nombre.
+- **Falta medir el antes y el después** (Prompts 1 a 3) (Inicio y Recetas, con la red frenada) con la base local libre. Va en el resumen para Soy: «lo que se nota en la pantalla».
 
 ## Revisión de staging de Soy
 
@@ -43,13 +44,14 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
   - #135: correo por local (P5);
   - #136: rubros de Recetas en el panel izquierdo;
   - #137 a #142: M1 a M4;
-  - #146: la migración del IVA del rubro pasó a `20270107120000`, porque chocaba con la del menú (ADR-0088 de migraciones).
-- **Abiertos:**
+  - #146: la migración del IVA del rubro pasó a `20270107120000`, porque chocaba con la del menú (ADR-0088 de migraciones);
   - #145, M5: las materias primas del rubro a la vista;
-  - #147: pagar una factura observada solo con un permiso mayor;
+  - #147: pagar una factura observada solo con un permiso mayor (migración renumerada a `20270111120000`);
+  - M6: los artículos sin mapear en el Inicio del chef y con recordatorio a los 2 días (migración `20270110120000`).
+- **Abiertos:**
   - #143: regla 3, menos pantallas y más botones (ADR-0089; antes 0088, que tomó el de migraciones).
 - **Siguen:**
-  - M6 a M10. M10 empieza por evaluar el recetario, que hay que pedírselo a Soy;
+  - M7 a M10. M10 empieza por evaluar el recetario, que hay que pedírselo a Soy;
   - C2 a C7 y PC1 a PC3;
   - C1, facturas con IA: el ADR-0087 (rama `docs/ia-facturas-adr`) espera la charla con Imanol.
 - **Después de publicar,** Soy repite e05 y e08 en staging (prueba 3 de la regla 1).

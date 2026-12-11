@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell, Loading } from "@/components/app-shell";
 import { NewRubro, RubroStatusDialog } from "@/components/rubro-card";
 import { SegmentedLinks } from "@/components/rubro-filter";
+import { RUBRO_INGREDIENTS_LIMIT, RubroIngredients } from "@/components/rubro-ingredients";
 import { RubroPanel } from "@/components/rubro-panel";
 import { RubroSheetCard } from "@/components/rubro-sheet";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -12,11 +13,12 @@ import { Metric } from "@/components/ui/metric";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
 import { getMenus, requireMenu } from "@/lib/auth/session";
-import { cleanSearch } from "@/lib/catalog";
+import { cleanSearch, getCategories, getIngredients } from "@/lib/catalog";
 import { resolvePricePlace } from "@/lib/costs";
 import { first } from "@/lib/data";
 import { listHref, plainParams } from "@/lib/list-params";
 import { missingState } from "@/lib/metrics";
+import { cn } from "@/lib/utils";
 import { getRubroPrices, getRubroSheet, getRubros } from "@/lib/recipes";
 import {
   RUBRO_CLASSES,
@@ -115,7 +117,12 @@ async function Rubros({ searchParams }: Search) {
       ? resolvePricePlace(session.user_id)
       : null,
   ]);
-  const prices = sheet && place?.place ? await getRubroPrices(sheet.id, place.place.id) : null;
+  // M5: las materias primas del rubro (con las de sus subrubros), a la vista en un subpanel.
+  const withIngredients = Boolean(selected && current.rubroClass === "purchase" && menus.catalog);
+  const [prices, ingredients] = await Promise.all([
+    sheet && place?.place ? getRubroPrices(sheet.id, place.place.id) : null,
+    withIngredients && selected ? rubroIngredients(selected.id) : null,
+  ]);
   const targets = ofClass
     .filter((r) => r.isActive && r.id !== selected?.id)
     .map((r) => ({ id: r.id, label: `${r.code} · ${r.name}` }))
@@ -187,7 +194,14 @@ async function Rubros({ searchParams }: Search) {
       ) : null}
 
       {selected ? (
-        <div className="flex flex-col gap-4 xl:grid xl:min-h-112 xl:flex-[1_1_0px] xl:grid-cols-[250px_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+        <div
+          className={cn(
+            "flex flex-col gap-4 xl:grid xl:min-h-112 xl:flex-[1_1_0px] xl:grid-rows-[minmax(0,1fr)]",
+            ingredients
+              ? "xl:grid-cols-[250px_minmax(0,1fr)_300px]"
+              : "xl:grid-cols-[250px_minmax(0,1fr)]",
+          )}
+        >
           <RubroPanel
             label={current.label}
             rubros={shown}
@@ -253,25 +267,33 @@ async function Rubros({ searchParams }: Search) {
           ) : (
             <EmptyState title="No encontramos ese rubro." />
           )}
+          {sheet && ingredients ? (
+            <RubroIngredients
+              rubro={sheet.name}
+              rubroId={sheet.id}
+              rows={ingredients.rows}
+              total={ingredients.total}
+            />
+          ) : null}
         </div>
       ) : null}
     </>
   );
 }
 
-// «Ver sus 41 materias primas»: la lista, filtrada por el rubro.
+// Las materias primas de un rubro de compra y de sus subrubros (M5).
+async function rubroIngredients(rubroId: string) {
+  const categories = await getCategories();
+  const ids = categories.filter((c) => c.id === rubroId || c.parentId === rubroId).map((c) => c.id);
+  return getIngredients({ categoryIds: ids, page: 0, size: RUBRO_INGREDIENTS_LIMIT });
+}
+
+// «Ver sus 12 recetas»: la lista, filtrada por el rubro. Las materias primas ya están a la vista (M5).
 function seeLink(
   sheet: RubroSheet,
   menus: Awaited<ReturnType<typeof getMenus>>,
 ): { href: string; label: string } | null {
-  if (sheet.ingredients) {
-    const n = sheet.ingredients.total;
-    if (!menus.catalog || n === 0) return null;
-    return {
-      href: `/materias-primas?rubro=${sheet.id}`,
-      label: n === 1 ? "Ver su materia prima" : `Ver sus ${n} materias primas`,
-    };
-  }
+  if (sheet.ingredients) return null;
   const n = sheet.recipes.total;
   if (!menus.recipes || n === 0) return null;
   const tab = sheet.rubroClass === "menu" ? "" : "tipo=preparaciones&";
