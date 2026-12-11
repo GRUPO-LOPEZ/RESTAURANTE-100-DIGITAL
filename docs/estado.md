@@ -42,12 +42,12 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
   - #134: Panel, P1 a P4;
   - #135: correo por local (P5);
   - #136: rubros de Recetas en el panel izquierdo;
-  - #137 a #142: M1 a M4.
+  - #137 a #142: M1 a M4;
+  - #146: la migración del IVA del rubro pasó a `20270107120000`, porque chocaba con la del menú (ADR-0088 de migraciones).
 - **Abiertos:**
   - #145, M5: las materias primas del rubro a la vista;
-  - #146: migración del IVA del rubro renumerada a `20270107120000`;
   - #147: pagar una factura observada solo con un permiso mayor;
-  - #143: regla 3, menos pantallas y más botones (ADR-0088).
+  - #143: regla 3, menos pantallas y más botones. Ojo: usa el número ADR-0088, que ya tomó el de migraciones; hay que renumerarlo.
 - **Siguen:**
   - M6 a M10. M10 empieza por evaluar el recetario, que hay que pedírselo a Soy;
   - C2 a C7 y PC1 a PC3;
