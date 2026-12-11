@@ -47,7 +47,7 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 - **Abiertos:**
   - #145, M5: las materias primas del rubro a la vista;
   - #147: pagar una factura observada solo con un permiso mayor;
-  - #143: regla 3, menos pantallas y más botones. Ojo: usa el número ADR-0088, que ya tomó el de migraciones; hay que renumerarlo.
+  - #143: regla 3, menos pantallas y más botones (ADR-0089; antes 0088, que tomó el de migraciones).
 - **Siguen:**
   - M6 a M10. M10 empieza por evaluar el recetario, que hay que pedírselo a Soy;
   - C2 a C7 y PC1 a PC3;
