@@ -4,6 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { chooseLocal, login, logout, menuLink, notice } from "./helpers";
 
+const NORTE = "00000000-0000-4000-8000-000000000202";
+
 const localOptions = (page: Page) =>
   page.getByLabel("Local activo").locator("visible=true").locator("option");
 
@@ -16,10 +18,9 @@ test("dos personas en el mismo navegador no ven los locales ni el menú de la ot
   await expect(localOptions(page).filter({ hasText: "Demo Pastas Norte" })).toHaveCount(1);
   await logout(page);
 
-  // Gonzalo gerencia solo Centro: lo recordado de Nora no le llega.
+  // Gonzalo gerencia solo Centro: con un local no hay selector (AppShell). Si lo recordado de Nora le llegara, lo vería.
   await login(page, "gerente@ejemplo.test", { mfa: true });
-  await expect(localOptions(page).filter({ hasText: "Demo Pastas Centro" })).toHaveCount(1);
-  await expect(localOptions(page).filter({ hasText: "Demo Pastas Norte" })).toHaveCount(0);
+  await expect(page.getByLabel("Local activo").locator("visible=true")).toHaveCount(0);
   await logout(page);
 
   // La superadmin ve «Usuarios»; la cocinera, que entra después, no.
@@ -76,11 +77,14 @@ test("un rubro nuevo lo ve enseguida quien lo crea y los demás al recargar", as
 test("el local elegido arriba se ve en la pantalla siguiente", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page, "gerente2@ejemplo.test", { mfa: true });
-  await chooseLocal(page, { label: "Demo Pastas Norte" });
+  const select = page.getByLabel("Local activo").locator("visible=true");
+  // El que tenía elegido, para dejarlo igual al final (ver «Local elegido entre pruebas»).
+  const before = await select.inputValue();
+  // Por el id: la opción dice el local y su marca («Demo Pastas Norte · …»).
+  await chooseLocal(page, NORTE);
   await (await menuLink(page, "Recetas")).click();
   await expect(page).toHaveURL(/\/recetas/);
-  const select = page.getByLabel("Local activo").locator("visible=true");
-  await expect(select.locator("option:checked")).toHaveText("Demo Pastas Norte");
-  // Se deja como estaba para las otras pruebas (ver «Local elegido entre pruebas»).
-  await chooseLocal(page, { label: "Demo Pastas Centro" });
+  await expect(select).toHaveValue(NORTE);
+  await expect(select.locator("option:checked")).toContainText("Demo Pastas Norte");
+  if (before !== NORTE) await chooseLocal(page, before);
 });
