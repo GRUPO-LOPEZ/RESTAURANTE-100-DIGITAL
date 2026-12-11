@@ -53,7 +53,7 @@ export default function ProveedoresPage({ searchParams }: PageProps<"/proveedore
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Suppliers searchParams={searchParams} />
       </Suspense>
     </AppShell>

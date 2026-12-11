@@ -30,7 +30,7 @@ export default function PreciosConfigPage() {
       <Suspense fallback={null}>
         <PanelTabs current="precios" />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <PriceSettingsPanel />
       </Suspense>
     </AppShell>

@@ -81,6 +81,10 @@ describe("lo que se completa al elegir un producto", () => {
       "21",
     );
   });
+  it("M4: si se sabe el rubro, manda su IVA (no el del último precio)", () => {
+    expect(productDefaults("a", null, rows, new Set(), 21).vatRate).toBe("21");
+    expect(productDefaults("z", null, rows, new Set(), 10.5).vatRate).toBe("10.5");
+  });
   it("su proveedor, si sigue activo", () => {
     expect(productDefaults("a", "s1", rows, new Set(["s1"])).supplierId).toBe("s1");
     expect(productDefaults("a", "s1", rows, new Set(["s2"])).supplierId).toBe("");
@@ -89,27 +93,23 @@ describe("lo que se completa al elegir un producto", () => {
 
 describe("el resumen de «Más datos»", () => {
   const v = {
-    invoice: true,
-    vatRate: "10.5",
     supplier: "Verdulería",
     discount: "",
     testValue: false,
     notes: "",
   };
   it("dice lo que va a viajar", () => {
-    expect(proposalSummary(v)).toBe("Factura · IVA 10,5 % · Verdulería");
+    // M4: el comprobante y el IVA están a la vista, fuera de «Más datos».
+    expect(proposalSummary(v)).toBe("Verdulería");
     expect(
       proposalSummary({
         ...v,
-        invoice: false,
         supplier: null,
         discount: "150",
         testValue: true,
         notes: "x",
       }),
-    ).toMatch(
-      /^Sin factura · sin proveedor · descuento \$\s150,00 · valor de prueba · con observaciones$/,
-    );
+    ).toMatch(/^sin proveedor · descuento \$\s150,00 · valor de prueba · con observaciones$/);
     expect(proposalSummary({ ...v, discount: "$ 1.500" })).toMatch(/descuento \$\s1\.500,00$/);
     expect(proposalSummary({ ...v, discount: "abc" })).not.toContain("descuento");
   });

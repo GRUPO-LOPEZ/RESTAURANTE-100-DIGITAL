@@ -35,6 +35,8 @@ export type NavItem = {
   label: string;
   icon: NavIcon;
   count?: number;
+  // La lectura de avisos falló: se muestra «—», nunca nada (que parecería «sin avisos»).
+  noticesUnknown?: boolean;
   also?: string[];
 };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -64,7 +66,7 @@ export type NavMenus = {
 };
 
 // Los grupos del prompt de rediseño, en su orden. Un grupo sin ítems no se muestra.
-export function navGroups(menus: NavMenus, unread: number): NavGroup[] {
+export function navGroups(menus: NavMenus, unread: number | null): NavGroup[] {
   const groups: NavGroup[] = [
     {
       label: "Visión general",
@@ -155,7 +157,11 @@ export function navGroups(menus: NavMenus, unread: number): NavGroup[] {
                 href: "/aprobaciones",
                 label: "Aprobaciones",
                 icon: "approvals" as const,
-                ...(unread > 0 ? { count: unread } : {}),
+                ...(unread === null
+                  ? { noticesUnknown: true }
+                  : unread > 0
+                    ? { count: unread }
+                    : {}),
               },
             ]
           : []),
@@ -223,14 +229,14 @@ export function currentGroup(groups: NavGroup[], pathname: string): string | nul
 }
 
 // Barra inferior del celular: Inicio, Recetas, Reportes y Control (Aprobaciones o, si no, Calidad).
-export function mobileItems(menus: NavMenus, unread: number): NavItem[] {
+export function mobileItems(menus: NavMenus, unread: number | null): NavItem[] {
   const control: NavItem | null = menus.approvals
     ? {
         href: "/aprobaciones",
         label: "Control",
         icon: "approvals",
         ...(menus.quality ? { also: ["/calidad"] } : {}),
-        ...(unread > 0 ? { count: unread } : {}),
+        ...(unread === null ? { noticesUnknown: true } : unread > 0 ? { count: unread } : {}),
       }
     : menus.quality
       ? { href: "/calidad", label: "Control", icon: "quality" }

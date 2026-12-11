@@ -65,7 +65,7 @@ export default function OrdenPage({ params, searchParams }: PageProps<"/compras/
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Detail params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

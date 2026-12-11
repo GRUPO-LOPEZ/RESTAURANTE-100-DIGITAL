@@ -77,7 +77,7 @@ export default function FacturaPage({ params, searchParams }: PageProps<"/compra
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Invoice params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

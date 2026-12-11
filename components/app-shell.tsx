@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { IdleWatcher } from "@/components/idle-watcher";
 import { BottomNav, MobileMenu } from "@/components/mobile-nav";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton, type SkeletonKind } from "@/components/ui/skeleton";
 import { LoadingState } from "@/components/ui/states";
 import { RestaurantSelector } from "@/components/restaurant-selector";
 import { Sidebar } from "@/components/sidebar";
@@ -216,13 +217,27 @@ async function SessionTopbar() {
       {menus.approvals ? (
         <Link
           href="/aprobaciones"
-          title="Avisos"
+          title={unread === null ? "Avisos: no se pudieron leer los avisos" : "Avisos"}
           className="relative hidden min-h-control w-control shrink-0 items-center justify-center rounded-sm text-ink hover:bg-line/50 desk:flex"
         >
           <Bell aria-hidden="true" className="size-5" />
           {/* El nombre va como texto para lectores de pantalla (WCAG 2.5.3): el número visible es decorativo. */}
-          <span className="sr-only">{unread > 0 ? `Avisos (${unread} sin leer)` : "Avisos"}</span>
-          {unread > 0 ? (
+          <span className="sr-only">
+            {unread === null
+              ? "Avisos (no se pudieron leer los avisos)"
+              : unread > 0
+                ? `Avisos (${unread} sin leer)`
+                : "Avisos"}
+          </span>
+          {/* Si la lectura falló, «—» y no un 0 que parezca «sin avisos» (Métricas confiables). */}
+          {unread === null ? (
+            <span
+              aria-hidden="true"
+              className="absolute top-0.5 right-0.5 rounded-sm bg-none px-1 text-xs font-medium text-none-ink"
+            >
+              —
+            </span>
+          ) : unread > 0 ? (
             <span
               aria-hidden="true"
               className="absolute top-0.5 right-0.5 rounded-sm bg-warn px-1 text-xs font-medium text-warn-ink tabular-nums"
@@ -265,7 +280,9 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "LF";
 }
 
-// Lo de siempre de las pantallas: el mismo estado de carga de la biblioteca.
-export function Loading({ label = "Cargando…" }: { label?: string }) {
-  return <LoadingState label={label} />;
+// Lo de siempre de las pantallas: el mismo estado de carga de la biblioteca. Con «kind», el esqueleto con la forma
+// de la pantalla (A panel, B ficha, C listado; Prompt 2 de las mejoras del sistema); sin él, el renglón de siempre,
+// para los bloques chicos dentro de una pantalla.
+export function Loading({ label = "Cargando…", kind }: { label?: string; kind?: SkeletonKind }) {
+  return kind ? <PageSkeleton kind={kind} label={label} /> : <LoadingState label={label} />;
 }

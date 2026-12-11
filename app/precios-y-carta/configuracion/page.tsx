@@ -46,7 +46,7 @@ export default function ConfiguracionPage({
       <Suspense fallback={null}>
         <SettingsTabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Settings searchParams={searchParams} />
       </Suspense>
     </AppShell>

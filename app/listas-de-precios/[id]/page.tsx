@@ -71,7 +71,7 @@ export default function ListaDePreciosPage({ params, searchParams }: Props) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Detail params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

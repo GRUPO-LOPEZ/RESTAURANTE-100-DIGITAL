@@ -50,7 +50,7 @@ export default function AprobacionesPage() {
       title="¿Qué espera una decisión?"
       description="Los cambios que necesitan que otra persona los apruebe. Las pendientes van primero."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Inbox />
       </Suspense>
     </AppShell>
@@ -61,7 +61,7 @@ export default function AprobacionesPage() {
 async function MarkRead() {
   await requireMenu("approvals");
   const unread = await getUnreadCount();
-  if (unread === 0) return null;
+  if (unread === null || unread === 0) return null;
   return (
     <form action={markNotificationsReadAction}>
       <Button type="submit" variant="outline" className="w-full desk:w-auto">

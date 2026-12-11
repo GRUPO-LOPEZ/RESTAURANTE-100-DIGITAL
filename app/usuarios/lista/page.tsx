@@ -52,7 +52,7 @@ export default function ListaPage({ searchParams }: PageProps<"/usuarios/lista">
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <People searchParams={searchParams} />
       </Suspense>
     </AppShell>

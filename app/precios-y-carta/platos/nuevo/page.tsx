@@ -23,7 +23,7 @@ export default function NuevoPlatoPage({
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewItem searchParams={searchParams} />
       </Suspense>
     </AppShell>
