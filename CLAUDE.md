@@ -63,6 +63,8 @@ Supabase (PostgreSQL, Auth, Storage, Edge Functions) · Next.js 16 App Router + 
 - Si una prueba falla, se arregla la causa. **Nunca** se borra ni se debilita la prueba.
 - Lo que no se pudo terminar o probar se dice claramente.
 - Al cerrar la sesión, actualizar `docs/estado.md` (qué se hizo, qué falta, qué está bloqueado).
+- `docs/estado.md` se mantiene **por debajo de 200 líneas**: solo lo vigente. Lo terminado pasa sin cambios a `docs/historia/`.
+- Antes de entregar una pantalla, la skill `nueva-pantalla`.
 
 ## Definición de terminado
 
