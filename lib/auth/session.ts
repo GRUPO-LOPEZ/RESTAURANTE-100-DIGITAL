@@ -1,8 +1,9 @@
 import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 
 // Capa de acceso a la sesión (Data Access Layer de Next): una sola lectura por pedido.
 // La seguridad real está en la base; esto solo decide a qué pantalla mandar a la persona.
@@ -116,8 +117,13 @@ const menuPermissionsSchema = z.object({
 
 // Qué menús mostrar. SOLO para la interfaz: cada acción la vuelve a validar la base.
 // Si la consulta falla o la respuesta no es válida, todo en false (denegar por defecto).
-export const getMenus = cache(async () => {
-  const supabase = await createClient();
+// Guardado por persona, 60 s (ADR-0090): volver a una pantalla no vuelve a preguntar. Lo renueva updateTag("menus").
+// Sin cache() de React: el guardado privado ya evita repetirla dentro del pedido, y envuelto rompe el armado.
+export async function getMenus() {
+  "use cache: private";
+  cacheTag("menus");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase
     .schema("core")
     .rpc("my_menu_permissions", { p_anywhere: [...ANYWHERE], p_group_wide: [...GROUP_WIDE] });
@@ -324,7 +330,7 @@ export const getMenus = cache(async () => {
     menuMargins,
     sales,
   };
-});
+}
 
 export type Menus = Awaited<ReturnType<typeof getMenus>>;
 

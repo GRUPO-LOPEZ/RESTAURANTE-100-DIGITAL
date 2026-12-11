@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 
 // Prompt 1 de las mejoras del sistema: el menú en una sola consulta y el contador de avisos sin falso cero.
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: vi.fn(),
+  createPrivateCacheClient: vi.fn(),
+}));
+// Lo guardado por persona (ADR-0090) solo existe dentro de Next: acá, etiquetas y tiempos no hacen nada.
+vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn(), updateTag: vi.fn() }));
 vi.mock("react", async (orig) => ({
   ...(await orig<typeof import("react")>()),
   cache: <T>(fn: T) => fn,
@@ -21,6 +26,9 @@ function fakeClient(result: Result) {
   const client = { schema: vi.fn(() => ({ rpc, from: chain.from })) };
   vi.mocked(createClient).mockResolvedValue(
     client as unknown as Awaited<ReturnType<typeof createClient>>,
+  );
+  vi.mocked(createPrivateCacheClient).mockResolvedValue(
+    client as unknown as Awaited<ReturnType<typeof createPrivateCacheClient>>,
   );
   return { rpc };
 }

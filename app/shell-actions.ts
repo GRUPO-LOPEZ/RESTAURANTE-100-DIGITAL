@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshActivePlace } from "@/lib/cache-tags";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -18,6 +19,7 @@ export async function setActiveRestaurantAction(
   const { error } = await supabase
     .schema("core")
     .rpc("set_active_restaurant", { p_restaurant_id: parsed.data || undefined });
+  refreshActivePlace();
   if (error) return { status: "bad", message: "No pudimos cambiar el local. Probá de nuevo." };
   // Todo el sistema ("/", "layout"): esto se ve en la barra de arriba de todas las pantallas (Prompt 2: se revisó y se deja).
   revalidatePath("/", "layout");
