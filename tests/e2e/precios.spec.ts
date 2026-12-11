@@ -181,8 +181,14 @@ test("«Proponer precio»: cinco datos, el resto en «Más datos», con sus valo
   const panel = page.getByRole("dialog", { name: "Proponer precio" });
   const more = panel.locator("details").filter({ hasText: "Más datos" });
   await expect(more).not.toHaveAttribute("open", "");
-  // Lo que va a viajar se lee sin abrir: la alícuota del último precio y el proveedor del producto.
-  await expect(more.locator("summary")).toContainText(/Factura · IVA [\d,]+ % · Verdulería Demo/);
+  // Lo que va a viajar se lee sin abrir: el proveedor del producto. El comprobante y el IVA, a la vista (M4): la
+  // cebolla es de Verduras y frutas, al 10,5 %.
+  await expect(more.locator("summary")).toContainText("Verdulería Demo");
+  await expect(panel.getByRole("radio", { name: "Con factura" })).toBeChecked();
+  await expect(panel.locator("#precio-iva")).toHaveValue("10.5");
+  await expect(
+    panel.getByText("Sale del rubro Verduras y frutas; podés cambiarla para este precio."),
+  ).toBeVisible();
   await expect(panel.getByRole("radio", { name: /Cebolla/ })).toBeChecked();
   await expect(panel.getByRole("status").filter({ hasText: "Completá el producto" })).toBeVisible();
   // Cambia el resultado con «¿Incluye IVA?».
@@ -220,7 +226,9 @@ test("«Proponer precio»: cinco datos, el resto en «Más datos», con sus valo
   await panel.getByText("Sin factura", { exact: true }).click();
   await expect(panel.locator("#precio-iva")).toBeHidden();
   await expect(panel.getByRole("button", { name: "¿Incluye IVA?" })).toBeHidden();
-  await expect(more.locator("summary")).toContainText("Sin factura");
+  await expect(
+    panel.getByText("Sin factura no hay IVA que descontar: el costo es el precio completo."),
+  ).toBeVisible();
   await expect(result).not.toContainText("sin IVA");
 });
 
@@ -238,7 +246,7 @@ test("dos propuestas seguidas: la segunda también lleva la alícuota y el prove
   const summary = panel.locator("details").filter({ hasText: "Más datos" }).locator("summary");
   const first = panel.getByRole("group", { name: "Qué producto" }).locator("label").first();
   await first.click();
-  await expect(summary).toContainText(/· Verdulería Demo/);
+  await expect(summary).toContainText(/Verdulería Demo/);
   const said = await summary.textContent();
   await pickChoice(panel, "Para quién vale", "La marca Demo Café");
   await panel.locator("#precio-envase").fill("12.345");

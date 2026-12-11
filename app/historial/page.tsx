@@ -41,7 +41,7 @@ export default function HistorialPage({ searchParams }: PageProps<"/historial">)
       title="¿Quién cambió qué?"
       description="Cada cambio queda registrado para siempre: nadie lo puede borrar ni modificar."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <History searchParams={searchParams} />
       </Suspense>
     </AppShell>

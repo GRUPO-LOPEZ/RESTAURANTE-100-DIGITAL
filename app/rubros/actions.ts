@@ -6,6 +6,7 @@ import { z } from "zod";
 import { toActionState, type ActionState } from "@/lib/auth/results";
 import { fieldErrors, formValues, schemas } from "@/lib/forms/schemas";
 import { RUBRO_DESCRIPTION_MAX, RUBRO_ICONS, isRubroClass } from "@/lib/rubros";
+import { VAT_RATES } from "@/lib/price-lists";
 import { createClient } from "@/lib/supabase/server";
 
 // Acciones de Rubros (ADR-0038). Cada una llama a una función de la base, que controla el permiso de la
@@ -73,6 +74,10 @@ const saveSchema = z.object({
       description: z.string().max(RUBRO_DESCRIPTION_MAX).nullable().optional(),
       icon: z.enum(RUBRO_ICONS).optional(),
       used_in_recipes: z.boolean().optional(),
+      vat_rate: z
+        .number()
+        .refine((v) => (VAT_RATES as readonly number[]).includes(v), "Elegí el IVA.")
+        .optional(),
     })
     .strict(),
   reason: z.string().trim().min(3, "Escribí el motivo de los cambios.").max(500),

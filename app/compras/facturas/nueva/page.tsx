@@ -22,7 +22,7 @@ export default function NuevaFacturaPage({ searchParams }: PageProps<"/compras/f
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Form searchParams={searchParams} />
       </Suspense>
     </AppShell>

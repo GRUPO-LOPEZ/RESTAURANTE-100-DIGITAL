@@ -42,7 +42,7 @@ export default function ConfiguracionCatalogoPage({
       <Suspense fallback={null}>
         <PanelTabs current="catalogo" />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Settings searchParams={searchParams} />
       </Suspense>
     </AppShell>

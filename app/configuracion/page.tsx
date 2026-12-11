@@ -52,7 +52,7 @@ export default function PanelPage({ searchParams }: PageProps<"/configuracion">)
       <Suspense fallback={null}>
         <PanelTabs current="estructura" />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Panel searchParams={searchParams} />
       </Suspense>
     </AppShell>

@@ -31,7 +31,7 @@ export default function NuevaListaPage({ searchParams }: Props) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Form searchParams={searchParams} />
       </Suspense>
     </AppShell>

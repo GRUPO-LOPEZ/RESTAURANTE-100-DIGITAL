@@ -19,6 +19,7 @@ export async function setActiveRestaurantAction(
     .schema("core")
     .rpc("set_active_restaurant", { p_restaurant_id: parsed.data || undefined });
   if (error) return { status: "bad", message: "No pudimos cambiar el local. Probá de nuevo." };
+  // Todo el sistema ("/", "layout"): esto se ve en la barra de arriba de todas las pantallas (Prompt 2: se revisó y se deja).
   revalidatePath("/", "layout");
   return { status: "ok", message: "Local cambiado." };
 }
@@ -27,5 +28,6 @@ export async function setActiveRestaurantAction(
 export async function markNotificationsReadAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.schema("core").rpc("mark_notifications_read");
+  // Todo el sistema ("/", "layout"): esto se ve en la barra de arriba de todas las pantallas (Prompt 2: se revisó y se deja).
   revalidatePath("/", "layout");
 }

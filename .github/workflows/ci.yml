@@ -35,7 +35,10 @@ jobs:
       - name: Migraciones de main sin cambios
         if: github.event_name == 'pull_request'
         run: |
-          changed=$(git diff --name-only --diff-filter=MDR "origin/${{ github.base_ref }}"...HEAD -- supabase/migrations)
+          # Única excepción (ADR-0088, decisión de Joaco del 2026-12-11): dos migraciones llegaron a main con el mismo
+          # número y la base no se podía armar. Solo se acepta ese renombre exacto, sin cambios (R100).
+          changed=$(git diff --name-status --diff-filter=MDR "origin/${{ github.base_ref }}"...HEAD -- supabase/migrations \
+            | grep -vxF "$(printf 'R100\tsupabase/migrations/20270106120000_category_vat.sql\tsupabase/migrations/20270107120000_category_vat.sql')" || true)
           if [ -n "$changed" ]; then
             echo "::error::Se modificaron migraciones existentes. Creá una migración nueva en su lugar:"
             echo "$changed"

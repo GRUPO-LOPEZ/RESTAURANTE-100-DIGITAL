@@ -9,7 +9,8 @@ import { FormNotice } from "@/components/form-notice";
 import { RubroIcon } from "@/components/rubro-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/field";
+import { Input, Select, Textarea } from "@/components/ui/field";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Notice } from "@/components/ui/notice";
 import { ScrollFocus } from "@/components/ui/scroll-focus";
 import { ToggleField } from "@/components/ui/toggle-field";
@@ -26,6 +27,7 @@ import {
   type RubroDraft,
   type RubroSheet,
 } from "@/lib/rubros";
+import { VAT_RATES, formatVat } from "@/lib/price-lists";
 import { cn } from "@/lib/utils";
 import { reasonMessage } from "@/lib/meaningful-text";
 
@@ -59,13 +61,18 @@ export function RubroSheetCard({
     description: sheet.description ?? "",
     icon: sheet.icon,
     usedInRecipes: sheet.usedInRecipes,
+    vatRate: String(sheet.vatRate),
   };
   const [draft, setDraft] = useState(saved);
   const [reason, setReason] = useState("");
   const [state, setState] = useState<ActionState>({});
   const [done, setDone] = useState(false);
   const [pending, startSave] = useTransition();
-  const changes = rubroChanges(saved, draft);
+  // M4: un IVA sin revisar se confirma tal como está (viaja aunque no cambie, y la base lo da por revisado).
+  const [confirmVat, setConfirmVat] = useState(false);
+  const base = rubroChanges(saved, draft);
+  const changes =
+    confirmVat && base.vat_rate === undefined ? { ...base, vat_rate: Number(draft.vatRate) } : base;
   const count = Object.keys(changes).length;
   useUnsavedWarning(canManage && count > 0);
 
@@ -77,6 +84,7 @@ export function RubroSheetCard({
   if (sheet.stamp !== seen.stamp) {
     setSeen({ stamp: sheet.stamp, saved });
     setDraft(done ? saved : rebaseDraft(seen.saved, draft, saved));
+    if (done) setConfirmVat(false);
   }
 
   // El rubro abierto queda en la dirección: buscar, ordenar, guardar o dar de baja no llevan a otro.
@@ -257,6 +265,52 @@ export function RubroSheetCard({
                   onChange={(usedInRecipes) => edit({ usedInRecipes })}
                 />
               ) : null}
+              {purchase ? (
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor={`${prefix}-iva`}
+                    className="flex items-center gap-1 text-sm font-medium text-ink"
+                  >
+                    IVA del rubro
+                    <VatTip />
+                    {"vat_rate" in changes ? (
+                      <span className="sr-only"> (cambio sin guardar)</span>
+                    ) : null}
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      id={`${prefix}-iva`}
+                      value={draft.vatRate}
+                      onChange={(e) => edit({ vatRate: e.target.value })}
+                      className={cn(
+                        "w-32",
+                        "vat_rate" in changes && "border-dashed border-primary",
+                      )}
+                    >
+                      {VAT_RATES.map((rate) => (
+                        <option key={rate} value={String(rate)}>
+                          {formatVat(rate)}
+                        </option>
+                      ))}
+                    </Select>
+                    {sheet.vatConfirmed ? null : (
+                      <>
+                        <Badge status="warn">Revisá el IVA</Badge>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-pressed={confirmVat}
+                          onClick={() => setConfirmVat((c) => !c)}
+                          className={cn(confirmVat && "border-dashed border-primary")}
+                        >
+                          {confirmVat ? "Confirmado (sin guardar)" : "Confirmar IVA"}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ) : null}
               <Subcategories names={sheet.subcategories} href={settingsHref} />
             </div>
           </div>
@@ -270,6 +324,18 @@ export function RubroSheetCard({
               <div>
                 <dt className="text-sm text-ink-muted">¿Va a recetas?</dt>
                 <dd>{sheet.usedInRecipes ? "Sí" : "No"}</dd>
+              </div>
+            ) : null}
+            {purchase ? (
+              <div>
+                <dt className="flex items-center gap-1 text-sm text-ink-muted">
+                  IVA del rubro
+                  <VatTip />
+                </dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  {formatVat(sheet.vatRate)}
+                  {sheet.vatConfirmed ? null : <Badge status="warn">Revisá el IVA</Badge>}
+                </dd>
               </div>
             ) : null}
           </dl>
@@ -319,6 +385,7 @@ export function RubroSheetCard({
               disabled={pending || count === 0}
               onClick={() => {
                 setDraft(saved);
+                setConfirmVat(false);
                 setReason("");
                 setErrors({});
                 setState({});
@@ -366,5 +433,15 @@ function Subcategories({ names, href }: { names: string[]; href: string | null }
         ) : null}
       </div>
     </div>
+  );
+}
+
+// M4: de dónde sale el IVA y a qué precios llega.
+function VatTip() {
+  return (
+    <InfoTip label="Para qué sirve el IVA del rubro" className="desk:size-control-sm">
+      Lo proponen los precios nuevos de sus materias primas (se puede cambiar en un precio puntual).
+      Los precios ya cargados no cambian.
+    </InfoTip>
   );
 }

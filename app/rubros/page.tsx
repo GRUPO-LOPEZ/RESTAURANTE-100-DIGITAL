@@ -48,7 +48,7 @@ export default function RubrosPage({ searchParams }: PageProps<"/rubros">) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Rubros searchParams={searchParams} />
       </Suspense>
     </AppShell>
