@@ -197,6 +197,13 @@ insert into catalog.ingredient_categories (id, group_id, name, code) values
   ('00000000-0000-4000-8000-000000000706', '00000000-0000-4000-8000-000000000001', 'Aceites y grasas', 'MP-ACE'),
   ('00000000-0000-4000-8000-000000000707', '00000000-0000-4000-8000-000000000001', 'Almacén', null),
   ('00000000-0000-4000-8000-000000000708', '00000000-0000-4000-8000-000000000001', 'Especias y condimentos', 'MP-ESP');
+-- El IVA de cada rubro, revisado (M4): verduras y frutas y harinas y pastas secas (el tomate y el arroz) al 10,5 %; el
+-- resto, al 21 %. Los precios de abajo siguen al 21 % a propósito: los precios ya cargados conservan su alícuota.
+update catalog.ingredient_categories
+   set vat_rate = case when id in ('00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000705')
+                       then 10.5 else 21 end,
+       vat_confirmed_at = now()
+ where group_id = '00000000-0000-4000-8000-000000000001' and parent_id is null;
 -- Descripción de ejemplo de 3 rubros (ADR-0066).
 update catalog.ingredient_categories c set description = v.description
   from (values

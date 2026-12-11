@@ -232,7 +232,12 @@ test("el Chef del grupo administra sub-recetas y menú, y ve los de compra sin e
   await pick(page, "Rubros de compra", "Carnes");
   // La lee: descripción y «va a recetas», sin controles.
   await expect(sheet(page, "Carnes")).toContainText("Se reciben refrigeradas");
-  await expect(sheet(page, "Carnes").getByRole("button")).toHaveCount(0);
+  // Sin controles: el único botón es la ayuda del IVA (M4), que solo explica.
+  await expect(
+    sheet(page, "Carnes").getByRole("button", {
+      name: /^(?!Más información: Para qué sirve el IVA del rubro$)/,
+    }),
+  ).toHaveCount(0);
   await expect(sheet(page, "Carnes").getByRole("textbox")).toHaveCount(0);
   await axe(page);
 });

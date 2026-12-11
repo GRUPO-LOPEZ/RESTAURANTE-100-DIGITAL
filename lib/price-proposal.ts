@@ -63,21 +63,25 @@ export type ProposalProduct = {
   // En qué viene («bolsa»), para el nombre del precio.
   packageUnit: string;
   vatRate: string;
+  // M4: de dónde sale la alícuota propuesta («Verduras y frutas»). null: no se sabe el rubro.
+  vatRubro: string | null;
   supplierId: string;
 };
 
 /**
- * Lo que se completa solo al elegir un producto: la alícuota de su último precio aprobado (si no hay, 21 %) y su proveedor
- * habitual, si sigue activo. rows: del más nuevo al más viejo.
+ * Lo que se completa solo al elegir un producto: la alícuota del rubro de la materia prima (M4: el IVA lo define el
+ * rubro); si no se sabe el rubro, la de su último precio aprobado (si no hay, 21 %). Y su proveedor habitual, si sigue
+ * activo. rows: del más nuevo al más viejo.
  */
 export function productDefaults(
   productId: string,
   supplierId: string | null,
   rows: { productId: string; vatRate: number | null }[],
   activeSuppliers: ReadonlySet<string>,
+  rubroVat: number | null = null,
 ): { vatRate: string; supplierId: string } {
   const last = rows.find((r) => r.productId === productId && r.vatRate !== null);
-  const rate = last ? String(last.vatRate) : DEFAULT_VAT;
+  const rate = rubroVat !== null ? String(rubroVat) : last ? String(last.vatRate) : DEFAULT_VAT;
   return {
     vatRate: VAT_RATES.find((v) => v === rate) ?? DEFAULT_VAT,
     supplierId: supplierId && activeSuppliers.has(supplierId) ? supplierId : "",
@@ -86,8 +90,6 @@ export function productDefaults(
 
 /** Lo que va a viajar de «Más datos», en una línea: nada queda escondido. */
 export function proposalSummary(v: {
-  invoice: boolean;
-  vatRate: string;
   supplier: string | null;
   discount: string;
   testValue: boolean;
@@ -95,7 +97,6 @@ export function proposalSummary(v: {
 }): string {
   const discount = parseMoney(v.discount);
   return [
-    v.invoice ? `Factura · IVA ${v.vatRate.replace(".", ",")} %` : "Sin factura",
     v.supplier ?? "sin proveedor",
     discount ? `descuento ${formatMoney(discount)}` : null,
     v.testValue ? "valor de prueba" : null,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatVat } from "@/lib/price-lists";
 import { notFound, redirect } from "next/navigation";
 import { Suspense, cache } from "react";
 
@@ -249,6 +250,19 @@ async function Meta({ params }: { params: PageProps<"/materias-primas/[id]">["pa
         <span>{ingredient.code}</span>
         {` · ${ingredient.category || "Sin rubro"} · se usa en ${ingredient.unit}`}
       </span>
+      {/* M4: el IVA lo define el rubro; el enlace lleva a su ficha, donde se cambia. */}
+      {ingredient.vat ? (
+        <Link
+          href={`/rubros?rubro=${ingredient.vat.rubroId}`}
+          className="inline-flex min-h-touch items-center text-sm text-primary tabular-nums underline-offset-2 hover:underline desk:min-h-0"
+          aria-label={`IVA ${formatVat(ingredient.vat.rate)}, lo define el rubro ${ingredient.vat.rubro}`}
+        >
+          IVA {formatVat(ingredient.vat.rate)}
+        </Link>
+      ) : null}
+      {ingredient.vat && !ingredient.vat.confirmed ? (
+        <Badge status="warn">Revisá el IVA</Badge>
+      ) : null}
       {ingredient.isActive ? (
         <Badge status="ok">Activa</Badge>
       ) : (
