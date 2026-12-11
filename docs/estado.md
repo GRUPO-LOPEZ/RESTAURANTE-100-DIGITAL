@@ -1,6 +1,14 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-08._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. PR 1 (reglas 1 y 2, ADR-0081 y ADR-0082) en el #128 y PR 1b (banda amarilla, ADR-0083) en curso. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
+_Última actualización: 2026-12-11._ **Revisión de staging de Soy (2026-12-07 y 2026-12-08): `docs/prompts/2026-12-08-revision-staging-soy.md`, todo decidido por él. Se trabaja en PRs chicos, en el orden de abajo. Fase 4 «Precios y Carta»: Prompts 0 a 7 fusionados (el 6 en el #127). `main` protegida con un ruleset de GitHub desde el 2026-12-02.**
+
+## Al 2026-12-11
+
+- **Fusionados hoy:** #139 (menú en una consulta), #141 (fecha de los Sorrentinos en el seed: la pgTAP 460 rompía `main`), #142 (M4: el IVA lo define el rubro), #144 (pantallas de carga), #146 (ADR-0088) y #145 (M5: las materias primas del rubro, al lado de su ficha). `main` en verde con todo junto.
+- **ADR-0088:** #139 y #142 tomaron el mismo número de migración (`20270106120000`) y `main` dejó de levantar la base. La del IVA pasó a `20270107120000`, con una excepción puntual en el control de CI (decisión de Joaco). Antes de fusionar, mirar los números de `origin/main` y de los PRs abiertos.
+- **Abierto:** el #147 (otra sesión, pagar observadas) choca con el mismo problema: su migración usa `20270107120000`, la del IVA. Hay que renumerarla antes de fusionarlo. Sus fallas de hoy fueron además por el límite de descargas de Docker («Rate exceeded»), no por su código.
+- **M6, en su PR (decisión de Joaco del 2026-12-11):** los artículos sin mapear no se olvidan. El chef (quien tiene `catalog.map_articles`) los ve en «Requiere atención» del Inicio, con enlace a la cola, hasta que se resuelvan; Compras no. Y la campana se los recuerda cuando un artículo cumple 2 días sin mapear (una vez por artículo, en el trabajo diario de compras de las 9:45). Migración `20270110120000_unmapped_reminder.sql`, pgTAP 493 y 050, e2e `sin-mapear-en-inicio.spec.ts`.
+- **Sigue:** M7 a M10, C2 a C7 y PC1 a PC3. Esperan a Imanol: P4 (padrón de ARCA), C1 (facturas con IA) y el punto 6 de M3 (ADR-0087). La pgTAP 432 (rendimiento de alarmas) falla solo en esta máquina: comparar con `main`.
 
 ## Mejoras del sistema (aprobadas por Soy el 2026-12-09)
 
