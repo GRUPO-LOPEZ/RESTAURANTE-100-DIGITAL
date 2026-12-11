@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshAccess } from "@/lib/cache-tags";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -59,6 +60,7 @@ export async function saveUserSheetAction(
     p_changes: changes,
     p_reason: p.reason,
   });
+  refreshAccess();
   revalidatePath("/usuarios", "layout");
   // Al quitarle su último rol, la persona puede quedar fuera de lo que esta sesión ve: la pantalla vuelve a la lista.
   const visible = z.object({ still_visible: z.boolean() }).safeParse(data);
@@ -218,6 +220,7 @@ export async function decideAction(_prev: ActionState, formData: FormData): Prom
     p_decision: parsed.data.decision,
     p_comment: parsed.data.comment || undefined,
   });
+  refreshAccess();
   revalidatePath("/aprobaciones");
   return toActionState(data, error);
 }

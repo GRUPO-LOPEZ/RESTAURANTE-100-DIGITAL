@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
 import type { Database } from "@/lib/database.types";
 
 // Lecturas del catálogo de materias primas (Fase 2, etapa 2.1 A). Como en lib/data.ts: todo pasa
@@ -55,7 +56,11 @@ export type Category = {
 };
 export type Supplier = { id: string; code: string; name: string; isInternal: boolean };
 
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("catalog:units").
 export async function getUnits(): Promise<Unit[]> {
+  "use cache: private";
+  cacheTag("catalog:units");
+  cacheLife({ stale: 60 });
   const supabase = await createClient();
   const { data, error } = await supabase
     .schema("catalog")
@@ -80,6 +85,10 @@ export async function getUnits(): Promise<Unit[]> {
 
 // Categorías con su madre: "Lácteos" o "Lácteos › Quesos".
 export async function getCategories(): Promise<Category[]> {
+  // Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("catalog:rubros").
+  "use cache: private";
+  cacheTag("catalog:rubros");
+  cacheLife({ stale: 60 });
   const supabase = await createClient();
   const { data, error } = await supabase
     .schema("catalog")

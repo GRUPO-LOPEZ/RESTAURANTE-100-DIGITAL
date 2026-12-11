@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshAccess } from "@/lib/cache-tags";
 import { revalidatePath } from "next/cache";
 
 import { toActionState, type ActionState } from "@/lib/auth/results";
@@ -27,6 +28,7 @@ export async function saveMatrixAction(input: {
     p_changes: parsed.data.changes,
     p_reason: parsed.data.reason,
   });
+  refreshAccess();
   revalidatePath("/roles");
   return toActionState(data, error);
 }

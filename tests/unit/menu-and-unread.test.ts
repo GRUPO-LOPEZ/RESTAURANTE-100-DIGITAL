@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 
 // Prompt 1 de las mejoras del sistema: el menú en una sola consulta y el contador de avisos sin falso cero.
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// Lo guardado por persona (ADR-0090) solo existe dentro de Next: acá, etiquetas y tiempos no hacen nada.
+vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn(), updateTag: vi.fn() }));
 vi.mock("react", async (orig) => ({
   ...(await orig<typeof import("react")>()),
   cache: <T>(fn: T) => fn,

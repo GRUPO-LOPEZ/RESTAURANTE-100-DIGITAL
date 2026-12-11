@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshCatalog } from "@/lib/cache-tags";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -47,6 +48,7 @@ export async function createRubroAction(
     p_name: fields.data.name,
     p_reason: fields.data.reason,
   });
+  refreshCatalog();
   if (error) return done(error, "");
   // El código lo genera la base: se lee para decirlo.
   const { data: created } = await supabase
@@ -95,6 +97,7 @@ export async function saveRubroAction(payload: z.input<typeof saveSchema>): Prom
     p_changes: parsed.data.changes,
     p_reason: parsed.data.reason,
   });
+  refreshCatalog();
   const state = toActionState(data, error);
   // Solo si se guardó: con un conflicto, la página no se recarga y lo escrito queda.
   if (state.status === "ok") {
@@ -124,6 +127,7 @@ export async function deactivateRubroAction(
     p_reason: fields.data.reason,
     ...(target ? { p_target_id: target.data } : {}),
   });
+  refreshCatalog();
   const moved = typeof data === "number" && data > 0 ? ` Se pasaron ${data} al rubro destino.` : "";
   return done(error, `Rubro dado de baja.${moved}`);
 }
@@ -143,5 +147,6 @@ export async function reactivateRubroAction(
     p_id: id.data,
     p_reason: fields.data.reason,
   });
+  refreshCatalog();
   return done(error, "Rubro activo otra vez.");
 }

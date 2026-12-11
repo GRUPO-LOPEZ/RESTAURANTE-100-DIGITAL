@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshCatalog } from "@/lib/cache-tags";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -453,6 +454,7 @@ export async function quickListItemAction(
     ],
     p_reason: p.reason,
   });
+  refreshCatalog();
   const result = toActionState(data, error);
   if (result.status !== "ok") return result;
   revalidatePath("/materias-primas/configuracion");

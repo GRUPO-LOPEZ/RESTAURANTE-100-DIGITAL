@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -116,7 +117,13 @@ const menuPermissionsSchema = z.object({
 
 // Qué menús mostrar. SOLO para la interfaz: cada acción la vuelve a validar la base.
 // Si la consulta falla o la respuesta no es válida, todo en false (denegar por defecto).
-export const getMenus = cache(async () => {
+// Guardado por persona, 60 s (ADR-0090): volver a una pantalla no vuelve a preguntar. Lo renueva updateTag("menus").
+export const getMenus = cache(loadMenus);
+
+async function loadMenus() {
+  "use cache: private";
+  cacheTag("menus");
+  cacheLife({ stale: 60 });
   const supabase = await createClient();
   const { data, error } = await supabase
     .schema("core")
@@ -324,7 +331,7 @@ export const getMenus = cache(async () => {
     menuMargins,
     sales,
   };
-});
+}
 
 export type Menus = Awaited<ReturnType<typeof getMenus>>;
 
