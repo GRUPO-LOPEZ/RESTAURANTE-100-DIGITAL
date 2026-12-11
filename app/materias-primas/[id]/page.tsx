@@ -73,7 +73,13 @@ import { UUID, first, formatDate } from "@/lib/data";
 import { priceState, type IngredientSheetDraft } from "@/lib/ingredient-sheet";
 import { missingState } from "@/lib/metrics";
 import { formatMoney } from "@/lib/money";
-import { getLocalCost, getProductPrices, type LocalCost, type ProductPrice } from "@/lib/prices";
+import {
+  cheapestProducts,
+  getLocalCost,
+  getProductPrices,
+  type LocalCost,
+  type ProductPrice,
+} from "@/lib/prices";
 import type { PriceOrigin } from "@/lib/invoices-data";
 import { bigUnitPrice } from "@/lib/recipe-sheet";
 import { createdRecently } from "@/lib/recipes";
@@ -761,6 +767,7 @@ function ProductEdit({
     description: p.description,
     brand_name: p.brandName ?? "",
     supplier_id: p.supplierId ?? "",
+    supplier_sku: p.supplierSku ?? "",
     notes: p.notes ?? "",
     is_active: String(p.isActive),
     package_unit: p.packageUnitCode,
@@ -803,6 +810,14 @@ function ProductEdit({
             </option>
           ))}
         </FormSelect>
+        <FormInput
+          id={`pe-${key}-supplier_sku`}
+          label="Código del proveedor"
+          hint="Como figura en sus facturas."
+          name="supplier_sku"
+          maxLength={40}
+          defaultValue={original.supplier_sku}
+        />
         <fieldset
           className="flex flex-col gap-4"
           aria-describedby={priced ? `pe-${key}-envase-fijo` : undefined}
@@ -1227,6 +1242,7 @@ function ProductsDetail({
   suppliers: Awaited<ReturnType<typeof getSuppliers>>;
 }) {
   const priceOf = new Map(productPrices.map((p) => [p.productId, p]));
+  const cheapest = cheapestProducts(productPrices);
   // Los activos, y los que ya no se compran pero tienen el precio que vale (el último costo conocido).
   const products = ingredient.products.filter(
     (p) => p.isActive || priceOf.get(p.id)?.priceRecordId != null,
@@ -1317,7 +1333,14 @@ function ProductsDetail({
                           {[p.code, p.brandName].filter(Boolean).join(" · ")}
                         </span>
                       </th>
-                      <td className="py-2 pr-3 text-ink">{p.supplier ?? "—"}</td>
+                      <td className="py-2 pr-3 text-ink">
+                        {p.supplier ?? "—"}
+                        {p.supplierSku ? (
+                          <span className="block text-sm text-ink-muted tabular-nums">
+                            Código {p.supplierSku}
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="py-2 pr-3 text-ink">{p.packageUnit}</td>
                       <td className="py-2 pr-3 text-right text-ink tabular-nums">{p.content}</td>
                       {prices ? (
@@ -1327,6 +1350,7 @@ function ProductsDetail({
                           </td>
                           <td className="py-2 pr-3 text-right text-ink tabular-nums">
                             {big ? `${formatMoney(big.value)} / ${big.unit}` : "—"}
+                            {cheapest.has(p.id) ? <CheapestBadge /> : null}
                           </td>
                           <td className="py-2 pr-3 text-ink tabular-nums">
                             {price?.validFrom ? formatDate(price.validFrom) : "—"}
@@ -1370,9 +1394,15 @@ function ProductsDetail({
                   <span className="text-sm text-ink-muted tabular-nums">
                     {[p.supplier, `${p.packageUnit} de ${p.content}`].filter(Boolean).join(" · ")}
                   </span>
+                  {p.supplierSku ? (
+                    <span className="text-sm text-ink-muted tabular-nums">
+                      Código {p.supplierSku}
+                    </span>
+                  ) : null}
                   {prices && big ? (
                     <span className="text-base text-ink tabular-nums">
                       {formatMoney(big.value)} / {big.unit}
+                      {cheapest.has(p.id) ? <CheapestBadge /> : null}
                     </span>
                   ) : null}
                 </li>
@@ -1494,8 +1524,15 @@ function CreateProduct({
             </option>
           ))}
         </FormSelect>
-        <MoreData names={["brand_name"]} summary="Marca">
+        <MoreData names={["brand_name", "supplier_sku"]} summary="Marca y código del proveedor">
           <FormInput id="mp-brand_name" label="Marca" name="brand_name" maxLength={80} />
+          <FormInput
+            id="mp-supplier_sku"
+            label="Código del proveedor"
+            hint="Elegí primero el proveedor."
+            name="supplier_sku"
+            maxLength={40}
+          />
         </MoreData>
         <Reason id="mp-motivo-producto" />
       </ActionForm>
@@ -2021,5 +2058,18 @@ function PriceOriginLine({ origin, back }: { origin: PriceOrigin; back: string }
     </Link>
   ) : (
     <span className="block text-sm text-ink-muted">{text}</span>
+  );
+}
+
+// M3: el producto más barato por unidad de uso entre los proveedores (con palabra, no solo color).
+function CheapestBadge() {
+  return (
+    <span className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap">
+      <Badge status="ok">Más barato</Badge>
+      <InfoTip label="Cómo se calcula el más barato" className="desk:size-control-sm">
+        Por kg, l o u, con el precio vigente en el local elegido, entre los productos que se
+        compran. No tiene en cuenta la merma ni el mínimo de compra.
+      </InfoTip>
+    </span>
   );
 }

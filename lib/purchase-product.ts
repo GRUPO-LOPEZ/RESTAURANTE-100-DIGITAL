@@ -7,6 +7,7 @@ export type ProductFormValues = {
   description: string;
   brand_name: string;
   supplier_id: string;
+  supplier_sku: string;
   notes: string;
   is_active: string;
   package_unit?: string;
@@ -20,6 +21,7 @@ export type ProductChanges = Partial<{
   description: string;
   brand_name: string;
   supplier_id: string;
+  supplier_sku: string;
   notes: string;
   is_active: boolean;
   package_unit: string;
@@ -28,7 +30,7 @@ export type ProductChanges = Partial<{
   content_unit: string;
 }>;
 
-const TEXT_KEYS = ["description", "brand_name", "supplier_id", "notes"] as const;
+const TEXT_KEYS = ["description", "brand_name", "supplier_id", "supplier_sku", "notes"] as const;
 const UNIT_KEYS = ["package_unit", "content_unit"] as const;
 
 // «1,5» y «1.5» son lo mismo; «5» y «5.000» también.

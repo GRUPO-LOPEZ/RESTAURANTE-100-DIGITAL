@@ -375,6 +375,7 @@ export const schemas = {
       .max(200, "Hasta 200 caracteres."),
     brand_name: z.string().trim().max(80, "Hasta 80 caracteres.").optional(),
     supplier_id: z.string().max(60).optional(),
+    supplier_sku: z.string().trim().max(40, "Hasta 40 caracteres.").optional(),
     package_unit: choice("Elegí cómo viene."),
     units_per_package: z
       .string({ message: "Escribí cuántas unidades trae, por ejemplo 12." })
@@ -395,6 +396,7 @@ export const schemas = {
       .max(200, "Hasta 200 caracteres."),
     brand_name: z.string().trim().max(80, "Hasta 80 caracteres.").optional(),
     supplier_id: z.string().max(60).optional(),
+    supplier_sku: z.string().trim().max(40, "Hasta 40 caracteres.").optional(),
     notes: notesField,
     is_active: z.enum(["true", "false"]).optional(),
     package_unit: z.string().max(30).optional(),

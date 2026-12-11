@@ -123,6 +123,7 @@ export async function createProductAction(
     p_details: {
       ...(supplierId ? { supplier_id: supplierId.data } : {}),
       ...(fields.data.brand_name ? { brand_name: fields.data.brand_name } : {}),
+      ...(fields.data.supplier_sku ? { supplier_sku: fields.data.supplier_sku } : {}),
     },
     p_reason: fields.data.reason,
   });
@@ -179,6 +180,7 @@ const productOriginal = z.object({
   description: z.string(),
   brand_name: z.string(),
   supplier_id: z.string(),
+  supplier_sku: z.string(),
   notes: z.string(),
   is_active: z.string(),
   package_unit: z.string(),
