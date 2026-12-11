@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Database } from "@/lib/database.types";
 
@@ -61,7 +61,7 @@ export async function getUnits(): Promise<Unit[]> {
   "use cache: private";
   cacheTag("catalog:units");
   cacheLife({ stale: 60 });
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase
     .schema("catalog")
     .from("units")
@@ -89,7 +89,7 @@ export async function getCategories(): Promise<Category[]> {
   "use cache: private";
   cacheTag("catalog:rubros");
   cacheLife({ stale: 60 });
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase
     .schema("catalog")
     .from("ingredient_categories")

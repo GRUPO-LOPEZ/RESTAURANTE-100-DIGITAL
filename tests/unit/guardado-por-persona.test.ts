@@ -58,4 +58,16 @@ describe("guardado por persona (ADR-0090)", () => {
       expect(src, `${path}: sin service_role`).not.toMatch(/service_role|SERVICE_ROLE/);
     }
   });
+
+  // Next prohíbe connection() dentro de lo privado (y createClient lo llama): la base se lee con
+  // createPrivateCacheClient, con la misma sesión y la misma clave pública.
+  it("lo guardado lee la base con createPrivateCacheClient, nunca con createClient", () => {
+    for (const { path, src } of sources) {
+      for (const body of src.split('"use cache: private"').slice(1)) {
+        const fn = body.split(/\nexport |\nasync function |\nfunction /)[0] ?? "";
+        expect(fn, `${path}: createClient dentro de lo guardado`).not.toMatch(/\bcreateClient\(/);
+        expect(fn, `${path}: connection() dentro de lo guardado`).not.toMatch(/\bconnection\(/);
+      }
+    }
+  });
 });

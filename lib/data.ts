@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { cacheLife, cacheTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 import { noticeLink } from "@/lib/notices";
 import { describeCooking, formatCleaning } from "@/lib/yields";
 
@@ -521,7 +521,7 @@ export async function getMyScopes(): Promise<ScopeRow[]> {
   "use cache: private";
   cacheTag("places");
   cacheLife({ stale: 60 });
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase.schema("core").rpc("my_scopes");
   if (error) return [];
   const parsed = z.array(scopeRow).safeParse(data);
@@ -534,7 +534,7 @@ export async function getActiveRestaurantId(userId: string | undefined): Promise
   cacheTag("active-place");
   cacheLife({ stale: 60 });
   if (!userId) return null;
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   // Por función: la columna ya no se lee por la API, y cada uno ve solo el suyo (ADR-0015).
   const { data } = await supabase.schema("core").rpc("my_active_restaurant");
   return typeof data === "string" ? data : null;
@@ -563,7 +563,7 @@ export async function getPlaces(): Promise<Place[]> {
   "use cache: private";
   cacheTag("places");
   cacheLife({ stale: 60 });
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   const [groups, brands, restaurants] = await Promise.all([
     supabase.schema("org").from("groups").select("id, name").is("deleted_at", null).order("name"),
     supabase

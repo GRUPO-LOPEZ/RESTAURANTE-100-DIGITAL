@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 
 // Capa de acceso a la sesión (Data Access Layer de Next): una sola lectura por pedido.
 // La seguridad real está en la base; esto solo decide a qué pantalla mandar a la persona.
@@ -123,7 +123,7 @@ export async function getMenus() {
   "use cache: private";
   cacheTag("menus");
   cacheLife({ stale: 60 });
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase
     .schema("core")
     .rpc("my_menu_permissions", { p_anywhere: [...ANYWHERE], p_group_wide: [...GROUP_WIDE] });
