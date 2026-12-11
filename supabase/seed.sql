@@ -1304,7 +1304,10 @@ begin
     ('00000000-0000-4000-8000-000000002004', v_group, '00000000-0000-4000-8000-000000000101',
      '00000000-0000-4000-8000-000000001110', 'CAR-PAS-004', 'Lasaña bolognesa', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002005', v_group, '00000000-0000-4000-8000-000000000101',
-     '00000000-0000-4000-8000-000000001120', 'CAR-PAS-005', 'Sorrentinos de zapallo', null, 'trial', recipes.today() - 10),
+     -- Dado de alta antes del último mes cerrado (si no, la matriz no lo cuenta del 11 a fin de mes) y dentro de los
+     -- 35 días de gracia: el más reciente entre hace 10 días y el último día del mes anterior.
+     '00000000-0000-4000-8000-000000001120', 'CAR-PAS-005', 'Sorrentinos de zapallo', null, 'trial',
+     least(recipes.today() - 10, date_trunc('month', recipes.today())::date - 1)),
     ('00000000-0000-4000-8000-000000002006', v_group, '00000000-0000-4000-8000-000000000102',
      '00000000-0000-4000-8000-000000001113', 'CAR-CAR-001', 'Vacío a la parrilla', null, 'active', recipes.today() - 120),
     ('00000000-0000-4000-8000-000000002007', v_group, '00000000-0000-4000-8000-000000000102',
