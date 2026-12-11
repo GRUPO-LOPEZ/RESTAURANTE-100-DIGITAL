@@ -46,4 +46,4 @@ La opción 1, con `cacheLife({ stale: 60 })`. Cada lectura lleva su etiqueta (`c
 
 ## Riesgo aceptado
 
-Si otra persona le quita un permiso a alguien, el menú de esa persona puede seguir mostrando la opción hasta 60 s, o hasta que recargue. Es solo la interfaz: al entrar a la pantalla, `requireMenu` (`lib/auth/menu-access.ts`) y la RLS la frenan. Lo mismo pasa con un local nuevo: lo ve al recargar o en menos de un minuto.
+Si otra persona le quita un permiso a alguien, el menú de esa persona puede seguir mostrando la opción hasta 60 s: `updateTag` renueva solo el navegador de quien hace el cambio, no el de la persona afectada (por eso desactivar, suspender e invitar no llaman a `refreshAccess`; no cambiaría nada). Es solo la interfaz, y el corte real sigue siendo al instante en la base: al entrar a la pantalla, `requireMenu` (`lib/auth/menu-access.ts`) y la RLS la frenan. Lo mismo pasa con un local nuevo: los demás lo ven en menos de un minuto. Al salir y entrar con otra cuenta cambian las cookies y Next descarta lo guardado en el navegador (lo prueba `tests/e2e/guardado-por-persona.spec.ts`).
