@@ -156,7 +156,7 @@ Salen de la revisión del Módulo 1 y de Compras. **Valen para todo módulo nuev
 13. **Los nombres importantes no se cortan con «…»** (proveedor, comprobante, materia prima). Si no entran, la columna se acomoda o el texto pasa a dos renglones.
 14. **Lo que se imprime o se comparte lleva la versión** y quién la aprobó.
 15. **Mismo lugar, mismo nombre:** «+ Nuevo …» arriba a la derecha, «Guardar cambios» abajo a la derecha, «Ver los N» al pie de cada lista cortada.
-16. **Menos pantallas, más botones (regla 3 de Soy, ADR-0088):**
+16. **Menos pantallas, más botones (regla 3 de Soy, ADR-0089):**
     - **La acción que toca va en el renglón:** un botón con el verbo de lo que hay que hacer ahora («Revisar», «Dar conforme», «Pagar», «Ver qué pasa»). Una acción por fila, la que corresponde a su estado.
     - **Vista previa al costado:** al tocar una fila se abre un panel de 360 px a la derecha, con lo necesario para decidir y sus botones. La tabla sigue a la vista, sin perder filtros ni página. Con la vista previa abierta, la tabla muestra menos columnas (nombre, comprobante, importe y acción); la barra lateral queda como la dejó el usuario.
     - **La ficha completa, solo si hace falta**, con «Abrir completa» desde la vista previa.

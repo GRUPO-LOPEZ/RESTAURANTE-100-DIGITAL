@@ -1,4 +1,4 @@
-# ADR-0088: menos pantallas, más botones (regla 3 de Soy)
+# ADR-0089: menos pantallas, más botones (regla 3 de Soy)
 
 - **Fecha:** 2026-12-11
 - **Estado:** regla y boceto aprobados por Soy (2026-12-09). Decisiones de implementación de Joaco (2026-12-11). Plan aprobado por Joaco.
