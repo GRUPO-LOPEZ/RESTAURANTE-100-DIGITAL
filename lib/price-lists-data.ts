@@ -318,6 +318,15 @@ export type UnmappedArticle = {
   suggested: { id: string; description: string } | null;
 };
 
+// Los artículos sin mapear pendientes, para «Requiere atención» del Inicio (M6). Null si la sesión no mapea (Compras ve
+// la cola, pero no es su tarea). La base cuenta con la RLS de la cola.
+export async function getPendingUnmappedCount(): Promise<number | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.schema("purchasing").rpc("pending_unmapped_count");
+  if (error) failed("los artículos sin mapear");
+  return z.number().int().nullable().parse(data);
+}
+
 export async function getUnmappedArticles(filter: {
   supplierId?: string;
   page: number;

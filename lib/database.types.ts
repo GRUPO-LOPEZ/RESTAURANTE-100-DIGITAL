@@ -10996,6 +10996,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      pending_unmapped_count: { Args: Record<PropertyKey, never>; Returns: number };
       plain_line: { Args: { p_max: number; p_text: string }; Returns: string };
       price_line_check: {
         Args: { p_group_id: string; p_net: number; p_previous: number; p_product_id: string };
@@ -11148,6 +11149,7 @@ export type Database = {
       release_messages: { Args: { p_ids: string[] }; Returns: undefined };
       release_overpayment: { Args: { p_invoice_id: string }; Returns: number };
       remember_list_aliases: { Args: { p_list_id: string }; Returns: number };
+      remind_unmapped_articles: { Args: { p_now?: string }; Returns: number };
       request_lower_po_approval: {
         Args: { p_reason: string; p_supplier_id: string };
         Returns: Json;
