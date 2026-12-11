@@ -53,7 +53,7 @@ export default function OrdenDePagoPage({ params, searchParams }: Props) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Order params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

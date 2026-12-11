@@ -25,7 +25,7 @@ type Props = PageProps<"/calidad/[indicador]">;
 export default function IndicadorPage({ params, searchParams }: Props) {
   return (
     <AppShell fill title="Qué hay que corregir">
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Items params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

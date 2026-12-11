@@ -50,7 +50,7 @@ export default function EscalarPage({ params, searchParams }: Props) {
       }
       actions={<PrintButton />}
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Scale params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

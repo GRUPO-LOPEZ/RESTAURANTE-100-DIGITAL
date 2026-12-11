@@ -127,7 +127,7 @@ export default function MateriaPrimaPage({
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Ingredient params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>
