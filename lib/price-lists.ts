@@ -38,6 +38,11 @@ export function isStatusFilter(value: unknown): value is StatusFilter {
 // Alícuotas de IVA (P5, Soy: también 2,5 % y 5 %).
 export const VAT_RATES = [0, 2.5, 5, 10.5, 21, 27] as const;
 
+// «10,5 %», «21 %».
+export function formatVat(rate: number): string {
+  return `${rate.toLocaleString("es-AR")} %`;
+}
+
 export const FOUND_IN_LABELS: Record<string, string> = {
   price_list: "Lista de precios",
   invoice: "Factura",

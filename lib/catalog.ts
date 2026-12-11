@@ -50,6 +50,8 @@ export type Category = {
   name: string;
   label: string;
   isActive: boolean;
+  // M4: el IVA lo define el rubro (el madre, también para sus subcategorías) y si alguien lo revisó.
+  vat: { rate: number; confirmed: boolean; rubroId: string; rubro: string };
 };
 export type Supplier = { id: string; code: string; name: string; isInternal: boolean };
 
@@ -82,7 +84,7 @@ export async function getCategories(): Promise<Category[]> {
   const { data, error } = await supabase
     .schema("catalog")
     .from("ingredient_categories")
-    .select("id, group_id, parent_id, name, is_active")
+    .select("id, group_id, parent_id, name, is_active, vat_rate, vat_confirmed_at")
     .order("name");
   if (error) failed("las categorías");
   const byId = new Map(data.map((c) => [c.id, c]));
@@ -96,6 +98,12 @@ export async function getCategories(): Promise<Category[]> {
         name: c.name,
         label: parent ? `${parent.name} › ${c.name}` : c.name,
         isActive: c.is_active && (parent?.is_active ?? true),
+        vat: {
+          rate: Number((parent ?? c).vat_rate),
+          confirmed: (parent ?? c).vat_confirmed_at !== null,
+          rubroId: (parent ?? c).id,
+          rubro: (parent ?? c).name,
+        },
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label, "es"));
@@ -241,6 +249,8 @@ export type IngredientDetail = {
   name: string;
   categoryId: string;
   category: string;
+  // M4: el IVA del rubro (null si no se encontró el rubro).
+  vat: Category["vat"] | null;
   unit: string;
   unitCode: string;
   purchaseUnit: string | null;
@@ -368,6 +378,7 @@ export async function getIngredient(id: string): Promise<IngredientDetail | null
     name: i.name,
     categoryId: i.category_id,
     category: categories.find((c) => c.id === i.category_id)?.label ?? "",
+    vat: categories.find((c) => c.id === i.category_id)?.vat ?? null,
     unit: unit.get(i.recipe_unit_id)?.name ?? "",
     unitCode: unit.get(i.recipe_unit_id)?.code ?? "",
     purchaseUnit: i.purchase_unit_id ? (unit.get(i.purchase_unit_id)?.name ?? null) : null,
