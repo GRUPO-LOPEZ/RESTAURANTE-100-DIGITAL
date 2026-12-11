@@ -12,12 +12,12 @@ test("dos personas en el mismo navegador no ven los locales ni el menú de la ot
 }) => {
   test.setTimeout(120_000);
   // Nora gerencia Centro y Norte de Demo Pastas.
-  await login(page, "gerente2@ejemplo.test");
+  await login(page, "gerente2@ejemplo.test", { mfa: true });
   await expect(localOptions(page).filter({ hasText: "Demo Pastas Norte" })).toHaveCount(1);
   await logout(page);
 
   // Gonzalo gerencia solo Centro: lo recordado de Nora no le llega.
-  await login(page, "gerente@ejemplo.test");
+  await login(page, "gerente@ejemplo.test", { mfa: true });
   await expect(localOptions(page).filter({ hasText: "Demo Pastas Centro" })).toHaveCount(1);
   await expect(localOptions(page).filter({ hasText: "Demo Pastas Norte" })).toHaveCount(0);
   await logout(page);
@@ -75,7 +75,7 @@ test("un rubro nuevo lo ve enseguida quien lo crea y los demás al recargar", as
 
 test("el local elegido arriba se ve en la pantalla siguiente", async ({ page }) => {
   test.setTimeout(120_000);
-  await login(page, "gerente2@ejemplo.test");
+  await login(page, "gerente2@ejemplo.test", { mfa: true });
   await chooseLocal(page, { label: "Demo Pastas Norte" });
   await (await menuLink(page, "Recetas")).click();
   await expect(page).toHaveURL(/\/recetas/);
