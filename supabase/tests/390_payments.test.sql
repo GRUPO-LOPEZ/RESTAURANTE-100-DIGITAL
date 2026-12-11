@@ -114,10 +114,10 @@ select is((select purchasing.payment_unapplied(p.id) from purchasing.payments p
 -- ---------------------------------------------------------------------------
 select is(pg_temp.pay(903, 'transfer', 100, pg_temp.alloc(4567, 100), 408, 202),
           'El pago y la factura tienen que ser del mismo local y proveedor.', 'un pago es de un local');
-select is(pg_temp.q(pg_temp.u(407), format(
+select is(pg_temp.q(pg_temp.u(409), format(
             'select purchasing.register_payment(%L, %L, current_setting(''test.today'')::date, %L, null, 10, null, %L::jsonb, %L) ->> %L',
             pg_temp.u(203), pg_temp.u(901), 'cash', '[]', 'Prueba', 'result')),
-          'denied', 'el Controller no registra pagos');
+          'denied', 'el cocinero no registra pagos (el Controller sí, desde el ADR-0088)');
 select is(pg_temp.msg(pg_temp.u(408), format(
             'select purchasing.register_payment(%L, %L, current_setting(''test.today'')::date + 1, %L, null, 10, null, %L::jsonb, %L)',
             pg_temp.u(203), pg_temp.u(901), 'cash', '[]', 'Prueba')),
