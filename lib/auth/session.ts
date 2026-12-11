@@ -118,9 +118,8 @@ const menuPermissionsSchema = z.object({
 // Qué menús mostrar. SOLO para la interfaz: cada acción la vuelve a validar la base.
 // Si la consulta falla o la respuesta no es válida, todo en false (denegar por defecto).
 // Guardado por persona, 60 s (ADR-0090): volver a una pantalla no vuelve a preguntar. Lo renueva updateTag("menus").
-export const getMenus = cache(loadMenus);
-
-async function loadMenus() {
+// Sin cache() de React: el guardado privado ya evita repetirla dentro del pedido, y envuelto rompe el armado.
+export async function getMenus() {
   "use cache: private";
   cacheTag("menus");
   cacheLife({ stale: 60 });
