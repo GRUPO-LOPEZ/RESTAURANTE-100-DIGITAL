@@ -12,7 +12,7 @@ export default function NuevaRecetaPage() {
       title="Nueva receta"
       description="Primero sus datos; después cargás los componentes, los pasos y el rendimiento en el borrador."
     >
-      <Suspense fallback={<Loading kind="sheet" />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewRecipe />
       </Suspense>
     </AppShell>

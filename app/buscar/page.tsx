@@ -18,7 +18,7 @@ import { getRecipes } from "@/lib/recipes";
 export default function BuscarPage({ searchParams }: PageProps<"/buscar">) {
   return (
     <AppShell title="Búsqueda" description="Recetas y materias primas que podés ver.">
-      <Suspense fallback={<Loading kind="list" />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Results searchParams={searchParams} />
       </Suspense>
     </AppShell>

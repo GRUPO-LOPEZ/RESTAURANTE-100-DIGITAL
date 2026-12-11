@@ -33,7 +33,7 @@ export default function SinMapearPage({ searchParams }: PageProps<"/materias-pri
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading kind="list" />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Queue searchParams={searchParams} />
       </Suspense>
     </AppShell>

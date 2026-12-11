@@ -21,7 +21,7 @@ export default function ReportesPage({ searchParams }: PageProps<"/reportes">) {
       title="¿Qué reporte necesitás?"
       description="Cada reporte sale en PDF, Excel o CSV, con la fecha de los datos y el local."
     >
-      <Suspense fallback={<Loading kind="list" />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Reports searchParams={searchParams} />
       </Suspense>
     </AppShell>

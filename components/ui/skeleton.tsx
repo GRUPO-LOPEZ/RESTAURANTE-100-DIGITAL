@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 // forma. La barra lateral y la de arriba no se tocan: las dibuja AppShell, que ya está armado de antemano.
 // Solo tokens; el pulso es suave y se apaga con «reducir movimiento».
 
-export type SkeletonKind = "panel" | "sheet" | "list";
+export type SkeletonKind = "panel" | "sheet" | "list" | "table" | "form";
 
 export function Skeleton({ className }: { className?: string }) {
   return (
@@ -19,7 +19,10 @@ export function Skeleton({ className }: { className?: string }) {
 function CardSkeleton({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
     <div
-      className={cn("flex flex-col gap-3 rounded-md border border-line bg-surface p-4", className)}
+      className={cn(
+        "flex min-h-0 flex-col gap-3 overflow-hidden rounded-md border border-line bg-surface p-4",
+        className,
+      )}
     >
       <Skeleton className="h-5 w-40" />
       {Array.from({ length: rows }, (_, i) => (
@@ -48,7 +51,7 @@ function PanelSkeleton() {
   return (
     <>
       <MetricsSkeleton />
-      <div className="grid grid-cols-1 gap-4 desk:grid-cols-2">
+      <div className="grid min-h-0 grid-cols-1 gap-4 desk:flex-[1_1_0px] desk:grid-cols-2 desk:grid-rows-[minmax(0,1fr)]">
         <CardSkeleton rows={5} />
         <CardSkeleton rows={5} />
       </div>
@@ -61,7 +64,7 @@ function SheetSkeleton() {
   return (
     <>
       <MetricsSkeleton compact />
-      <div className="grid min-h-0 grid-cols-1 gap-4 desk:flex-[1_1_0px] desk:grid-cols-3">
+      <div className="grid min-h-0 grid-cols-1 gap-4 desk:flex-[1_1_0px] desk:grid-cols-3 desk:grid-rows-[minmax(0,1fr)]">
         <CardSkeleton rows={5} />
         <CardSkeleton rows={5} />
         <CardSkeleton rows={5} />
@@ -71,16 +74,18 @@ function SheetSkeleton() {
   );
 }
 
-// C. Listado: el panel izquierdo de 250 px y la tabla.
-function ListSkeleton() {
+// C. Listado: el panel izquierdo de 250 px (si la pantalla lo tiene) y la tabla.
+function ListSkeleton({ groups = true }: { groups?: boolean }) {
   return (
     <div className="flex min-h-0 gap-4 desk:flex-[1_1_0px]">
-      <div className="hidden w-group-panel shrink-0 flex-col gap-3 rounded-md border border-line bg-surface p-4 desk:flex">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-5 w-full" />
-        ))}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-md border border-line bg-surface p-4">
+      {groups ? (
+        <div className="hidden w-group-panel shrink-0 flex-col gap-3 rounded-md border border-line bg-surface p-4 desk:flex">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-5 w-full" />
+          ))}
+        </div>
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden rounded-md border border-line bg-surface p-4">
         <Skeleton className="h-9 w-full desk:w-80" />
         {Array.from({ length: 8 }, (_, i) => (
           <Skeleton key={i} className="h-6 w-full" />
@@ -90,7 +95,33 @@ function ListSkeleton() {
   );
 }
 
-const SHAPES = { panel: PanelSkeleton, sheet: SheetSkeleton, list: ListSkeleton } as const;
+// C sin agrupación: la tabla sola, para los listados que no tienen panel izquierdo.
+function TableSkeleton() {
+  return <ListSkeleton groups={false} />;
+}
+
+// Formulario corto (altas, Mi cuenta): una tarjeta con sus campos, del ancho de un formulario.
+function FormSkeleton() {
+  return (
+    <div className="flex w-full max-w-3xl flex-col gap-4 rounded-md border border-line bg-surface p-4">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-control w-full" />
+        </div>
+      ))}
+      <Skeleton className="h-control w-40 self-end" />
+    </div>
+  );
+}
+
+const SHAPES = {
+  panel: PanelSkeleton,
+  sheet: SheetSkeleton,
+  list: ListSkeleton,
+  table: TableSkeleton,
+  form: FormSkeleton,
+} as const;
 
 // El contenedor accesible: anuncia «Cargando…» una vez y marca el área como ocupada.
 export function PageSkeleton({

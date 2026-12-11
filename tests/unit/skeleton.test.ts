@@ -8,7 +8,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 
 // Prompt 2 de las mejoras del sistema: mientras llegan los datos, la pantalla muestra su forma.
 describe("PageSkeleton", () => {
-  for (const kind of ["panel", "sheet", "list"] as const) {
+  for (const kind of ["panel", "sheet", "list", "table", "form"] as const) {
     it(`«${kind}» se anuncia como ocupado y dice «Cargando…» a los lectores de pantalla`, () => {
       const html = renderToStaticMarkup(createElement(PageSkeleton, { kind }));
       expect(html).toContain('role="status"');

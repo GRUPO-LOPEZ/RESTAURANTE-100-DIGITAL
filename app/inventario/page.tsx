@@ -25,7 +25,7 @@ export default function InventarioPage({ searchParams }: PageProps<"/inventario"
       description="Lo que entró al stock de cada local, en la unidad de uso de cada materia prima."
       fill
     >
-      <Suspense fallback={<Loading kind="list" />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Movements searchParams={searchParams} />
       </Suspense>
     </AppShell>

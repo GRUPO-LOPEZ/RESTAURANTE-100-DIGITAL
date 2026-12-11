@@ -24,7 +24,7 @@ export default function EscenariosPage({ searchParams }: PageProps<"/costos/esce
       title="¿Qué pasaría si…?"
       description="Simulá un cambio de precio, proveedor, rendimiento o gramaje antes de decidir."
     >
-      <Suspense fallback={<Loading kind="list" />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Scenarios searchParams={searchParams} />
       </Suspense>
     </AppShell>

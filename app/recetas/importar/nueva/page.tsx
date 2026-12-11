@@ -17,7 +17,7 @@ export default function NuevaImportacionPage() {
       title="Importar recetario"
       description="Subís el Excel, revisás lo que se va a crear y recién después se confirma."
     >
-      <Suspense fallback={<Loading kind="sheet" />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewImport />
       </Suspense>
     </AppShell>

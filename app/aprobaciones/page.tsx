@@ -50,7 +50,7 @@ export default function AprobacionesPage() {
       title="¿Qué espera una decisión?"
       description="Los cambios que necesitan que otra persona los apruebe. Las pendientes van primero."
     >
-      <Suspense fallback={<Loading kind="list" />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Inbox />
       </Suspense>
     </AppShell>
