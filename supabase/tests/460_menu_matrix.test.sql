@@ -25,6 +25,11 @@ delete from sales.pos_fiscal_docs f using sales.pos_stores s where s.id = f.stor
 delete from sales.pos_products p using sales.pos_stores s where s.id = p.store_id and s.store_code = 'demo-pce';
 -- Los precios del seed rigen desde hace 20 días: se corren 4 meses para que valgan en todo el mes de la prueba.
 update menu.sale_prices set valid_from = valid_from - 120;
+-- Los Sorrentinos (2005) se dan de alta en el seed hace 10 días: del 11 a fin de mes eso cae en el mes en curso y
+-- quedan fuera del mes de la prueba. Se fija su alta el día 21 del mes de la prueba: entran, y con 35 días de gracia
+-- siguen en ella al cerrarlo.
+update menu.menu_items set listed_on = (date_trunc('month', recipes.today()) - interval '1 month')::date + 20
+ where id = '00000000-0000-4000-8000-000000002005';
 set local session_replication_role = origin;
 
 create function pg_temp.q(p_user uuid, p_sql text)
