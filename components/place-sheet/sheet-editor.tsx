@@ -3,7 +3,7 @@
 import { createContext, useContext, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, MapPin, Plus, Search, Undo2, X } from "lucide-react";
+import { Check, ExternalLink, MapPin, Plus, Search, Undo2, X } from "lucide-react";
 
 import { findAddressAction, savePlaceSheetAction } from "@/app/configuracion/structure-actions";
 import { FormNotice } from "@/components/form-notice";
@@ -18,6 +18,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 import type { ActionState } from "@/lib/auth/results";
 import { placeSheetSchema, reasonField } from "@/lib/forms/schemas";
+import { googleMapsUrl } from "@/lib/maps";
 import {
   OPEN_STATE_OPTIONS,
   SITE_TYPE_OPTIONS,
@@ -443,6 +444,12 @@ export function LocationSection({ placeName }: { placeName: string }) {
   }
 
   const geo = editable ? draft.geo : saved.geo;
+  const shown = editable ? draft.fields : saved.fields;
+  const mapsUrl = googleMapsUrl({
+    address: shown.address,
+    locality: shown.locality,
+    province: options.provinces.find((p) => p.code === shown.province)?.name,
+  });
   const provinceName = (code: string) => options.provinces.find((p) => p.code === code)?.name ?? "";
   const point =
     geo.status === "found" && geo.latitude && geo.longitude
@@ -504,31 +511,46 @@ export function LocationSection({ placeName }: { placeName: string }) {
           </dl>
         }
       />
-      <div className="flex flex-wrap items-center gap-2" role="status">
-        {geo.status === "found" ? (
-          <>
-            <Badge status="ok">
-              <Check aria-hidden="true" className="size-3" />
-              Encontrada
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" role="status">
+          {geo.status === "found" ? (
+            <>
+              <Badge status="ok">
+                <Check aria-hidden="true" className="size-3" />
+                Encontrada
+              </Badge>
+              <span className="text-sm text-ink-muted">{geo.label}</span>
+            </>
+          ) : geo.status === "not_found" ? (
+            <Badge status="none">
+              <MapPin aria-hidden="true" className="size-3" />
+              Sin ubicar en el mapa
             </Badge>
-            <span className="text-sm text-ink-muted">{geo.label}</span>
-          </>
-        ) : geo.status === "not_found" ? (
-          <Badge status="none">
-            <MapPin aria-hidden="true" className="size-3" />
-            Sin ubicar en el mapa
-          </Badge>
-        ) : (
-          <span className="text-sm text-ink-muted">Todavía no se buscó la dirección.</span>
-        )}
-        {lookup === "unavailable" ? (
-          <span className="text-sm text-ink-muted">
-            El buscador de direcciones no respondió: se guarda igual.
-          </span>
-        ) : lookup === "not_found" ? (
-          <span className="text-sm text-ink-muted">No la encontramos: se guarda igual.</span>
-        ) : lookup === "short" ? (
-          <span className="text-sm text-ink-muted">Escribí la calle y el número.</span>
+          ) : (
+            <span className="text-sm text-ink-muted">Todavía no se buscó la dirección.</span>
+          )}
+          {lookup === "unavailable" ? (
+            <span className="text-sm text-ink-muted">
+              El buscador del gobierno no responde: el local se guarda igual.
+              {mapsUrl ? " Podés comprobar la dirección en Google Maps." : ""}
+            </span>
+          ) : lookup === "not_found" ? (
+            <span className="text-sm text-ink-muted">No la encontramos: se guarda igual.</span>
+          ) : lookup === "short" ? (
+            <span className="text-sm text-ink-muted">Escribí la calle y el número.</span>
+          ) : null}
+        </div>
+        {mapsUrl ? (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-touch items-center gap-1 text-sm text-primary underline-offset-4 hover:underline desk:min-h-8"
+          >
+            <ExternalLink aria-hidden="true" className="size-4" />
+            Ver en Google Maps
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </a>
         ) : null}
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -542,7 +564,14 @@ export function LocationSection({ placeName }: { placeName: string }) {
         />
         <Split
           edit={
-            <FieldInput field="phone" label="Teléfono" required maxLength={30} inputMode="tel" />
+            <FieldInput
+              field="phone"
+              label="Teléfono"
+              required
+              maxLength={30}
+              inputMode="tel"
+              placeholder="+54 11 4000-0900"
+            />
           }
           read={
             <dl>

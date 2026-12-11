@@ -734,6 +734,7 @@ export const TABLE_LABELS: Record<string, string> = {
   "sales.sync_settings": "Sincronización de ventas",
   "org.legal_entities": "Razón social",
   "org.legal_entity_accounts": "Caja o cuenta de una razón social",
+  "org.mail_accounts": "Correo de salida",
   "org.legal_entity_activities": "Actividad de una razón social",
   "org.legal_entity_documents": "Constancia de una razón social",
   "org.restaurant_legal_entities": "Razón social de un local",

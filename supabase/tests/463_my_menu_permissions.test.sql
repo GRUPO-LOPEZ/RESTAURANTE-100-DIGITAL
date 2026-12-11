@@ -20,7 +20,7 @@ $$;
 create function pg_temp.group_wide() returns text[] language sql immutable as $$
   select array['catalog.manage', 'yields.approve', 'recipes.draft', 'org.manage', 'prices.configure',
     'recipes.manage_categories', 'purchasing.manage_suppliers', 'purchasing.manage_price_lists',
-    'catalog.create_ingredients']
+    'catalog.create_ingredients', 'org.mail_accounts']
 $$;
 
 -- Con la sesión de la persona: lo de la función nueva contra lo de las llamadas sueltas.

@@ -73,7 +73,7 @@ async function Actions() {
         <Button asChild variant="outline">
           <Link href="/materias-primas/configuracion">
             <Settings aria-hidden="true" />
-            Configuración
+            Configuración del catálogo
           </Link>
         </Button>
       ) : null}
@@ -82,6 +82,7 @@ async function Actions() {
           href="/materias-primas/nueva"
           label="Nueva materia prima"
           title="Nueva materia prima"
+          wide
           description="Se carga una sola vez para todo el grupo. Después le agregás cómo se compra, sus conversiones y alérgenos."
         >
           <NewIngredientForm inModal />

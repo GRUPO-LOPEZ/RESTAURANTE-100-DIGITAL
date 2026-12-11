@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Settings, Upload } from "lucide-react";
+import { Settings, Tags, Upload } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
 import { NewRecipeForm } from "@/components/new-recipe-form";
 import { NewRecipeModal } from "@/components/new-recipe-modal";
-import { RubroFilterGrid, SegmentedLinks } from "@/components/rubro-filter";
+import { SegmentedLinks } from "@/components/rubro-filter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
+import { GroupLayout, GroupPanel } from "@/components/ui/group-panel";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
@@ -39,8 +40,8 @@ import {
 import { getMenus, requireMenu } from "@/lib/auth/session";
 
 // Recetas (sección 18; listado del rediseño, ADR-0036; ordenado por rubro, ADR-0041): ¿qué preparamos y cómo?
-// Dos botones (Platos | Preparaciones), las tarjetas de los rubros de esa clase, que filtran con un clic, y la
-// tabla. Quien ve costos y tiene un local elegido en la barra ve el costo ahí.
+// Dos botones (Platos | Preparaciones), a la izquierda el panel fijo con los rubros de esa clase (criterio 7 de Soy,
+// ADR-0068), que filtran con un clic, y la tabla. Quien ve costos y tiene un local elegido en la barra ve el costo ahí.
 export default function RecetasPage({ searchParams }: PageProps<"/recetas">) {
   return (
     <AppShell
@@ -66,9 +67,9 @@ async function Actions() {
     <>
       {menus.recipesSettings ? (
         <Button asChild variant="outline">
-          <Link href="/materias-primas/configuracion">
+          <Link href="/materias-primas/configuracion?lista=categorias-de-recetas">
             <Settings aria-hidden="true" />
-            Categorías
+            Configuración del catálogo
           </Link>
         </Button>
       ) : null}
@@ -206,12 +207,15 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           >
             {row.name}
           </Link>
-          <span className="text-sm text-ink-muted tabular-nums desk:hidden">{row.code}</span>
+          {/* El alcance va debajo del nombre (así entra el estado en 1440 px); en el celular, con el código. */}
+          <span className="text-sm text-ink-muted tabular-nums">
+            <span className="desk:hidden">{row.code} · </span>
+            {row.place}
+          </span>
         </span>
       ),
     },
     { key: "category", header: "Rubro", cell: (row) => row.category || "—" },
-    { key: "place", header: "Alcance", cell: (row) => row.place },
     {
       key: "status",
       header: "Estado",
@@ -240,8 +244,29 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
       : []),
   ];
 
+  // El panel: los rubros activos y los de baja que todavía tienen recetas, con su cantidad.
+  const groups = rubros
+    .filter((r) => r.isActive || r.uses > 0)
+    .map((r) => ({ id: r.id, name: r.name, count: r.uses }));
+  const tabIndex = RECIPE_LIST_TABS.findIndex((t) => t.value === tab.value);
+
   return (
-    <div className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
+    <GroupLayout
+      panel={
+        groups.length > 0 ? (
+          <GroupPanel
+            label={`Rubros de ${tab.label.toLowerCase()}`}
+            icon={Tags}
+            unit={{ one: "receta", many: "recetas" }}
+            allLabel="Todos los rubros"
+            allCount={counts[tabIndex]}
+            items={groups}
+            selected={rubro ? { id: rubro.id, name: rubro.name } : undefined}
+            hrefFor={(id) => listHref(PATH, params, { rubro: id, pagina: undefined })}
+          />
+        ) : null
+      }
+    >
       <div className="flex flex-col gap-3 desk:flex-row desk:items-start desk:justify-between">
         <SegmentedLinks
           label="Tipo de receta"
@@ -276,18 +301,22 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
               ))}
             </Select>
           </Field>
+          {/* En la computadora, el rubro se elige en el panel; en el celular, acá (la clave lo rehace al cambiar). */}
+          {groups.length > 0 ? (
+            <Field id="rec-filtro-rubro" label="Rubro" className="w-full desk:hidden">
+              <Select key={rubro?.id ?? "todos"} name="rubro" defaultValue={rubro?.id ?? ""}>
+                <option value="">Todos</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
         </FilterBar>
       </div>
-      <RubroFilterGrid
-        label={`Rubros de ${tab.label.toLowerCase()}`}
-        rubros={rubros}
-        selectedId={rubro?.id}
-        hrefFor={(id) => listHref(PATH, params, { rubro: id, pagina: undefined })}
-        words={{ one: "receta", many: "recetas" }}
-      />
-      {/* Nunca menos de 24 rem: con muchos rubros (15 son 3 filas de tarjetas) la tabla quedaba en 0 px y las recetas,
-          escondidas. Antes que eso, la página se desplaza. A decidir con Joaco: los rubros en el panel izquierdo (criterio 7). */}
-      <Card className="flex flex-col gap-4 desk:min-h-96 desk:flex-[1_1_0px]">
+      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
         <CardTitle className="tabular-nums">
           {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
         </CardTitle>
@@ -357,6 +386,6 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           <Pagination list={list} total={total} shown={rows.length} path={PATH} params={params} />
         ) : null}
       </Card>
-    </div>
+    </GroupLayout>
   );
 }

@@ -46,7 +46,13 @@ export function LoginsByDayChart({ data }: { data: Day[] }) {
       </figcaption>
       <div className="h-64 w-full" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 8, left: 0 }} barGap={2}>
+          <BarChart
+            data={rows}
+            margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
+            barGap={2}
+            // Oculto para el lector (la tabla de al lado lleva los datos): sin foco de teclado, como los demás gráficos.
+            accessibilityLayer={false}
+          >
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
             <XAxis
               dataKey="label"

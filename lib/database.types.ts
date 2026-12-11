@@ -1627,6 +1627,10 @@ export type Database = {
         Args: { p_action: string; p_ingredient_id: string };
         Returns: undefined;
       };
+      check_supplier_sku: {
+        Args: { p_group_id: string; p_product_id: string; p_sku: string; p_supplier_id: string };
+        Returns: string;
+      };
       code_format: {
         Args: { p_number: number; p_prefix: string; p_width: number };
         Returns: string;
@@ -3956,6 +3960,19 @@ export type Database = {
     Functions: {
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       apply_price_direction: { Args: { p_request_id: string }; Returns: undefined };
+      approval_price_impact: {
+        Args: { p_request_id: string };
+        Returns: {
+          cost_after: number;
+          cost_before: number;
+          difference: number;
+          difference_pct: number;
+          recipe: string;
+          recipe_id: string;
+          restaurant: string;
+          restaurant_id: string;
+        }[];
+      };
       archive_scenario: { Args: { p_reason: string; p_scenario_id: string }; Returns: undefined };
       category_price_summary: {
         Args: { p_category_id: string; p_restaurant_id: string };
@@ -4212,6 +4229,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      preview_price_impact: {
+        Args: {
+          p_brand_id: string;
+          p_document_type: string;
+          p_gross_unit_cost: number;
+          p_net_unit_cost: number;
+          p_purchase_product_id: string;
+          p_restaurant_id: string;
+          p_scope_type: string;
+          p_valid_from: string;
+        };
+        Returns: Json;
+      };
       preview_sheet_lines: {
         Args: { p_lines: Json; p_restaurant_id: string; p_version_id: string };
         Returns: {
@@ -4240,6 +4270,30 @@ export type Database = {
           total_rows: number;
           valid_from: string;
           version_changed: boolean;
+        }[];
+      };
+      price_impact_preview_internal: {
+        Args: {
+          p_brand_id: string;
+          p_document: Database["costing"]["Enums"]["price_document"];
+          p_gross_unit: number;
+          p_ingredient_id: string;
+          p_net_unit: number;
+          p_only_costs: boolean;
+          p_restaurant_id: string;
+          p_scope: Database["core"]["Enums"]["scope_type"];
+          p_valid_from: string;
+        };
+        Returns: {
+          can_see: boolean;
+          cost_after: number;
+          cost_before: number;
+          difference: number;
+          difference_pct: number;
+          recipe: string;
+          recipe_id: string;
+          restaurant: string;
+          restaurant_id: string;
         }[];
       };
       price_origins: {
@@ -7903,6 +7957,78 @@ export type Database = {
           },
         ];
       };
+      mail_accounts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          from_address: string;
+          group_id: string;
+          id: string;
+          is_primary: boolean;
+          name: string;
+          smtp_host: string;
+          smtp_port: number;
+          status: Database["org"]["Enums"]["mail_status"];
+          status_checked_at: string | null;
+          status_detail: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          username: string;
+          vault_secret_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          from_address: string;
+          group_id: string;
+          id?: string;
+          is_primary?: boolean;
+          name: string;
+          smtp_host: string;
+          smtp_port: number;
+          status?: Database["org"]["Enums"]["mail_status"];
+          status_checked_at?: string | null;
+          status_detail?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          username: string;
+          vault_secret_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          from_address?: string;
+          group_id?: string;
+          id?: string;
+          is_primary?: boolean;
+          name?: string;
+          smtp_host?: string;
+          smtp_port?: number;
+          status?: Database["org"]["Enums"]["mail_status"];
+          status_checked_at?: string | null;
+          status_detail?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          username?: string;
+          vault_secret_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mail_accounts_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       provinces: {
         Row: {
           code: string;
@@ -8062,6 +8188,7 @@ export type Database = {
           legal_name: string | null;
           locality: string | null;
           longitude: number | null;
+          mail_account_id: string | null;
           name: string;
           number: number;
           opened_on: string | null;
@@ -8097,6 +8224,7 @@ export type Database = {
           legal_name?: string | null;
           locality?: string | null;
           longitude?: number | null;
+          mail_account_id?: string | null;
           name: string;
           number: number;
           opened_on?: string | null;
@@ -8130,6 +8258,7 @@ export type Database = {
           legal_name?: string | null;
           locality?: string | null;
           longitude?: number | null;
+          mail_account_id?: string | null;
           name?: string;
           number?: number;
           opened_on?: string | null;
@@ -8166,6 +8295,13 @@ export type Database = {
             columns: ["legal_entity_id", "group_id"];
             isOneToOne: false;
             referencedRelation: "legal_entities";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "restaurants_mail_account_fkey";
+            columns: ["mail_account_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "mail_accounts";
             referencedColumns: ["id", "group_id"];
           },
           {
@@ -8214,8 +8350,10 @@ export type Database = {
         Returns: string;
       };
       apply_transfer: { Args: { p_request_id: string }; Returns: undefined };
+      archive_mail_account: { Args: { p_id: string; p_reason: string }; Returns: Json };
       brand_code: { Args: { p_number: number; p_word: string }; Returns: string };
       brand_word: { Args: { p_brand_code: string }; Returns: string };
+      can_manage_mail_account: { Args: { p_id: string }; Returns: boolean };
       can_read_document: { Args: { p_name: string; p_owner: string }; Returns: boolean };
       can_see_legal_entity: { Args: { p_legal_entity_id: string }; Returns: boolean };
       can_upload_document: { Args: { p_name: string }; Returns: boolean };
@@ -8308,6 +8446,16 @@ export type Database = {
         Args: { p_changes: Json; p_expected_stamp: string; p_id: string; p_reason: string };
         Returns: Json;
       };
+      save_mail_account: {
+        Args: {
+          p_data: Json;
+          p_group_id: string;
+          p_id: string;
+          p_password: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
       save_restaurant_sheet: {
         Args: { p_changes: Json; p_expected_stamp: string; p_id: string; p_reason: string };
         Returns: Json;
@@ -8330,6 +8478,10 @@ export type Database = {
       set_restaurant_legal_entity: {
         Args: { p_legal_entity_id: string; p_reason: string; p_restaurant_id: string };
         Returns: undefined;
+      };
+      set_restaurant_mail_account: {
+        Args: { p_mail_account_id: string; p_reason: string; p_restaurant_id: string };
+        Returns: Json;
       };
       text_or: { Args: { p_key: string; p_obj: Json; p_old: string }; Returns: string };
       update_area: {
@@ -8359,6 +8511,7 @@ export type Database = {
       gross_income_regime: "multilateral" | "local" | "exempt";
       income_tax_status: "registered" | "exempt" | "not_subject";
       legal_form: "srl" | "sa" | "sas" | "person";
+      mail_status: "untested" | "connected" | "failing";
       site_type: "restaurant" | "central_kitchen" | "production_unit";
       unit_status: "active" | "inactive";
       vat_condition: "registered" | "monotax" | "exempt";
@@ -10436,6 +10589,10 @@ export type Database = {
           vat_rate: number;
         }[];
       };
+      find_queued_article: {
+        Args: { p_name: string; p_sku: string; p_supplier_id: string };
+        Returns: string;
+      };
       import_suppliers: {
         Args: { p_confirm: boolean; p_group_id: string; p_reason: string; p_rows: Json };
         Returns: Json;
@@ -10521,6 +10678,21 @@ export type Database = {
         Args: { p_frequency: Database["purchasing"]["Enums"]["list_frequency"] };
         Returns: number;
       };
+      mail_account_credentials: {
+        Args: { p_id: string };
+        Returns: {
+          from_address: string;
+          id: string;
+          password: string;
+          smtp_host: string;
+          smtp_port: number;
+          username: string;
+        }[];
+      };
+      mark_mail_account: {
+        Args: { p_detail: string; p_id: string; p_status: string };
+        Returns: undefined;
+      };
       mark_message: { Args: { p_error?: string; p_id: string; p_sent: boolean }; Returns: Json };
       match_article: {
         Args: { p_name: string; p_sku: string; p_supplier_id: string };
@@ -10540,6 +10712,17 @@ export type Database = {
           purchase_product_id: string;
           unmapped_article_id: string;
         }[];
+      };
+      message_mail_accounts: {
+        Args: { p_ids: string[] };
+        Returns: {
+          mail_account_id: string;
+          message_id: string;
+        }[];
+      };
+      message_restaurant: {
+        Args: { p_source_id: string; p_source_table: string };
+        Returns: string;
       };
       money_text: { Args: { p_value: number }; Returns: string };
       movement_rank: { Args: { p_kind: string }; Returns: number };
@@ -10956,6 +11139,7 @@ export type Database = {
         Args: { p_approver: string; p_id: string; p_run_id: string };
         Returns: undefined;
       };
+      release_messages: { Args: { p_ids: string[] }; Returns: undefined };
       release_overpayment: { Args: { p_invoice_id: string }; Returns: number };
       remember_list_aliases: { Args: { p_list_id: string }; Returns: number };
       request_lower_po_approval: {
@@ -11027,6 +11211,7 @@ export type Database = {
         Args: { p_restaurant_id: string; p_supplier_id: string };
         Returns: Json;
       };
+      storable_sku: { Args: { p_sku: string }; Returns: string };
       submit_order: { Args: { p_id: string; p_reason: string }; Returns: Json };
       supplier_account: {
         Args: { p_movements?: number; p_restaurant_id?: string; p_supplier_id: string };
@@ -13926,6 +14111,7 @@ export const Constants = {
       gross_income_regime: ["multilateral", "local", "exempt"],
       income_tax_status: ["registered", "exempt", "not_subject"],
       legal_form: ["srl", "sa", "sas", "person"],
+      mail_status: ["untested", "connected", "failing"],
       site_type: ["restaurant", "central_kitchen", "production_unit"],
       unit_status: ["active", "inactive"],
       vat_condition: ["registered", "monotax", "exempt"],

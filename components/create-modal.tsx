@@ -15,12 +15,14 @@ export function CreateModal({
   label,
   title,
   description,
+  wide,
   children,
 }: {
   href: string;
   label: string;
   title: string;
   description: string;
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -52,6 +54,7 @@ export function CreateModal({
         }}
         title={title}
         description={description}
+        wide={wide}
       >
         {children}
       </Modal>

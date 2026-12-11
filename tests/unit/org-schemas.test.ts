@@ -12,7 +12,7 @@ function errorsOf(name: keyof typeof schemas, values: Record<string, string>) {
 
 const entity = {
   name: "Demo S.R.L.",
-  tax_id: "30-12345678-9",
+  tax_id: "30-12345678-1",
   vat_condition: "registered",
   reason: "Alta nueva",
 };
@@ -20,8 +20,11 @@ const entity = {
 describe("formularios de la estructura", () => {
   it("el CUIT se escribe con o sin guiones y queda con 11 números", () => {
     const parsed = schemas.legalEntity.safeParse(entity);
-    expect(parsed.success && parsed.data.tax_id).toBe("30123456789");
-    expect(schemas.legalEntity.safeParse({ ...entity, tax_id: "30123456789" }).success).toBe(true);
+    expect(parsed.success && parsed.data.tax_id).toBe("30123456781");
+    expect(schemas.legalEntity.safeParse({ ...entity, tax_id: "30123456781" }).success).toBe(true);
+    expect(errorsOf("legalEntity", { ...entity, tax_id: "30-12345678-9" })).toEqual({
+      tax_id: "El CUIT no es válido: revisá los números.",
+    });
     expect(errorsOf("legalEntity", { ...entity, tax_id: "30-1234-9" })).toEqual({
       tax_id: "El CUIT tiene 11 números (con o sin guiones).",
     });

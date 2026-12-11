@@ -292,3 +292,17 @@ export async function getListPrices(
     ]),
   );
 }
+
+// M3 de la revisión de Soy: comparar proveedores. El más barato por unidad de uso entre los productos que se compran,
+// con precio vigente y al día. Si empatan, todos; con uno solo no hay nada que comparar.
+export function cheapestProducts(prices: ProductPrice[]): Set<string> {
+  const valid = prices.filter(
+    (p) =>
+      p.isActive && p.status === "ok" && p.stale !== true && p.unitCost !== null && p.unitCost > 0,
+  );
+  if (valid.length < 2) return new Set();
+  // Al centavo por kg, l o u: dos precios que se ven iguales empatan.
+  const cents = (p: ProductPrice) => Math.round((p.unitCost as number) * 100_000);
+  const min = Math.min(...valid.map(cents));
+  return new Set(valid.filter((p) => cents(p) === min).map((p) => p.productId));
+}
