@@ -46,13 +46,15 @@ const STEPS: Step[] = [
   {
     name: "Facturas",
     go: byMenu("Facturas"),
-    title: /^Facturas$/,
+    // El título es la pregunta de la pantalla, no su nombre.
+    title: /^¿Qué facturas hay para revisar y pagar\?$/,
     url: /\/compras\/facturas(\?|$)/,
   },
   {
     name: "Precios y Carta",
     go: byMenu("Precios y Carta"),
-    title: /Precios y Carta/,
+    // La pregunta con el local: «Precios y Carta» es solo lo que se ve mientras carga.
+    title: /^¿Cómo está la rentabilidad de /,
     url: /\/precios-y-carta(\?|$)/,
   },
   { name: "Inicio", go: byMenu("Inicio"), title: /^Hola, /, url: /\/(\?|$)/ },
