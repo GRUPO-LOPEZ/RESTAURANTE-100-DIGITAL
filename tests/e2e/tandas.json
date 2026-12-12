@@ -1,5 +1,5 @@
 {
-  "_nota": "Reparto de los archivos de tests/e2e en las 4 tandas de Playwright de CI, parejo por duración (medido el 2026-12-12: unos 43 min cada una). Un archivo nuevo se suma a la tanda más corta; lo controla tests/unit/tandas-e2e.test.ts.",
+  "_nota": "Reparto de los archivos de tests/e2e en las 4 tandas de Playwright de CI, parejo por duración (medido el 2026-12-12: unos 43 min cada una). Un archivo nuevo se suma a la tanda más corta; lo controla tests/unit/tandas-e2e.test.ts. rubro-materias-primas va en una tanda sin las specs que crean materias primas antes (cuenta 11 en Verduras).",
   "tandas": [
     [
       "alta-materia-prima.spec.ts",
@@ -31,7 +31,6 @@
       "precios-y-carta.spec.ts",
       "precios.spec.ts",
       "recepcion.spec.ts",
-      "rubro-materias-primas.spec.ts",
       "selector-local.spec.ts",
       "todo-el-sistema.spec.ts"
     ],
@@ -65,6 +64,7 @@
       "recetas.spec.ts",
       "reportes.spec.ts",
       "respuestas.spec.ts",
+      "rubro-materias-primas.spec.ts",
       "rubros-y-materias-primas.spec.ts",
       "subrecetas.spec.ts",
       "ventas.spec.ts"
