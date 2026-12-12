@@ -170,6 +170,21 @@ export function perUseLabel(
   return `$ ${price.toLocaleString("es-AR", { minimumFractionDigits: digits, maximumFractionDigits: digits })} por ${unit}`;
 }
 
+// El aumento promedio de una lista (C3): promedio simple de los artículos con referencia. Sin ninguno, vacío.
+export function averagePct(values: (number | null)[]): { pct: number | null; count: number } {
+  const ok = values.filter((v): v is number => v !== null && Number.isFinite(v));
+  if (ok.length === 0) return { pct: null, count: 0 };
+  return {
+    pct: Math.round((ok.reduce((a, b) => a + b, 0) / ok.length) * 100) / 100,
+    count: ok.length,
+  };
+}
+
+// El % de un aumento para leer: «+10 %», «−3,5 %», «Igual»; sin referencia, «—» (nunca 0 %).
+export function trendLabel(pct: number | null): string {
+  return pct === null ? "—" : changeLabel(pct);
+}
+
 // Los controles de un renglón (los mismos que calcula la base: purchasing.price_line_check).
 export type LineCheck = {
   changePct: number | null;
