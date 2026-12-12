@@ -77,3 +77,14 @@ describe("el esquema de la orden", () => {
     ).toBe(false);
   });
 });
+
+describe("hoja de la orden de compra (C4)", () => {
+  it("arma la condición de pago y el horario, y sin dato dice «—»", async () => {
+    const { paymentTermsText, receivingText } = await import("@/lib/purchase-orders");
+    expect(paymentTermsText({ terms: "account", days: 30 })).toBe("Cuenta corriente a 30 días");
+    expect(paymentTermsText({ terms: "cash", days: 0 })).toBe("Contado");
+    expect(paymentTermsText(null)).toBe("—");
+    expect(receivingText("08:00", "12:00")).toBe("de 08:00 a 12:00");
+    expect(receivingText(null, null)).toBe("—");
+  });
+});

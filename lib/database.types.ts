@@ -10813,6 +10813,7 @@ export type Database = {
           units_per_package: number;
         }[];
       };
+      order_document: { Args: { p_order_id: string }; Returns: Json };
       order_ingredient_search: {
         Args: { p_query: string; p_restaurant_id: string };
         Returns: {
