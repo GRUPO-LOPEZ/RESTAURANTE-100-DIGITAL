@@ -41,6 +41,10 @@ on:
         description: "Con la anterior: solo ensayar (hace todo, lo deshace y no sube fotos)"
         type: boolean
         default: false
+      include_all_migrations:
+        description: "Aplicar también migraciones con número menor a la última publicada (dos PRs fusionados al revés, ADR-0092). Una sola vez"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -130,11 +134,19 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: npx --no-install supabase link --project-ref "${{ steps.target.outputs.project_ref }}"
 
+      # Si un PR con una migración de número menor se fusionó después de otro con número mayor, la base se niega a
+      # aplicarla sola. La casilla la aplica fuera de orden, solo en una corrida manual (ADR-0092).
       - name: Aplicar migraciones nuevas
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: npx --no-install supabase db push --yes
+          INCLUDE_ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.include_all_migrations }}
+        run: |
+          if [ "$INCLUDE_ALL" = "true" ]; then
+            npx --no-install supabase db push --yes --include-all
+          else
+            npx --no-install supabase db push --yes
+          fi
 
       - name: Publicar Edge Functions
         env:

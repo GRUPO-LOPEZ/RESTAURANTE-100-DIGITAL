@@ -45,6 +45,20 @@ jobs:
             exit 1
           fi
 
+      # Una migración nueva lleva un número mayor que la última de main (ADR-0092). Si no, staging se niega a aplicarla
+      # después de las que ya tiene (pasó con M6 y pagar observadas). Se renumera en la rama antes de fusionar.
+      - name: Migraciones nuevas después de las de main
+        if: github.event_name == 'pull_request'
+        run: |
+          last=$(git ls-tree --name-only "origin/${{ github.base_ref }}" supabase/migrations/ | sed 's#.*/##' | sort | tail -1)
+          behind=$(git diff --name-only --diff-filter=A "origin/${{ github.base_ref }}"...HEAD -- supabase/migrations \
+            | sed 's#.*/##' | awk -v last="$last" '$0 <= last' || true)
+          if [ -n "$behind" ]; then
+            echo "::error::Estas migraciones tienen un número menor que la última de main ($last). Renumeralas a uno mayor:"
+            echo "$behind"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -99,7 +113,7 @@ jobs:
     name: Playwright ${{ matrix.tanda }}/4
     runs-on: ubuntu-latest
     # Cada tanda es un cuarto de la suite (hoy, unos 25 minutos de pruebas más la base y el build).
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       # Si una tanda falla, las otras siguen: así se ven todas las fallas de una vez.
       fail-fast: false
