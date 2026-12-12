@@ -36,7 +36,6 @@ export default function ConfiguracionPage({
       title="Configuración"
       heading="¿Con qué reglas se mide cada plato?"
       fill
-      meta={<Badge status="warn">Las casillas amarillas las completa Soy</Badge>}
       actions={
         <Suspense fallback={null}>
           <Actions />
