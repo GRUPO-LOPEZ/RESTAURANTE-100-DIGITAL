@@ -26,10 +26,12 @@ import { getMenus, requireMenu } from "@/lib/auth/session";
 import { UUID, first, formatDate, formatDateTime } from "@/lib/data";
 import {
   PRICE_LIST_STATUS,
+  averagePct,
   checkBadge,
   formatMoney,
   perUseLabel,
   shownStatus,
+  trendLabel,
 } from "@/lib/price-lists";
 import { PriceListRequestActions } from "@/components/price-list-request";
 import {
@@ -276,6 +278,9 @@ async function Detail({
   const over = l.items.filter((i) => i.overThreshold).length;
   const review = l.items.filter((i) => i.review).length;
   const compared = l.items.filter((i) => i.changePct !== null).length;
+  const toCheck = l.items.filter((i) => i.overThreshold || i.review).length;
+  const monthly = averagePct(l.items.map((i) => i.monthlyPct));
+  const yearly = averagePct(l.items.map((i) => i.yearlyPct));
   const notice = NOTICES[first(raw.aviso) ?? ""];
   const request =
     l.status === "accepted" && l.expired ? await getPriceListRequest(l.supplierId) : null;
@@ -334,6 +339,20 @@ async function Detail({
       align: "right",
       mobile: "hidden",
       cell: (i) => <span className="tabular-nums">{i.vatRate.toLocaleString("es-AR")} %</span>,
+    },
+    {
+      key: "monthly",
+      header: "Vs. 1 mes",
+      align: "right",
+      mobile: "line",
+      cell: (i) => <span className="tabular-nums">{trendLabel(i.monthlyPct)}</span>,
+    },
+    {
+      key: "yearly",
+      header: "Vs. 1 año",
+      align: "right",
+      mobile: "hidden",
+      cell: (i) => <span className="tabular-nums">{trendLabel(i.yearlyPct)}</span>,
     },
     {
       key: "change",
@@ -404,23 +423,31 @@ async function Detail({
         />
         <Metric
           compact
-          label="Subas sobre el umbral"
-          value={compared === 0 ? null : over}
+          label="Para revisar"
+          value={compared === 0 ? null : toCheck}
           total={compared}
           missingReason="Sin lista anterior para comparar."
           emptyLabel="Sin datos"
-          status={over === 0 ? "ok" : "warn"}
-          statusLabel={over === 0 ? "Ninguna" : "Para mirar"}
+          comparison={
+            compared === 0 ? undefined : `${over} sobre el umbral · ${review} con precio dudoso`
+          }
+          status={review > 0 ? "bad" : over > 0 ? "warn" : "ok"}
+          statusLabel={toCheck === 0 ? "Ninguno" : "Para revisar"}
         />
         <Metric
           compact
-          label="Precios para revisar"
-          value={compared === 0 ? null : review}
-          total={compared}
-          missingReason="Sin lista anterior para comparar."
+          label="Aumento promedio, 1 mes"
+          value={monthly.pct}
+          unit="%"
+          missingReason="Sin lista vigente hace un mes para comparar."
           emptyLabel="Sin datos"
-          status={review === 0 ? "ok" : "bad"}
-          statusLabel={review === 0 ? "Ninguno" : "Para revisar"}
+          comparison={`1 año: ${trendLabel(yearly.pct)} · ${monthly.count} artículos`}
+          status="none"
+          statusLabel="Sin política"
+          policy={{
+            text: "Promedio simple de los artículos con precio hace un mes. Todavía sin parámetro: se va a comparar con el IPC",
+            where: "más adelante, en Compras → Configuración",
+          }}
         />
         <Metric
           compact
