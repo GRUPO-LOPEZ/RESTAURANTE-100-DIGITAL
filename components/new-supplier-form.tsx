@@ -17,7 +17,7 @@ export function NewSupplierForm() {
         name="name"
         required
         maxLength={120}
-        hint="Como figura en el CUIT. El nombre de fantasía va en la ficha."
+        hint="Como figura en la factura; se guarda en mayúsculas. El nombre de fantasía va en la ficha."
       />
       <FormInput
         id="prov-nuevo-cuit"
