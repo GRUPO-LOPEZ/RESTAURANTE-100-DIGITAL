@@ -125,15 +125,15 @@ test("en la ficha de servicio va grande la medida que da entera; si no, el grama
     item(name)
       .getByText(text)
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  // 100 ml en tazas de 240 no dan una medida entera: el gramaje en grande y la medida abajo.
-  await expect(item("Leche entera")).toContainText(/100\s?ml\s*0,42 taza/);
+  // 100 ml en tazas de 240 no dan una medida entera: el gramaje en grande y la medida abajo, con su capacidad (M9).
+  await expect(item("Leche entera")).toContainText(/100\s?ml\s*0,42 taza de 240 ml/);
   expect(await size("Leche entera", /^100\s?ml$/)).toBeGreaterThan(
-    await size("Leche entera", /^0,42 taza$/),
+    await size("Leche entera", /^0,42 taza de 240 ml$/),
   );
   // 10 ml en cucharaditas de 5 son 2 justas: la medida en grande y el gramaje abajo.
   await page.goto(`/recetas/${uuid(1119)}/fichas?ver=servicio`);
-  await expect(item("Aceite de oliva")).toContainText(/2 cucharaditas\s*10\s?ml/);
-  expect(await size("Aceite de oliva", /^2 cucharaditas$/)).toBeGreaterThan(
+  await expect(item("Aceite de oliva")).toContainText(/2 cucharaditas de 5 ml\s*10\s?ml/);
+  expect(await size("Aceite de oliva", /^2 cucharaditas de 5 ml$/)).toBeGreaterThan(
     await size("Aceite de oliva", /^10\s?ml$/),
   );
 });
