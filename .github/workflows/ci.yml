@@ -113,7 +113,7 @@ jobs:
     name: Playwright ${{ matrix.tanda }}/4
     runs-on: ubuntu-latest
     # Cada tanda es un cuarto de la suite (hoy, unos 25 minutos de pruebas más la base y el build).
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       # Si una tanda falla, las otras siguen: así se ven todas las fallas de una vez.
       fail-fast: false
