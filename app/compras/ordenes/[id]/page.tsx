@@ -131,6 +131,12 @@ async function Actions({ params }: { params: PageProps<"/compras/ordenes/[id]">[
     ["draft", "pending_approval", "sent", "with_news"].includes(o.status);
   return (
     <div className="flex flex-wrap gap-2">
+      <Link
+        href={`/compras/ordenes/${o.id}/imprimir`}
+        className="inline-flex min-h-touch items-center rounded-sm border border-line px-3 text-sm text-ink hover:bg-line/50 desk:min-h-9"
+      >
+        Ver para imprimir
+      </Link>
       {canReceive ? <StartReceiptButton orderId={o.id} number={o.number} resume={false} /> : null}
       {canSend ? (
         <ActionModal
