@@ -1,0 +1,100 @@
+// Tope de velocidad (Prompt 4 de las mejoras, aprobado por Soy el 2026-12-09): desde el clic hasta ver el contenido
+// principal, cada pantalla tarda menos de 1 s en CI, con la base local. Si una no llega, no se sube el tope: se arregla la
+// pantalla o se anota en el PR.
+// «Contenido principal visible»: el título de la pantalla a la vista y ningún esqueleto de carga (components/ui/skeleton.tsx).
+import { expect, test, type Page } from "@playwright/test";
+
+import { login, menuLink } from "./helpers";
+
+const LIMIT_MS = 1000;
+
+type Step = { name: string; go: (page: Page) => Promise<void>; title: RegExp; url: RegExp };
+
+const byMenu = (label: string) => async (page: Page) => {
+  // Visible: Next guarda ocultas las pantallas anteriores, cada una con su menú.
+  await (await menuLink(page, label)).locator("visible=true").first().click();
+};
+
+const STEPS: Step[] = [
+  { name: "Recetas", go: byMenu("Recetas"), title: /^Recetas$/, url: /\/recetas(\?|$)/ },
+  {
+    name: "Ficha de receta",
+    // La primera receta de la lista (visible: Next guarda ocultas las pantallas anteriores).
+    go: (page) =>
+      page.locator('main:visible a[href^="/recetas/"][href*="volver="]').first().click(),
+    title: /./,
+    url: /\/recetas\/[0-9a-f-]{36}/,
+  },
+  {
+    name: "Materias primas",
+    go: byMenu("Materias primas"),
+    title: /^Materias primas$/,
+    url: /\/materias-primas(\?|$)/,
+  },
+  { name: "Costos", go: byMenu("Costos"), title: /cuesta cada receta/, url: /\/costos(\?|$)/ },
+  {
+    name: "Proveedores",
+    go: byMenu("Proveedores"),
+    title: /^Proveedores$/,
+    url: /\/proveedores(\?|$)/,
+  },
+  {
+    name: "Facturas",
+    go: byMenu("Facturas"),
+    title: /^Facturas$/,
+    url: /\/compras\/facturas(\?|$)/,
+  },
+  {
+    name: "Precios y Carta",
+    go: byMenu("Precios y Carta"),
+    title: /Precios y Carta/,
+    url: /\/precios-y-carta(\?|$)/,
+  },
+  { name: "Inicio", go: byMenu("Inicio"), title: /^Hola, /, url: /\/(\?|$)/ },
+];
+
+// Espera el contenido principal: la dirección, el título y ningún esqueleto de carga a la vista.
+async function shown(page: Page, step: Step) {
+  await expect(page).toHaveURL(step.url, { timeout: 30_000 });
+  await expect(page.locator("h1:visible").filter({ hasText: step.title }).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator('[role="status"][aria-busy="true"]:visible')).toHaveCount(0, {
+    timeout: 30_000,
+  });
+}
+
+async function round(page: Page): Promise<{ name: string; ms: number }[]> {
+  const times: { name: string; ms: number }[] = [];
+  for (const step of STEPS) {
+    // Lo que el menú necesita para el clic (abrir un grupo plegado) no cuenta: el reloj arranca en el clic.
+    const start = Date.now();
+    await step.go(page);
+    await shown(page, step);
+    times.push({ name: step.name, ms: Date.now() - start });
+  }
+  return times;
+}
+
+test("cada pantalla principal muestra su contenido en menos de 1 s", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "celular", "El tope se mide en la computadora (ADR-0036).");
+  test.setTimeout(240_000);
+  await login(page, "superadmin@ejemplo.test", { mfa: true });
+  await shown(page, STEPS[STEPS.length - 1]!);
+
+  // La primera vuelta arma cada pantalla por primera vez en el servidor recién levantado: no es lo que vive una persona.
+  const warm = await round(page);
+  testInfo.annotations.push({
+    type: "Primera vuelta (no frena)",
+    description: warm.map((t) => `${t.name}: ${t.ms} ms`).join(" · "),
+  });
+
+  const times = await round(page);
+  testInfo.annotations.push({
+    type: "Tiempos medidos",
+    description: times.map((t) => `${t.name}: ${t.ms} ms`).join(" · "),
+  });
+  for (const t of times) {
+    expect.soft(t.ms, `${t.name}: ${t.ms} ms (tope ${LIMIT_MS} ms)`).toBeLessThan(LIMIT_MS);
+  }
+});
