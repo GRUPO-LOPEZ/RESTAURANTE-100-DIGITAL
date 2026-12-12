@@ -8,6 +8,9 @@ export const RECIPE_CARDS = [
   { key: "procedimiento", label: "Procedimiento", purpose: "paso a paso" },
 ] as const;
 
+// Hasta 5 fotos por versión de receta (M9 de la revisión de Soy): la base lo controla en recipes.add_media.
+export const RECIPE_PHOTO_LIMIT = 5;
+
 export type RecipeCardKey = (typeof RECIPE_CARDS)[number]["key"];
 
 /** La ficha de la dirección (?ver=). Cualquier otra cosa es la Completa. */

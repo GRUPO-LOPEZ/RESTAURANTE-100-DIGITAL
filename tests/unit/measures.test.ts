@@ -94,6 +94,8 @@ describe("cómo se lee", () => {
     expect(measureWithContent(48, "Nido de pasta", 120, "g")).toBe("48 nidos de pasta de 120 g");
     expect(measureWithContent(4, "GN 1/1", 2, "unit")).toBe("4 × GN 1/1 de 2 u");
     expect(measureWithContent(4, "Nido", null, null)).toBe("4 nidos");
+    // La ficha de Servicio (M9): la medida con la que se sirve, con su capacidad.
+    expect(measureWithContent(1, "Cucharón", 120, "ml")).toBe("1 cucharón de 120 ml");
     expect(measureWithContent(null, "Nido", 120, "g")).toBeNull();
   });
 
