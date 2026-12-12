@@ -196,3 +196,24 @@ test("Rubros: «¿Va a recetas?» es un sí/no de un clic que se guarda con moti
   }
   await axe(page);
 });
+
+// C3: el aumento contra la lista vigente hace un mes y hace un año. En el seed no hay listas tan viejas: se ve «Sin
+// datos» con su motivo y «—» en cada renglón, nunca 0 %. El cálculo con referencias lo prueba la pgTAP 495.
+test("la ficha muestra el aumento mensual e interanual, y sin referencia dice «Sin datos»", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "La tabla completa es de la computadora (ADR-0036).");
+  await login(page, COMPRAS, { mfa: true });
+  await page.goto("/listas-de-precios/00000000-0000-4000-8000-000000001302");
+  await expect(page.getByRole("columnheader", { name: "Vs. 1 mes" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Vs. 1 año" })).toBeVisible();
+  await expect(page.getByText("Aumento promedio, 1 mes")).toBeVisible();
+  await expect(page.getByText("Sin lista vigente hace un mes para comparar.")).toBeVisible();
+  await expect(page.getByText(/Para revisar/)).toBeVisible();
+  const scroll = await page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
+  expect(scroll).toBeLessThanOrEqual(0);
+  await axe(page);
+});

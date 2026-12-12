@@ -11049,6 +11049,17 @@ export type Database = {
           total: number;
         }[];
       };
+      price_list_trends: {
+        Args: { p_price_list_id: string };
+        Returns: {
+          month_ref_price: number;
+          monthly_pct: number;
+          net_price: number;
+          purchase_product_id: string;
+          year_ref_price: number;
+          yearly_pct: number;
+        }[];
+      };
       purchasing_dashboard: { Args: { p_restaurant_id?: string }; Returns: Json };
       qty_text: { Args: { p_value: number }; Returns: string };
       raise_friendly: {

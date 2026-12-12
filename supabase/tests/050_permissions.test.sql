@@ -103,7 +103,7 @@ select is(
         'purchasing.net_list_price', 'purchasing.normalize_name', 'purchasing.normalize_sku',
         'purchasing.order_catalog', 'purchasing.order_lines',
         'purchasing.order_list', 'purchasing.order_receipts', 'purchasing.order_supplier_counts', 'purchasing.order_supplier_info', 'purchasing.payable_invoices', 'purchasing.payment_order_detail', 'purchasing.payment_order_list', 'purchasing.payment_order_supplier_counts', 'purchasing.payment_schedule_list', 'purchasing.payment_supplier_counts', 'purchasing.pending_unmapped_count', 'purchasing.price_list_changes', 'purchasing.price_list_expired',
-        'purchasing.price_list_list', 'purchasing.price_list_preview', 'purchasing.price_list_request', 'purchasing.price_list_supplier_counts', 'purchasing.purchasing_dashboard', 'purchasing.receipt_detail', 'purchasing.receivable_orders',
+        'purchasing.price_list_list', 'purchasing.price_list_preview', 'purchasing.price_list_request', 'purchasing.price_list_supplier_counts', 'purchasing.price_list_trends', 'purchasing.purchasing_dashboard', 'purchasing.receipt_detail', 'purchasing.receivable_orders',
         'purchasing.receivable_suppliers', 'purchasing.record_order_news', 'purchasing.register_payment', 'purchasing.register_payment_order', 'purchasing.request_lower_po_approval', 'purchasing.resolve_article',
         'purchasing.run_invoice_checks', 'purchasing.save_invoice', 'purchasing.save_order_draft', 'purchasing.save_supplier_sheet', 'purchasing.set_supplier_active',
         'purchasing.start_receipt', 'purchasing.start_receipt_without_order', 'purchasing.submit_order', 'purchasing.supplier_account', 'purchasing.supplier_list', 'purchasing.supplier_rubro_counts',

@@ -66,6 +66,9 @@ export type PriceListItem = {
   net: number | null;
   previousNet: number | null;
   changePct: number | null;
+  // C3: contra la lista vigente un mes y un año antes (purchasing.price_list_trends); vacío sin referencia.
+  monthlyPct: number | null;
+  yearlyPct: number | null;
   // Los controles (ADR-0071): si la suba pasa el umbral de Dirección, «Revisar» a 10 veces y el precio por unidad de uso.
   overThreshold: boolean;
   review: boolean;
@@ -124,10 +127,16 @@ const changeRow = z.object({
   per_use_unit: z.string().nullable(),
 });
 
+const trendRow = z.object({
+  purchase_product_id: z.string(),
+  monthly_pct: z.coerce.number().nullable(),
+  yearly_pct: z.coerce.number().nullable(),
+});
+
 export async function getPriceListDetail(id: string): Promise<PriceListDetail | null> {
   const supabase = await createClient();
   const purchasing = supabase.schema("purchasing");
-  const [list, items, changes, attachments] = await Promise.all([
+  const [list, items, changes, attachments, trends] = await Promise.all([
     purchasing
       .from("price_lists")
       .select(
@@ -148,8 +157,9 @@ export async function getPriceListDetail(id: string): Promise<PriceListDetail | 
       .select("id, storage_path, page")
       .eq("source_id", id)
       .order("page"),
+    purchasing.rpc("price_list_trends", { p_price_list_id: id }),
   ]);
-  if (list.error || items.error || changes.error || attachments.error)
+  if (list.error || items.error || changes.error || attachments.error || trends.error)
     failed("la lista de precios");
   if (!list.data) return null;
   const [supplier, expired, chain] = await Promise.all([
@@ -171,7 +181,10 @@ export async function getPriceListDetail(id: string): Promise<PriceListDetail | 
   if (supplier.error || expired.error || chain.error) failed("la lista de precios");
   const parsedItems = z.array(itemRow).safeParse(items.data);
   const parsedChanges = z.array(changeRow).safeParse(changes.data);
-  if (!parsedItems.success || !parsedChanges.success) failed("la lista de precios");
+  const parsedTrends = z.array(trendRow).safeParse(trends.data);
+  if (!parsedItems.success || !parsedChanges.success || !parsedTrends.success)
+    failed("la lista de precios");
+  const trendBy = new Map(parsedTrends.data.map((t) => [t.purchase_product_id, t]));
   // La variación sale por renglón y en el mismo orden: se cruzan por producto y nombre.
   // Enlaces firmados por 5 minutos para abrir cada archivo (Storage controla que la sesión lo pueda leer).
   const files = await Promise.all(
@@ -217,6 +230,12 @@ export async function getPriceListDetail(id: string): Promise<PriceListDetail | 
         net: c?.net_price ?? null,
         previousNet: c?.previous_net_price ?? null,
         changePct: c?.change_pct ?? null,
+        monthlyPct: i.purchase_product_id
+          ? (trendBy.get(i.purchase_product_id)?.monthly_pct ?? null)
+          : null,
+        yearlyPct: i.purchase_product_id
+          ? (trendBy.get(i.purchase_product_id)?.yearly_pct ?? null)
+          : null,
         overThreshold: c?.over_threshold ?? false,
         review: c?.review ?? false,
         perUsePrice: c?.per_use_price ?? null,
