@@ -32,7 +32,8 @@
       "precios.spec.ts",
       "recepcion.spec.ts",
       "selector-local.spec.ts",
-      "todo-el-sistema.spec.ts"
+      "todo-el-sistema.spec.ts",
+      "velocidad.spec.ts"
     ],
     [
       "admin.spec.ts",
