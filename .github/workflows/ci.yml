@@ -178,7 +178,7 @@ jobs:
 
       # La base ya está recién creada: el arranque de Playwright no la vuelve a recrear.
       - name: Pruebas de flujos y accesibilidad (Playwright + axe)
-        run: npm run test:e2e -- --shard=${{ matrix.tanda }}/4 --reporter=blob,github
+        run: npm run test:e2e -- $(node -e "console.log(require('./tests/e2e/tandas.json').tandas[process.argv[1]-1].map(f=>'e2e/'+f).join(' '))" ${{ matrix.tanda }}) --reporter=blob,github
         env:
           E2E_SKIP_RESET: "1"
 
