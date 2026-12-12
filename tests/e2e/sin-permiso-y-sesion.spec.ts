@@ -18,21 +18,28 @@ async function axe(page: Page) {
 }
 
 // Simula 8 horas sin uso: la marca de actividad, nueve horas atrás. Devuelve una pestaña nueva.
-// La vieja se cierra antes de mover la marca: si no, un pedido suyo en segundo plano (la precarga de los enlaces del
-// menú, que en GitHub llega tarde) pasa por el proxy después y vuelve a poner «actividad ahora».
+// Un pedido de la pestaña vieja que ya estaba en camino (la precarga de los enlaces del menú, que en GitHub llega
+// tarde) pasa por el proxy después y vuelve a poner «actividad ahora», aunque la pestaña se cierre. Por eso: la vieja
+// no manda nada más y se cierra, y la marca se vuelve a poner hasta que un segundo después siga siendo la nuestra.
 async function idleFor9Hours(page: Page): Promise<Page> {
   const base = new URL(page.url());
   const context = page.context();
   const fresh = await context.newPage();
+  await page.route("**/*", (route) => route.abort());
   await page.close();
-  await context.addCookies([
-    {
-      name: "lf-actividad",
-      value: String(Date.now() - 9 * 60 * 60 * 1000),
-      // La misma cookie que puso el servidor (sin dominio): con dominio serían dos con el mismo nombre.
-      url: base.origin,
-    },
-  ]);
+  const value = String(Date.now() - 9 * 60 * 60 * 1000);
+  await expect
+    .poll(
+      async () => {
+        // La misma cookie que puso el servidor (sin dominio): con dominio serían dos con el mismo nombre.
+        await context.addCookies([{ name: "lf-actividad", value, url: base.origin }]);
+        await fresh.waitForTimeout(1000);
+        const cookies = await context.cookies(base.origin);
+        return cookies.filter((c) => c.name === "lf-actividad").map((c) => c.value);
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([value]);
   return fresh;
 }
 
