@@ -100,6 +100,18 @@ async function Actions({
   );
 }
 
+// El tipo en un renglón y el número entero en otro: nunca se parte en tres (el guion de «0001-00002002» no corta).
+function InvoiceLabel({ label }: { label: string }) {
+  const at = label.lastIndexOf(" ");
+  if (at < 0) return <span className="whitespace-nowrap">{label}</span>;
+  return (
+    <span>
+      <span className="whitespace-nowrap">{label.slice(0, at)}</span>{" "}
+      <span className="block whitespace-nowrap">{label.slice(at + 1)}</span>
+    </span>
+  );
+}
+
 const PATH = "/compras/facturas";
 
 async function Invoices({
@@ -190,7 +202,7 @@ async function Invoices({
           href={`/compras/facturas/${r.id}?volver=${encodeURIComponent(here)}`}
           className="inline-flex min-h-touch items-center font-medium text-primary tabular-nums underline-offset-4 hover:underline desk:min-h-0"
         >
-          {invoiceLabel(r.invoice_class, r.point_of_sale, r.number)}
+          <InvoiceLabel label={invoiceLabel(r.invoice_class, r.point_of_sale, r.number)} />
         </Link>
       ),
     },
@@ -243,26 +255,22 @@ async function Invoices({
       },
     },
     {
-      key: "failed",
-      header: "Qué no pasó",
-      mobile: "hidden",
-      wrap: "narrow",
-      // Una conforme que no pasó el control la dio por conforme otra persona, a mano: se dice eso.
-      cell: (r) =>
-        r.failed.length === 0 ? (
-          <span className="text-ink-muted">—</span>
-        ) : ["approved", "released", "paid"].includes(r.status) ? (
-          <span className="text-sm text-ink">Conforme a mano</span>
-        ) : (
-          <span className="text-sm text-ink">{failedLabel(r.failed)}</span>
-        ),
-    },
-    {
       key: "status",
       header: "Estado",
       mobile: "status",
+      // Con lo que no pasó el control debajo: una columna menos y la tabla entra sin cortarse (revisión de Soy).
       cell: (r) => (
-        <Badge status={INVOICE_STATUS[r.status].status}>{INVOICE_STATUS[r.status].label}</Badge>
+        <div className="flex flex-col items-start gap-1">
+          <Badge status={INVOICE_STATUS[r.status].status}>{INVOICE_STATUS[r.status].label}</Badge>
+          {r.failed.length === 0 ? null : (
+            <span className="text-sm text-ink">
+              {/* Una conforme que no pasó el control la dio por conforme otra persona, a mano: se dice eso. */}
+              {["approved", "released", "paid"].includes(r.status)
+                ? "Conforme a mano"
+                : failedLabel(r.failed)}
+            </span>
+          )}
+        </div>
       ),
     },
   ];
