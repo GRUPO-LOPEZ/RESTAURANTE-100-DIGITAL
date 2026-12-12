@@ -19,9 +19,14 @@ const STEPS: Step[] = [
   { name: "Recetas", go: byMenu("Recetas"), title: /^Recetas$/, url: /\/recetas(\?|$)/ },
   {
     name: "Ficha de receta",
-    // La primera receta de la lista (visible: Next guarda ocultas las pantallas anteriores).
+    // La primera receta que se ve: Next guarda ocultas las pantallas anteriores, y la tabla tiene también la vista
+    // de celular (tarjetas), oculta en la computadora.
     go: (page) =>
-      page.locator('main:visible a[href^="/recetas/"][href*="volver="]').first().click(),
+      page
+        .locator('main a[href^="/recetas/"][href*="volver="]')
+        .locator("visible=true")
+        .first()
+        .click(),
     title: /./,
     url: /\/recetas\/[0-9a-f-]{36}/,
   },
