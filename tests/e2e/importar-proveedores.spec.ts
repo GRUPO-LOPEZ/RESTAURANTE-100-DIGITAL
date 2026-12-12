@@ -146,8 +146,9 @@ test.describe("en la computadora", () => {
     await page.getByLabel("Buscar").fill(stamp);
     await page.getByLabel("Buscar").press("Enter");
     const table = page.getByRole("table", { name: "Proveedores" }).locator("visible=true");
-    await expect(table).toContainText(uno.name);
-    await expect(table).toContainText(dos.name);
+    // La razón social se guarda en mayúsculas, como en la factura (C7).
+    await expect(table).toContainText(uno.name.toUpperCase());
+    await expect(table).toContainText(dos.name.toUpperCase());
 
     // Subir la misma planilla de nuevo: se omiten los dos.
     await page.goto("/proveedores/importar");
