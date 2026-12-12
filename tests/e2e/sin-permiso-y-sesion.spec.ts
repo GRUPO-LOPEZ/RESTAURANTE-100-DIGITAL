@@ -17,19 +17,30 @@ async function axe(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-// Simula 8 horas sin uso: la marca de actividad, nueve horas atrás.
-async function idleFor9Hours(page: Page) {
-  // Que no quede una respuesta en camino que renueve la marca después de moverla.
-  await page.waitForLoadState("networkidle");
+// Simula 8 horas sin uso: la marca de actividad, nueve horas atrás. Devuelve una pestaña nueva.
+// Un pedido de la pestaña vieja que ya estaba en camino (la precarga de los enlaces del menú, que en GitHub llega
+// tarde) pasa por el proxy después y vuelve a poner «actividad ahora», aunque la pestaña se cierre. Por eso: la vieja
+// no manda nada más y se cierra, y la marca se vuelve a poner hasta que un segundo después siga siendo la nuestra.
+async function idleFor9Hours(page: Page): Promise<Page> {
   const base = new URL(page.url());
-  await page.context().addCookies([
-    {
-      name: "lf-actividad",
-      value: String(Date.now() - 9 * 60 * 60 * 1000),
-      // La misma cookie que puso el servidor (sin dominio): con dominio serían dos con el mismo nombre.
-      url: base.origin,
-    },
-  ]);
+  const context = page.context();
+  const fresh = await context.newPage();
+  await page.route("**/*", (route) => route.abort());
+  await page.close();
+  const value = String(Date.now() - 9 * 60 * 60 * 1000);
+  await expect
+    .poll(
+      async () => {
+        // La misma cookie que puso el servidor (sin dominio): con dominio serían dos con el mismo nombre.
+        await context.addCookies([{ name: "lf-actividad", value, url: base.origin }]);
+        await fresh.waitForTimeout(1000);
+        const cookies = await context.cookies(base.origin);
+        return cookies.filter((c) => c.name === "lf-actividad").map((c) => c.value);
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([value]);
+  return fresh;
 }
 
 test("sin permiso: dice la pantalla, el permiso y a quién pedírselo", async ({ page }) => {
@@ -52,10 +63,10 @@ test("sin permiso: dice la pantalla, el permiso y a quién pedírselo", async ({
 });
 
 test("a las 8 horas sin uso se bloquea y se desbloquea con la contraseña, sin el código", async ({
-  page,
+  page: first,
 }) => {
-  await login(page, "compras@ejemplo.test", { mfa: true });
-  await idleFor9Hours(page);
+  await login(first, "compras@ejemplo.test", { mfa: true });
+  const page = await idleFor9Hours(first);
   await page.goto("/compras/pagos");
   await expect(page).toHaveURL(/\/bloqueada\?volver=%2Fcompras%2Fpagos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sesión bloqueada" })).toBeVisible();
@@ -85,10 +96,10 @@ test("a las 8 horas sin uso se bloquea y se desbloquea con la contraseña, sin e
 });
 
 test("«Salir» desde la pantalla bloqueada cierra todo y al volver pide el código", async ({
-  page,
+  page: first,
 }) => {
-  await login(page, "compras@ejemplo.test", { mfa: true });
-  await idleFor9Hours(page);
+  await login(first, "compras@ejemplo.test", { mfa: true });
+  const page = await idleFor9Hours(first);
   await page.goto("/");
   await expect(page).toHaveURL(/\/bloqueada/);
   await page.getByRole("button", { name: "Salir" }).click();
