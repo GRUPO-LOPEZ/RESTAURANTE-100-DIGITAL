@@ -5,6 +5,7 @@ import { Settings, Tags, Upload } from "lucide-react";
 import { AppShell, Loading } from "@/components/app-shell";
 import { NewRecipeForm } from "@/components/new-recipe-form";
 import { NewRecipeModal } from "@/components/new-recipe-modal";
+import { PrintManyDialog } from "@/components/recipe-cards/print-many-dialog";
 import { SegmentedLinks } from "@/components/rubro-filter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import { RELIABILITY, type Reliability } from "@/lib/cost-labels";
 import { getCostsByRecipe, resolveCostPlace } from "@/lib/costs";
 import { first, uuidOrUndefined } from "@/lib/data";
 import { listHref, parseList, plainParams } from "@/lib/list-params";
+import { PRINT_MANY_LIMIT } from "@/lib/print-many";
 import { formatMoney } from "@/lib/money";
 import {
   RECIPE_SORT_KEYS,
@@ -160,7 +162,19 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
     sort: RECIPE_SORT_KEYS.find((k) => k === list.sort),
     desc: list.dir === "desc",
   };
-  const [{ rows, total }, menus] = await Promise.all([getRecipes(filter), getMenus()]);
+  // Para «Imprimir varias» (M8): las del mismo filtro con versión vigente, desde la primera, hasta el tope.
+  const [{ rows, total }, menus, printable] = await Promise.all([
+    getRecipes(filter),
+    getMenus(),
+    getRecipes({
+      ...filter,
+      status: "current",
+      page: 0,
+      size: PRINT_MANY_LIMIT,
+      sort: "name",
+      desc: false,
+    }),
+  ]);
   const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
   const costs: Record<string, RecipeCost> | null = costPlace
     ? Object.fromEntries(
@@ -317,9 +331,18 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
         </FilterBar>
       </div>
       <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
-        <CardTitle className="tabular-nums">
-          {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
-        </CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="tabular-nums">
+            {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
+          </CardTitle>
+          <PrintManyDialog
+            recipes={printable.rows
+              .filter((r) => r.isActive)
+              .map((r) => ({ id: r.id, name: r.name, code: r.code }))}
+            more={printable.total > PRINT_MANY_LIMIT}
+            back={here}
+          />
+        </div>
         <Tabs
           label="Estado de las recetas"
           items={STATUS_TABS.map((t) => ({
