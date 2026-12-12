@@ -10,6 +10,7 @@ import { ApprovalPriceImpact } from "@/components/approval-price-impact";
 import { Badge, type BadgeStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
+import { ScrollFocus } from "@/components/ui/scroll-focus";
 import { EmptyState } from "@/components/ui/kpi";
 import {
   FIELD_LABELS,
@@ -42,6 +43,7 @@ const STATUS: Record<InboxRow["status"], { label: string; status: BadgeStatus }>
 export default function AprobacionesPage() {
   return (
     <AppShell
+      fill
       actions={
         <Suspense fallback={null}>
           <MarkRead />
@@ -93,8 +95,15 @@ async function Inbox() {
       .filter((id): id is string => typeof id === "string"),
   );
 
+  // La página queda quieta y la lista se desplaza por dentro (criterio 1 de Soy, ADR-0051): con muchas solicitudes la
+  // pantalla llegaba a miles de píxeles.
   return (
-    <>
+    <div
+      role="region"
+      aria-label="Solicitudes"
+      className="relative flex flex-col gap-6 desk:min-h-0 desk:flex-[1_1_0px] desk:overflow-y-auto"
+    >
+      <ScrollFocus />
       {/* Primero lo que espera una decisión; después los avisos y lo resuelto. */}
       {pending.length === 0 && resolved.length === 0 ? (
         <>
@@ -138,7 +147,7 @@ async function Inbox() {
           ) : null}
         </>
       )}
-    </>
+    </div>
   );
 }
 
