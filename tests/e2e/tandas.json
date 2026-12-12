@@ -26,6 +26,7 @@
       "layout.spec.ts",
       "listas-de-precios.spec.ts",
       "materias-primas.spec.ts",
+      "orden-de-compra-imprimir.spec.ts",
       "orden-de-pago.spec.ts",
       "ordenes-de-compra.spec.ts",
       "precios-y-carta.spec.ts",
