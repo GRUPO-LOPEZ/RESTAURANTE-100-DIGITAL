@@ -6,7 +6,7 @@ import { Badge, type BadgeStatus } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
 import { Tile } from "@/components/ui/tile";
 import { formatDate } from "@/lib/data";
-import { measureText } from "@/lib/measures";
+import { measureText, measureWithContent } from "@/lib/measures";
 import {
   ALLERGEN_LABELS,
   BASIS_LABELS,
@@ -22,6 +22,7 @@ import {
   recipeCardHref,
   serviceAmount,
   type RecipeCardKey,
+  RECIPE_PHOTO_LIMIT,
 } from "@/lib/recipe-cards";
 import type { KitchenCard, PhotoSet, RecipePhoto } from "@/lib/recipes";
 import { amountText, spoonEquivalent } from "@/lib/scaling-units";
@@ -325,7 +326,13 @@ export function ServiceCard({ card }: { card: KitchenCard }) {
           {card.components.map((c) => {
             const { big, small } = serviceAmount({
               count: c.measure_count,
-              measure: measureText(c.measure_count, c.measure_name),
+              // Con su capacidad, si la tiene: «1 cucharón de 120 ml» (M9 de la revisión de Soy).
+              measure: measureWithContent(
+                c.measure_count,
+                c.measure_name,
+                c.measure_content,
+                c.measure_unit,
+              ),
               amount: amountText(lineAmount(c)),
               equivalent: spoonEquivalent(lineAmount(c)),
             });
@@ -368,7 +375,8 @@ export function PhotoCard({ photos }: { photos: PhotoSet }) {
           : "Se agregan en la ficha de la receta, antes de publicarla."}
       </EmptyState>
     );
-  const others = photos.photos.filter((p) => p.id !== photo.id);
+  // La principal y hasta 4 más (M9: hasta 5 por versión; una versión vieja con más muestra las primeras).
+  const others = photos.photos.filter((p) => p.id !== photo.id).slice(0, RECIPE_PHOTO_LIMIT - 1);
   return (
     <div
       className={cn(
@@ -389,7 +397,7 @@ export function PhotoCard({ photos }: { photos: PhotoSet }) {
       </figure>
       {others.length > 0 ? (
         <Tile title="Más fotos" scroll className={cn(PAPER_TILE, "print:mt-4")}>
-          <ul className="grid gap-4 print:grid-cols-3" aria-label="Más fotos">
+          <ul className="grid gap-4 print:grid-cols-4" aria-label="Más fotos">
             {others.map((p) => (
               <li key={p.id} className="flex flex-col gap-1 print:break-inside-avoid">
                 <RecipePhotoImage url={p.url} alt={photoAlt(p)} />

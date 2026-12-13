@@ -7,6 +7,7 @@ import { RecipePhotoImage } from "@/components/recipe-photo-image";
 import { RecipePhotoUpload } from "@/components/recipe-photo-upload";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
+import { RECIPE_PHOTO_LIMIT } from "@/lib/recipe-cards";
 import { MEDIA_KIND_LABELS } from "@/lib/recipe-format";
 import type { PhotoSet } from "@/lib/recipes";
 
@@ -16,7 +17,7 @@ export function PhotoCarousel({
   id,
   recipeId,
   set,
-  canAdd,
+  canAdd: canDraft,
   hint,
   compact = false,
 }: {
@@ -34,6 +35,10 @@ export function PhotoCarousel({
   const [index, setIndex] = useState(0);
   const [adding, setAdding] = useState(false);
   const total = set.photos.length;
+  // Hasta 5 fotos por versión (M9): con 5, no se ofrece agregar otra (la base tampoco la acepta).
+  const full = total >= RECIPE_PHOTO_LIMIT;
+  const canAdd = canDraft && !full;
+  const fullText = `Hasta ${RECIPE_PHOTO_LIMIT} fotos: quitá una para agregar otra.`;
   const photo = set.photos[Math.min(index, Math.max(total - 1, 0))];
   const kind = photo ? MEDIA_KIND_LABELS[photo.kind] : "";
   const addModal = (trigger: React.ReactNode) => (
@@ -105,6 +110,16 @@ export function PhotoCarousel({
             </Button>
           </>
         ) : null}
+        {/* Con 5 fotos el «+» se va: en su lugar, el tope a la vista y con su motivo (M9). */}
+        {canDraft && full ? (
+          <span
+            title={fullText}
+            className="absolute top-1 right-1 rounded-sm bg-surface px-1 text-xs font-medium text-ink tabular-nums"
+          >
+            {RECIPE_PHOTO_LIMIT}/{RECIPE_PHOTO_LIMIT}
+            <span className="sr-only"> fotos. {fullText}</span>
+          </span>
+        ) : null}
         {photo && canAdd ? (
           <Button
             type="button"
@@ -174,6 +189,8 @@ export function PhotoCarousel({
               Agregar foto
             </Button>,
           )
+        ) : canDraft && full ? (
+          <span className="text-sm text-ink-muted">{fullText}</span>
         ) : hint ? (
           <span className="text-sm text-ink-muted">{hint}</span>
         ) : null}
