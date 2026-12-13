@@ -132,7 +132,7 @@ select is(pg_temp.q(pg_temp.u(409), format('select purchasing.price_list_preview
 -- ---------------------------------------------------------------------------
 -- 3. Cargar con un artículo elegido a mano y aceptar con un precio en «Revisar»
 -- ---------------------------------------------------------------------------
-select is(pg_temp.msg(pg_temp.u(408), format($s$select purchasing.create_price_list(%L, recipes.today(), recipes.today(),
+select is(pg_temp.msg(pg_temp.u(408), format($s$select purchasing.create_price_list(%L, (now() at time zone 'America/Argentina/Buenos_Aires')::date, (now() at time zone 'America/Argentina/Buenos_Aires')::date,
             '[{"name": "Otro", "list_price": 100, "vat_rate": 21, "purchase_product_id": "%s"}]', null, 'Prueba')$s$,
             pg_temp.u(902), pg_temp.k('ajeno'))),
           'Ese artículo no es de este proveedor.', 'la carga rechaza un artículo de otro proveedor');
