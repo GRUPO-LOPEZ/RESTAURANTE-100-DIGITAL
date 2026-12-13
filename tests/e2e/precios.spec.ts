@@ -183,7 +183,7 @@ test("«Proponer precio»: cinco datos, el resto en «Más datos», con sus valo
   await expect(more).not.toHaveAttribute("open", "");
   // Lo que va a viajar se lee sin abrir: el proveedor del producto. El comprobante y el IVA, a la vista (M4): la
   // cebolla es de Verduras y frutas, al 10,5 %.
-  await expect(more.locator("summary")).toContainText("Verdulería Demo");
+  await expect(more.locator("summary")).toContainText("VERDULERÍA DEMO");
   await expect(panel.getByRole("radio", { name: "Con factura" })).toBeChecked();
   await expect(panel.locator("#precio-iva")).toHaveValue("10.5");
   await expect(
@@ -246,7 +246,7 @@ test("dos propuestas seguidas: la segunda también lleva la alícuota y el prove
   const summary = panel.locator("details").filter({ hasText: "Más datos" }).locator("summary");
   const first = panel.getByRole("group", { name: "Qué producto" }).locator("label").first();
   await first.click();
-  await expect(summary).toContainText(/Verdulería Demo/);
+  await expect(summary).toContainText(/VERDULERÍA DEMO/);
   const said = await summary.textContent();
   await pickChoice(panel, "Para quién vale", "La marca Demo Café");
   await panel.locator("#precio-envase").fill("12.345");
