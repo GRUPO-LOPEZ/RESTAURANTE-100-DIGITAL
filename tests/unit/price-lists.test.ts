@@ -125,3 +125,17 @@ describe("el esquema de la grilla", () => {
     expect(priceListSchema.safeParse({ ...base, reason: "x" }).success).toBe(false);
   });
 });
+
+describe("aumentos de una lista (C3)", () => {
+  it("promedia solo los artículos con referencia", async () => {
+    const { averagePct } = await import("@/lib/price-lists");
+    expect(averagePct([10, null, 20])).toEqual({ pct: 15, count: 2 });
+    expect(averagePct([null, null])).toEqual({ pct: null, count: 0 });
+  });
+  it("sin referencia muestra «—», nunca 0 %", async () => {
+    const { trendLabel } = await import("@/lib/price-lists");
+    expect(trendLabel(null)).toBe("—");
+    expect(trendLabel(10)).toBe("+10 %");
+    expect(trendLabel(0)).toBe("Igual");
+  });
+});

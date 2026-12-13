@@ -10813,6 +10813,7 @@ export type Database = {
           units_per_package: number;
         }[];
       };
+      order_document: { Args: { p_order_id: string }; Returns: Json };
       order_ingredient_search: {
         Args: { p_query: string; p_restaurant_id: string };
         Returns: {
@@ -11047,6 +11048,17 @@ export type Database = {
           supplier_id: string;
           supplier_name: string;
           total: number;
+        }[];
+      };
+      price_list_trends: {
+        Args: { p_price_list_id: string };
+        Returns: {
+          month_ref_price: number;
+          monthly_pct: number;
+          net_price: number;
+          purchase_product_id: string;
+          year_ref_price: number;
+          yearly_pct: number;
         }[];
       };
       purchasing_dashboard: { Args: { p_restaurant_id?: string }; Returns: Json };
