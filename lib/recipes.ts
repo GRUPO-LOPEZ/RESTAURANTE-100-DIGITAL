@@ -263,6 +263,9 @@ export type RecipesFilter = {
   // Orden por columna: "name", "code" o "type"; desc invierte.
   sort?: (typeof RECIPE_SORT_KEYS)[number];
   desc?: boolean;
+  // Quien ya sabe el total (los botones de tipo lo cuentan con el mismo filtro) evita el segundo conteo: en la base
+  // cada lectura de recetas paga las políticas por sesión. El total que vuelve es 0 y no se debe usar.
+  skipCount?: boolean;
 };
 
 export const RECIPE_SORT_KEYS = ["name", "code", "type"] as const;
@@ -314,7 +317,7 @@ export async function getRecipes(
     .from("recipes")
     .select(
       "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(version_number, status)",
-      { count: "exact" },
+      filter.skipCount ? undefined : { count: "exact" },
     )
     .order(SORT_COLUMN[filter.sort ?? "name"], { ascending: !filter.desc })
     .order("id")
