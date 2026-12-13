@@ -195,8 +195,13 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
     sort: RECIPE_SORT_KEYS.find((k) => k === list.sort),
     desc: list.dir === "desc",
   };
-  const [{ rows, total }, menus] = await Promise.all([getRecipes(filter), getMenus()]);
-  const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
+  // El local de costos se pide a la vez que la lista (no después): una espera menos. Solo se usa con permiso de costos.
+  const [{ rows, total }, menus, costResolved] = await Promise.all([
+    getRecipes(filter),
+    getMenus(),
+    resolveCostPlace(session.user_id),
+  ]);
+  const costPlace = menus.costs ? costResolved.place : null;
   const costs: Record<string, RecipeCost> | null = costPlace
     ? Object.fromEntries(
         await getCostsByRecipe(
