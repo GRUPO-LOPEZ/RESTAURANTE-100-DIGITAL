@@ -1106,6 +1106,9 @@ export type KitchenCard = {
     notes: string | null;
     measure_count: number | null;
     measure_name: string | null;
+    // Lo que contiene la medida práctica ("cucharón de 120 ml"), si se cargó.
+    measure_content: number | null;
+    measure_unit: string | null;
   }[];
   steps: {
     number: number;
