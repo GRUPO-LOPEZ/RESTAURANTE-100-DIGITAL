@@ -93,12 +93,12 @@ select is(pg_temp.match(408, format('select supplier_id as id, total from purcha
                         pg_temp.orders(format(', p_restaurant_id => %L', pg_temp.u(201))), 1),
           'ok', 'órdenes: Compras, un local');
 select is(pg_temp.match(408, format('select supplier_id as id, total from purchasing.order_supplier_counts(p_from => %L, p_to => %L)',
-                                    (select min(created_at)::date from purchasing.purchase_orders), (select max(created_at)::date from purchasing.purchase_orders)),
+                                    (select min((created_at at time zone 'America/Argentina/Buenos_Aires')::date) from purchasing.purchase_orders), (select max((created_at at time zone 'America/Argentina/Buenos_Aires')::date) from purchasing.purchase_orders)),
                         pg_temp.orders(format(', p_from => %L, p_to => %L',
-                                              (select min(created_at)::date from purchasing.purchase_orders), (select max(created_at)::date from purchasing.purchase_orders))), 5),
+                                              (select min((created_at at time zone 'America/Argentina/Buenos_Aires')::date) from purchasing.purchase_orders), (select max((created_at at time zone 'America/Argentina/Buenos_Aires')::date) from purchasing.purchase_orders))), 5),
           'ok', 'órdenes: Compras, entre fechas');
 select is(pg_temp.q(pg_temp.u(408), format('select count(*) from purchasing.order_supplier_counts(p_to => %L)',
-                                           (select min(created_at)::date - 1 from purchasing.purchase_orders))),
+                                           (select min((created_at at time zone 'America/Argentina/Buenos_Aires')::date) - 1 from purchasing.purchase_orders))),
           '0', 'órdenes: antes de la primera, ninguna');
 select is(pg_temp.q(pg_temp.u(404), 'select sum(total) from purchasing.order_supplier_counts()'),
           (select count(*)::text from purchasing.purchase_orders where deleted_at is null and restaurant_id = pg_temp.u(201)),
