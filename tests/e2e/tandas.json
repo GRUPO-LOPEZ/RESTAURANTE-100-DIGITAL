@@ -50,6 +50,7 @@
       "panel-de-control.spec.ts",
       "rendimientos.spec.ts",
       "roles.spec.ts",
+      "salud-del-sistema.spec.ts",
       "sin-permiso-y-sesion.spec.ts",
       "usuarios.spec.ts"
     ],

@@ -1779,4 +1779,13 @@ reset role;
 -- Las materias primas parecidas se calculan de noche: acá, para que se vean sin esperar.
 refresh materialized view reporting.mv_ingredient_twins;
 
+-- Salud del sistema (Prompt 5.2, ADR-0093): dos tareas de prueba, una atrasada a propósito y una que nunca corrió,
+-- para que la pantalla (y su prueba) no quede toda verde. No apuntan a ningún trabajo de pg_cron, así que la revisión
+-- de cada 5 minutos no las toca y el aviso de «crítico» no sale por ellas.
+insert into ops.scheduled_tasks (code, name, cron_jobname, every_seconds, grace_seconds, source, sort_order) values
+  ('demo-atrasada', 'Tarea de prueba atrasada', 'demo-tarea-atrasada', 3600, 1800, 'cron', 900),
+  ('demo-nunca', 'Tarea de prueba que nunca corrió', 'demo-tarea-nunca', 3600, 1800, 'cron', 910);
+insert into ops.task_health (task_id, last_ok_at, last_message)
+select id, now() - interval '5 hours', null from ops.scheduled_tasks where code = 'demo-atrasada';
+
 commit;

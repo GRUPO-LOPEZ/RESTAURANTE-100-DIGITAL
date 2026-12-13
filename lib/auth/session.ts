@@ -108,6 +108,7 @@ const GROUP_WIDE = [
   "purchasing.manage_price_lists",
   "catalog.create_ingredients",
   "org.mail_accounts",
+  "ops.view_health",
 ] as const;
 
 const menuPermissionsSchema = z.object({
@@ -183,6 +184,7 @@ export async function getMenus() {
     menuMargins,
     sales,
     mailAccounts,
+    systemHealth,
   ] = [
     check("users.view"),
     check("users.invite"),
@@ -258,6 +260,8 @@ export async function getMenus() {
     check("sales.view"),
     // Correos de salida (ADR-0086): los administra quien tiene org.mail_accounts para todo el grupo.
     groupWide("org.mail_accounts"),
+    // Salud del sistema (Prompt 5.2, ADR-0093): la ven quienes tienen ops.view_health para todo el grupo.
+    groupWide("ops.view_health"),
   ];
   return {
     users,
@@ -298,6 +302,7 @@ export async function getMenus() {
     // El panel de control: la estructura (org.manage) o la configuración de precios.
     panel: orgManage || pricesConfigure || mailAccounts,
     mailAccounts,
+    systemHealth,
     costs,
     // La base pide los dos permisos: sin ver costos, el menú no se muestra.
     scenarios: scenarios && costs,
