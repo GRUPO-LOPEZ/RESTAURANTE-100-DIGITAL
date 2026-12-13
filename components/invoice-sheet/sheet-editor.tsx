@@ -305,7 +305,7 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
   return (
     <Split
       edit={
-        <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2">
+        <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 desk:grid-cols-4">
           <div className="col-span-2 flex min-w-0 flex-col gap-1">
             <label htmlFor={`${prefix}-clase`} className={labelClass}>
               Comprobante
@@ -927,7 +927,7 @@ export function LinesSection() {
 // ---------------------------------------------------------------------------
 // La barra de abajo: contador, motivo, Descartar y Guardar
 // ---------------------------------------------------------------------------
-export function SheetBar() {
+export function SheetBar({ toReview }: { toReview?: number | null }) {
   const { prefix, editable, count, reason, setReason, state, pending, discard, save, notice } =
     useSheet();
   if (!editable) return null;
@@ -938,6 +938,15 @@ export function SheetBar() {
         <span className="text-base font-semibold text-ink" role="status">
           {changesLabel(count)}
         </span>
+        {typeof toReview === "number" ? (
+          <span className="text-sm text-ink" role="status">
+            {toReview === 0
+              ? "Nada por revisar"
+              : toReview === 1
+                ? "Queda 1 por revisar"
+                : `Quedan ${toReview} por revisar`}
+          </span>
+        ) : null}
         <div className="mr-auto">
           {notice && count === 0 ? (
             <Notice status={notice.status} className="items-center px-3 py-1 text-sm">

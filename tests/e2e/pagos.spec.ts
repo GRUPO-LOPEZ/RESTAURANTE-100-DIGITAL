@@ -111,7 +111,8 @@ test.describe("en la computadora", () => {
       .locator("visible=true")
       .first()
       .click();
-    const together = page.getByRole("region", { name: "Todo junto" });
+    await page.getByRole("button", { name: /^Controles y notas/ }).click();
+    const together = page.getByRole("region", { name: /^\d+ líneas?$/ });
     await expect(together.getByRole("heading", { name: "Saldo y pagos" })).toBeVisible();
     await expect(together.getByText("Pagada", { exact: true })).toBeVisible();
     await expect(
