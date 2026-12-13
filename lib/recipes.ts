@@ -313,7 +313,7 @@ export async function getRecipes(
     .schema("recipes")
     .from("recipes")
     .select(
-      "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(status)",
+      "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(version_number, status)",
       { count: "exact" },
     )
     .order(SORT_COLUMN[filter.sort ?? "name"], { ascending: !filter.desc })
@@ -335,14 +335,25 @@ export async function getRecipes(
   ]);
   if (error) failed("las recetas");
   const ids = data.map((r) => r.id);
-  const versions = ids.length
-    ? await supabase
-        .schema("recipes")
-        .from("recipe_versions")
-        .select("recipe_id, version_number, status")
-        .in("recipe_id", ids)
-        .in("status", ["published", "draft", "in_review"])
-    : { data: [], error: null };
+  // Sin filtro de estado, las versiones ya vinieron embebidas en la misma lectura: un viaje menos a la base. Con
+  // filtro, el embebido quedó recortado a ese estado y se leen aparte (hace falta ver también las otras).
+  const versions = !statuses
+    ? {
+        data: data.flatMap((r) =>
+          r.recipe_versions
+            .filter((v) => ["published", "draft", "in_review"].includes(v.status))
+            .map((v) => ({ recipe_id: r.id, version_number: v.version_number, status: v.status })),
+        ),
+        error: null,
+      }
+    : ids.length
+      ? await supabase
+          .schema("recipes")
+          .from("recipe_versions")
+          .select("recipe_id, version_number, status")
+          .in("recipe_id", ids)
+          .in("status", ["published", "draft", "in_review"])
+      : { data: [], error: null };
   if (versions.error) failed("las versiones");
   const categoryLabel = new Map(categories.map((c) => [c.id, c.label]));
   return {
@@ -1106,6 +1117,9 @@ export type KitchenCard = {
     notes: string | null;
     measure_count: number | null;
     measure_name: string | null;
+    // Lo que contiene la medida práctica ("cucharón de 120 ml"), si se cargó.
+    measure_content: number | null;
+    measure_unit: string | null;
   }[];
   steps: {
     number: number;

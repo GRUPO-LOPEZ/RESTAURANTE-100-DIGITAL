@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Settings, Tags, Upload } from "lucide-react";
+import { Printer, Settings, Tags, Upload } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
 import { NewRecipeForm } from "@/components/new-recipe-form";
@@ -107,6 +107,39 @@ const STATUS_TABS = [
 ] as const;
 
 // Estado de la receta: la versión vigente y, si la hay, una versión abierta (borrador o en revisión).
+// «Imprimir varias» (M8): las recetas del mismo filtro con versión vigente, desde la primera, hasta el tope. Se leen
+// aparte y en diferido: la lista no espera una segunda consulta completa para mostrarse (la prueba de velocidad la
+// medía en 1,01 s con la consulta adentro de la carga principal).
+async function PrintMany({ filter, back }: { filter: RecipesFilter; back: string }) {
+  const printable = await getRecipes({
+    ...filter,
+    status: "current",
+    page: 0,
+    size: PRINT_MANY_LIMIT,
+    sort: "name",
+    desc: false,
+  });
+  return (
+    <PrintManyDialog
+      recipes={printable.rows
+        .filter((r) => r.isActive)
+        .map((r) => ({ id: r.id, name: r.name, code: r.code }))}
+      more={printable.total > PRINT_MANY_LIMIT}
+      back={back}
+    />
+  );
+}
+
+// Mientras se lee, el botón ya está en su lugar (sin esqueleto ni salto de la pantalla).
+function PrintManyPlaceholder() {
+  return (
+    <Button type="button" variant="outline" disabled>
+      <Printer aria-hidden="true" />
+      Imprimir varias
+    </Button>
+  );
+}
+
 function StatusBadges({ row }: { row: RecipeRow }) {
   if (!row.isActive) return <Badge status="none">Archivada</Badge>;
   return (
@@ -162,20 +195,13 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
     sort: RECIPE_SORT_KEYS.find((k) => k === list.sort),
     desc: list.dir === "desc",
   };
-  // Para «Imprimir varias» (M8): las del mismo filtro con versión vigente, desde la primera, hasta el tope.
-  const [{ rows, total }, menus, printable] = await Promise.all([
+  // El local de costos se pide a la vez que la lista (no después): una espera menos. Solo se usa con permiso de costos.
+  const [{ rows, total }, menus, costResolved] = await Promise.all([
     getRecipes(filter),
     getMenus(),
-    getRecipes({
-      ...filter,
-      status: "current",
-      page: 0,
-      size: PRINT_MANY_LIMIT,
-      sort: "name",
-      desc: false,
-    }),
+    resolveCostPlace(session.user_id),
   ]);
-  const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
+  const costPlace = menus.costs ? costResolved.place : null;
   const costs: Record<string, RecipeCost> | null = costPlace
     ? Object.fromEntries(
         await getCostsByRecipe(
@@ -335,13 +361,9 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           <CardTitle className="tabular-nums">
             {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
           </CardTitle>
-          <PrintManyDialog
-            recipes={printable.rows
-              .filter((r) => r.isActive)
-              .map((r) => ({ id: r.id, name: r.name, code: r.code }))}
-            more={printable.total > PRINT_MANY_LIMIT}
-            back={here}
-          />
+          <Suspense fallback={<PrintManyPlaceholder />}>
+            <PrintMany filter={filter} back={here} />
+          </Suspense>
         </div>
         <Tabs
           label="Estado de las recetas"
