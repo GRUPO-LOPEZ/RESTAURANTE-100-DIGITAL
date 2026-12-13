@@ -51,7 +51,8 @@
       "rendimientos.spec.ts",
       "roles.spec.ts",
       "sin-permiso-y-sesion.spec.ts",
-      "usuarios.spec.ts"
+      "usuarios.spec.ts",
+      "vista-previa-de-facturas.spec.ts"
     ],
     [
       "cuenta.spec.ts",
