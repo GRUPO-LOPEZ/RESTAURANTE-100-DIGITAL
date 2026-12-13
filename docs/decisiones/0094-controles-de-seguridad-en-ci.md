@@ -1,7 +1,7 @@
 # ADR-0094: controles de seguridad automáticos en GitHub Actions
 
 - **Fecha:** 2026-12-13
-- **Estado:** propuesta, a aprobar por Joaco.
+- **Estado:** aceptada por Joaco (2026-12-13).
 - **Pedido:** Prompt 6 de las mejoras del sistema (`docs/prompts/2026-12-09-mejoras-del-sistema.md`), aprobado por Soy el 2026-12-09.
 
 ## Qué se agrega
