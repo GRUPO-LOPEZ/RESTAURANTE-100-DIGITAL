@@ -23,7 +23,7 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 | 3      | Guardar en memoria lo que casi no cambia                                     | Fusionado (#149)    |
 | 4      | Tope de 1 s por pantalla en las pruebas                                      | Sigue               |
 | 5      | Aviso de errores (Sentry: ADR con aprobación de Joaco) y «Salud del sistema» | Antes de producción |
-| 6      | Controles de seguridad automáticos en GitHub                                 | Antes de producción |
+| 6      | Controles de seguridad automáticos en GitHub (ADR-0094)                      | Este PR             |
 | 7      | Lista de «antes de producción», respaldo restaurado y prueba de ataque       | Antes de producción |
 
 - **Regiones (Prompt 0):** la base de staging está en `us-west-2` (Oregón) y no se puede mover. La app pasó de `iad1` a `pdx1` el 2026-12-10. **Producción se crea en San Pablo: `sa-east-1` y `gru1`.** Mover staging implicaría un proyecto nuevo, así que queda para cuando se arme producción.

@@ -79,6 +79,14 @@ jobs:
       - name: Pruebas de lógica (Vitest)
         run: npm run test:unit
 
+      # Prompt 6: lo que llega al usuario no puede tener vulnerabilidades altas. Las de desarrollo solo se avisan.
+      - name: Vulnerabilidades de lo que llega al usuario (npm audit)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Vulnerabilidades de desarrollo (solo aviso)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
   base:
     name: Base de datos (pgTAP)
     runs-on: ubuntu-latest
@@ -104,6 +112,21 @@ jobs:
 
       - name: Pruebas de base de datos (pgTAP)
         run: npm run test:db
+
+      # Revisor de seguridad de Supabase contra la base local del runner (Prompt 6). Los de nivel ERROR (tabla sin RLS,
+      # vista que salta la RLS, etc.) frenan el PR; los WARN se listan en el resumen del job y no frenan.
+      - name: Revisor de seguridad de Supabase (avisos en el resumen)
+        continue-on-error: true
+        run: |
+          {
+            echo "### Revisor de seguridad de Supabase (WARN)"
+            echo '```'
+            npx supabase db advisors --local --type security --level warn --fail-on none
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Revisor de seguridad de Supabase (ERROR frena)
+        run: npx supabase db advisors --local --type security --level error --fail-on error
 
       - name: Apagar Supabase local
         if: always()
