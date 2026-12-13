@@ -406,3 +406,66 @@ export async function getOrderNotices(): Promise<
     createdAt: n.created_at,
   }));
 }
+
+// C4: la OC completa para imprimir o guardar en PDF (purchasing.order_document). Precios y total solo si la sesión ve
+// listas de precios (la base lo decide y no los manda); lo que falta queda vacío y la hoja muestra «—».
+const docLine = z.object({
+  line_order: z.number(),
+  sku: z.string().nullable(),
+  name: z.string(),
+  quantity: z.coerce.number(),
+  unit: z.string().nullable(),
+  note: z.string().nullable(),
+  unit_price: z.coerce.number().nullable().optional(),
+  subtotal: z.coerce.number().nullable().optional(),
+});
+const orderDocument = z.object({
+  number: z.string(),
+  status: z.string(),
+  created_at: z.string(),
+  sent_at: z.string().nullable(),
+  expected_on: z.string(),
+  notes: z.string().nullable(),
+  restaurant: z.object({
+    name: z.string(),
+    legal_name: z.string().nullable(),
+    tax_id: z.string().nullable(),
+    address: z.string().nullable(),
+    locality: z.string().nullable(),
+    phone: z.string().nullable(),
+    receiving_from: z.string().nullable(),
+    receiving_to: z.string().nullable(),
+    customer_number: z.string().nullable(),
+  }),
+  supplier: z.object({
+    name: z.string(),
+    trade_name: z.string().nullable(),
+    tax_id: z.string().nullable(),
+  }),
+  payment: z
+    .object({
+      terms: z.enum(["cash", "cash_on_delivery", "same_day_transfer", "account"]),
+      days: z.number(),
+    })
+    .nullable(),
+  issued_by: z.string().nullable(),
+  approved_by: z.string().nullable(),
+  approved_at: z.string().nullable(),
+  prices: z.boolean(),
+  lines: z.array(docLine),
+  total: z.coerce.number().nullable(),
+  missing_prices: z.number().nullable(),
+});
+export type OrderDocument = z.infer<typeof orderDocument>;
+
+export async function getOrderDocument(id: string): Promise<OrderDocument | null> {
+  const client = await createClient();
+  const { data, error } = await client
+    .schema("purchasing")
+    .rpc("order_document", { p_order_id: id });
+  if (error) failed("la orden de compra");
+  if (data === null) return null;
+  const parsed = orderDocument.safeParse(data);
+  if (!parsed.success) failed("la orden de compra");
+  return parsed.data;
+}

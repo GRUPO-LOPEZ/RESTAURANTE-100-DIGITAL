@@ -257,3 +257,24 @@ export function orderDayLabel(orderDays: number[] | null | undefined, today: str
   }
   return "Sin días de pedido";
 }
+
+// La condición de pago de la hoja de la OC: «Cuenta corriente a 30 días», «Contado»; sin cargar, «—».
+export function paymentTermsText(
+  p: { terms: "cash" | "cash_on_delivery" | "same_day_transfer" | "account"; days: number } | null,
+): string {
+  if (!p) return "—";
+  const labels = {
+    cash: "Contado",
+    cash_on_delivery: "Contra entrega",
+    same_day_transfer: "Transferencia en el día",
+    account: "Cuenta corriente",
+  } as const;
+  return p.terms === "account" && p.days > 0
+    ? `${labels.account} a ${p.days} días`
+    : labels[p.terms];
+}
+
+// El horario de recepción: «de 08:00 a 12:00»; sin cargar, «—».
+export function receivingText(from: string | null, to: string | null): string {
+  return from && to ? `de ${from} a ${to}` : "—";
+}
