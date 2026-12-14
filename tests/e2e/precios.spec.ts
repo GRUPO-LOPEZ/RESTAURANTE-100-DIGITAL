@@ -30,7 +30,7 @@ const ingredient = (n: number) =>
 async function propose(page: Page, price: string, preview?: RegExp) {
   await page.getByRole("button", { name: "Proponer precio" }).filter({ visible: true }).click();
   const panel = page.getByRole("dialog", { name: "Proponer precio" });
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   await panel.locator("#precio-envase").fill(price);
   // Antes de proponer se ve cómo queda y quién lo aprueba (ADR-0067).
   if (preview)
@@ -183,7 +183,7 @@ test("«Proponer precio»: cinco datos, el resto en «Más datos», con sus valo
   await expect(more).not.toHaveAttribute("open", "");
   // Lo que va a viajar se lee sin abrir: el proveedor del producto. El comprobante y el IVA, a la vista (M4): la
   // cebolla es de Verduras y frutas, al 10,5 %.
-  await expect(more.locator("summary")).toContainText("Verdulería Demo");
+  await expect(more.locator("summary")).toContainText("VERDULERÍA DEMO");
   await expect(panel.getByRole("radio", { name: "Con factura" })).toBeChecked();
   await expect(panel.locator("#precio-iva")).toHaveValue("10.5");
   await expect(
@@ -192,7 +192,7 @@ test("«Proponer precio»: cinco datos, el resto en «Más datos», con sus valo
   await expect(panel.getByRole("radio", { name: /Cebolla/ })).toBeChecked();
   await expect(panel.getByRole("status").filter({ hasText: "Completá el producto" })).toBeVisible();
   // Cambia el resultado con «¿Incluye IVA?».
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   // «2.600» son dos mil seiscientos.
   await panel.locator("#precio-envase").fill("2.600");
   const result = panel.getByRole("status").filter({ hasText: "Queda" });
@@ -246,7 +246,7 @@ test("dos propuestas seguidas: la segunda también lleva la alícuota y el prove
   const summary = panel.locator("details").filter({ hasText: "Más datos" }).locator("summary");
   const first = panel.getByRole("group", { name: "Qué producto" }).locator("label").first();
   await first.click();
-  await expect(summary).toContainText(/Verdulería Demo/);
+  await expect(summary).toContainText(/VERDULERÍA DEMO/);
   const said = await summary.textContent();
   await pickChoice(panel, "Para quién vale", "La marca Demo Café");
   await panel.locator("#precio-envase").fill("12.345");
@@ -306,7 +306,7 @@ test("si no se puede calcular, «Volver a calcular» conserva el foco", async ({
   await page.goto(ingredient(2));
   await page.getByRole("button", { name: "Proponer precio" }).filter({ visible: true }).click();
   const panel = page.getByRole("dialog", { name: "Proponer precio" });
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   // Sin conexión al calcular.
   let cut = true;
   await page.route("**/materias-primas/**", (route) =>

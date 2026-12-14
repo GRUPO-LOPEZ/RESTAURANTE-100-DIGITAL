@@ -36,7 +36,10 @@ function DataTable<T>({
   params,
   empty,
   scroll = false,
+  selectedKey,
 }: {
+  // La fila abierta en la vista previa del costado (regla 3 de Soy): marcada y con aria-current.
+  selectedKey?: string;
   // Nombre de la tabla para lectores de pantalla y para las pruebas ("Recetas").
   caption: string;
   columns: DataColumn<T>[];
@@ -176,7 +179,14 @@ function DataTable<T>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="border-b border-line last:border-0 hover:bg-app">
+              <tr
+                key={rowKey(row)}
+                aria-current={selectedKey === rowKey(row) ? "true" : undefined}
+                className={cn(
+                  "border-b border-line last:border-0",
+                  selectedKey === rowKey(row) ? "bg-nav-active" : "hover:bg-app",
+                )}
+              >
                 {deskColumns.map((c) => (
                   <td
                     key={c.key}

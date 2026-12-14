@@ -282,7 +282,13 @@ export function IdentitySection() {
   );
   const edit = (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-      <TextField field="name" label="Razón social" required maxLength={120} />
+      <TextField
+        field="name"
+        label="Razón social"
+        required
+        maxLength={120}
+        placeholder="Se guarda en mayúsculas"
+      />
       <div className="grid grid-cols-2 gap-3">
         <TextField field="trade_name" label="Nombre de fantasía" maxLength={120} />
         <TextField

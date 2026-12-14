@@ -23,7 +23,6 @@ import { RELIABILITY, type Reliability } from "@/lib/cost-labels";
 import { getCostsByRecipe, resolveCostPlace } from "@/lib/costs";
 import { first, uuidOrUndefined } from "@/lib/data";
 import { listHref, parseList, plainParams } from "@/lib/list-params";
-import { PRINT_MANY_LIMIT } from "@/lib/print-many";
 import { formatMoney } from "@/lib/money";
 import {
   RECIPE_SORT_KEYS,
@@ -106,7 +105,6 @@ const STATUS_TABS = [
   { value: "atencion", label: "Requieren atención" },
 ] as const;
 
-// Estado de la receta: la versión vigente y, si la hay, una versión abierta (borrador o en revisión).
 function StatusBadges({ row }: { row: RecipeRow }) {
   if (!row.isActive) return <Badge status="none">Archivada</Badge>;
   return (
@@ -135,47 +133,49 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
   const list = parseList(raw, RECIPE_SORT_KEYS, "name");
   const search = cleanSearch(first(raw.q));
   const scopeFilter = SCOPE_FILTERS.find((s) => s.value === scope)?.value;
-  const [categories, rubrosData, counts] = await Promise.all([
-    getRecipeCategories(),
-    getRubros(),
-    countRecipesByTypes(
-      RECIPE_LIST_TABS.map((t) => t.types),
-      { search, scope: scopeFilter },
-    ),
-  ]);
-  // Los rubros de la clase de la pestaña (menú para platos; sub-recetas para preparaciones).
-  const rubros = (rubrosData?.rubros ?? []).filter((r) => r.rubroClass === tab.rubroClass);
-  // La otra pestaña y cuántas tiene con la misma búsqueda y alcance (para el vacío).
-  const otherIndex = RECIPE_LIST_TABS.findIndex((t) => t.value !== tab.value);
-  const otherTab = RECIPE_LIST_TABS[otherIndex];
-  const otherCount = counts[otherIndex] ?? 0;
   const rubroId = uuidOrUndefined(first(raw.rubro));
-  const rubro = rubros.find((r) => r.id === rubroId);
-  const filter: RecipesFilter = {
+  const baseFilter: RecipesFilter = {
     search,
     types: tab.types,
     scope: scopeFilter,
-    categoryIds: rubro ? withSubcategories(categories, rubro.id) : undefined,
     status: status === "vigentes" ? "current" : status === "atencion" ? "attention" : undefined,
     page: list.page - 1,
     size: list.size,
     sort: RECIPE_SORT_KEYS.find((k) => k === list.sort),
     desc: list.dir === "desc",
   };
-  // Para «Imprimir varias» (M8): las del mismo filtro con versión vigente, desde la primera, hasta el tope.
-  const [{ rows, total }, menus, printable] = await Promise.all([
-    getRecipes(filter),
+  // Sin rubro elegido, la lista se pide a la vez que los rubros y los conteos (una espera menos);
+  // con rubro, hace falta saber sus sub-rubros primero.
+  // El total de la pestaña sin rubro ni estado ya lo traen los conteos de los botones: no se cuenta dos veces.
+  const countFromTabs = !rubroId && !status;
+  const listAt = (categoryIds?: string[]) =>
+    getRecipes({ ...baseFilter, categoryIds, skipCount: countFromTabs });
+  const [categories, rubrosData, counts, firstList, menus, costResolved] = await Promise.all([
+    getRecipeCategories(),
+    getRubros(),
+    countRecipesByTypes(
+      RECIPE_LIST_TABS.map((t) => t.types),
+      { search, scope: scopeFilter },
+    ),
+    rubroId ? null : listAt(),
     getMenus(),
-    getRecipes({
-      ...filter,
-      status: "current",
-      page: 0,
-      size: PRINT_MANY_LIMIT,
-      sort: "name",
-      desc: false,
-    }),
+    resolveCostPlace(session.user_id),
   ]);
-  const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
+  const rubros = (rubrosData?.rubros ?? []).filter((r) => r.rubroClass === tab.rubroClass);
+  // La otra pestaña y cuántas tiene con la misma búsqueda y alcance (para el vacío).
+  const tabIndex = RECIPE_LIST_TABS.findIndex((t) => t.value === tab.value);
+  const otherIndex = RECIPE_LIST_TABS.findIndex((t) => t.value !== tab.value);
+  const otherTab = RECIPE_LIST_TABS[otherIndex];
+  const otherCount = counts[otherIndex] ?? 0;
+  const rubro = rubros.find((r) => r.id === rubroId);
+  const filter: RecipesFilter = {
+    ...baseFilter,
+    categoryIds: rubro ? withSubcategories(categories, rubro.id) : undefined,
+  };
+  const listed = firstList && !rubro ? firstList : await getRecipes(filter);
+  const { rows } = listed;
+  const total = firstList && !rubro && countFromTabs ? (counts[tabIndex] ?? 0) : listed.total;
+  const costPlace = menus.costs ? costResolved.place : null;
   const costs: Record<string, RecipeCost> | null = costPlace
     ? Object.fromEntries(
         await getCostsByRecipe(
@@ -262,7 +262,6 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
   const groups = rubros
     .filter((r) => r.isActive || r.uses > 0)
     .map((r) => ({ id: r.id, name: r.name, count: r.uses }));
-  const tabIndex = RECIPE_LIST_TABS.findIndex((t) => t.value === tab.value);
 
   return (
     <GroupLayout
@@ -336,10 +335,12 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
             {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
           </CardTitle>
           <PrintManyDialog
-            recipes={printable.rows
-              .filter((r) => r.isActive)
-              .map((r) => ({ id: r.id, name: r.name, code: r.code }))}
-            more={printable.total > PRINT_MANY_LIMIT}
+            filter={{
+              search: filter.search,
+              types: filter.types ? [...filter.types] : undefined,
+              scope: filter.scope,
+              categoryIds: filter.categoryIds,
+            }}
             back={here}
           />
         </div>

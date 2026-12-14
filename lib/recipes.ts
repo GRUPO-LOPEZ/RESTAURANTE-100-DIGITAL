@@ -263,6 +263,9 @@ export type RecipesFilter = {
   // Orden por columna: "name", "code" o "type"; desc invierte.
   sort?: (typeof RECIPE_SORT_KEYS)[number];
   desc?: boolean;
+  // Quien ya sabe el total (los botones de tipo lo cuentan con el mismo filtro) evita el segundo conteo: en la base
+  // cada lectura de recetas paga las políticas por sesión. El total que vuelve es 0 y no se debe usar.
+  skipCount?: boolean;
 };
 
 export const RECIPE_SORT_KEYS = ["name", "code", "type"] as const;
@@ -313,8 +316,8 @@ export async function getRecipes(
     .schema("recipes")
     .from("recipes")
     .select(
-      "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(status)",
-      { count: "exact" },
+      "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(version_number, status)",
+      filter.skipCount ? undefined : { count: "exact" },
     )
     .order(SORT_COLUMN[filter.sort ?? "name"], { ascending: !filter.desc })
     .order("id")
@@ -335,14 +338,25 @@ export async function getRecipes(
   ]);
   if (error) failed("las recetas");
   const ids = data.map((r) => r.id);
-  const versions = ids.length
-    ? await supabase
-        .schema("recipes")
-        .from("recipe_versions")
-        .select("recipe_id, version_number, status")
-        .in("recipe_id", ids)
-        .in("status", ["published", "draft", "in_review"])
-    : { data: [], error: null };
+  // Sin filtro de estado, las versiones ya vinieron embebidas en la misma lectura: un viaje menos a la base. Con
+  // filtro, el embebido quedó recortado a ese estado y se leen aparte (hace falta ver también las otras).
+  const versions = !statuses
+    ? {
+        data: data.flatMap((r) =>
+          r.recipe_versions
+            .filter((v) => ["published", "draft", "in_review"].includes(v.status))
+            .map((v) => ({ recipe_id: r.id, version_number: v.version_number, status: v.status })),
+        ),
+        error: null,
+      }
+    : ids.length
+      ? await supabase
+          .schema("recipes")
+          .from("recipe_versions")
+          .select("recipe_id, version_number, status")
+          .in("recipe_id", ids)
+          .in("status", ["published", "draft", "in_review"])
+      : { data: [], error: null };
   if (versions.error) failed("las versiones");
   const categoryLabel = new Map(categories.map((c) => [c.id, c.label]));
   return {

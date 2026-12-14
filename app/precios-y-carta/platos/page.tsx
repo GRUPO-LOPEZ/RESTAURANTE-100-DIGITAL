@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Link2Off, UtensilsCrossed } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
@@ -129,7 +130,7 @@ async function Actions({
     getPlaceInfo(place.id),
   ]);
   const canPropose = info ? (await proposeScope(place.id, info.brandId)) !== null : false;
-  if (candidates.length === 0) return null;
+  const none = candidates.length === 0;
   return (
     <CreateModal
       href={`${PATH}/nuevo?local=${place.id}`}
@@ -137,7 +138,17 @@ async function Actions({
       title="Nuevo plato en la carta"
       description={`Para ${place.name}. El código se pone solo.`}
     >
-      <NewItemForm restaurantId={place.id} candidates={candidates} canPropose={canPropose} />
+      {none ? (
+        <Notice status="info">
+          Todas las recetas de plato ya están en la carta. Creá una receta nueva primero:{" "}
+          <Link href="/recetas" className="font-medium text-primary underline">
+            ir a Recetas
+          </Link>
+          .
+        </Notice>
+      ) : (
+        <NewItemForm restaurantId={place.id} candidates={candidates} canPropose={canPropose} />
+      )}
     </CreateModal>
   );
 }

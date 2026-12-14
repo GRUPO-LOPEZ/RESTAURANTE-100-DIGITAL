@@ -175,7 +175,7 @@ export async function getProposalPlaces(): Promise<PricePlace[]> {
   return [
     ...(groupNames.data ?? [])
       .filter((x) => g.has(x.id))
-      .map((x) => ({ value: `group:${x.id}`, label: `Todo el grupo (${x.name})` })),
+      .map((x) => ({ value: `group:${x.id}`, label: `Todos los locales (${x.name})` })),
     ...(brandNames.data ?? [])
       .filter((x) => b.has(x.id))
       .map((x) => ({ value: `brand:${x.id}`, label: `La marca ${x.name}` })),

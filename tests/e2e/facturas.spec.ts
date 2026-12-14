@@ -69,6 +69,11 @@ async function openInvoice(page: Page, number: string, local: string) {
     .locator("visible=true")
     .first()
     .click();
+  // Tocar el comprobante abre la vista previa al costado (regla 3 de Soy); la ficha entera, con «Abrir completa».
+  await page
+    .getByRole("link", { name: /^(Abrir completa|Revisar)$/ })
+    .locator("visible=true")
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(number) })).toBeVisible();
 }
 
@@ -128,7 +133,7 @@ test.describe("en la computadora", () => {
     await expect(
       notice(page).filter({ hasText: "Factura cargada con su foto" }).first(),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /Ver el PDF/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Ver la factura \(PDF\)/ })).toBeVisible();
     const price = page.getByLabel("Precio sin IVA de Tomate perita, cajón de 10 kg");
     await expect(price).toHaveValue("937");
 
@@ -159,7 +164,7 @@ test.describe("en la computadora", () => {
     await expect(
       page.getByText("Observada", { exact: true }).locator("visible=true"),
     ).toBeVisible();
-    const lines = page.getByRole("region", { name: "1 línea" });
+    const lines = page.getByRole("region", { name: "1 línea" }).getByRole("table");
     await expect(lines.getByText("No pasa")).toBeVisible();
     await lines.getByRole("button", { name: "Más información: el control de la línea" }).hover();
     await expect(page.getByRole("tooltip")).toContainText(
@@ -169,6 +174,7 @@ test.describe("en la computadora", () => {
 
     // Una nota de crédito por la diferencia ($ 3 × 2 cajones). Cuenta recién con su foto; como la sumó quien la cargó,
     // no la deja conforme sola.
+    await page.getByRole("button", { name: /^Controles y notas/ }).click();
     await page.getByRole("button", { name: "Agregar nota" }).click();
     const noteDialog = page.getByRole("dialog", { name: "Nota de crédito, débito o descuento" });
     await noteDialog.getByLabel("Número").fill("NC 0001-00000077");
@@ -296,7 +302,7 @@ test.describe("en la computadora", () => {
       await page.setViewportSize(size);
       await page.goto(url);
       await expect(page.getByRole("button", { name: "Guardar cambios" })).toBeVisible();
-      await expect(page.getByRole("region", { name: "Todo junto" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Factura escaneada" })).toBeVisible();
       await noVerticalScroll(page);
       editing.push(await pageHeight(page));
     }
@@ -307,7 +313,7 @@ test.describe("en la computadora", () => {
     for (const [i, size] of sizes.entries()) {
       await page.setViewportSize(size);
       await page.goto(url);
-      await expect(page.getByRole("region", { name: "Todo junto" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Factura escaneada" })).toBeVisible();
       // El Gerente la ve sin poder cambiarla: ni barra, ni acciones.
       await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Controlar" })).toHaveCount(0);

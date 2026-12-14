@@ -7,9 +7,11 @@ import { DataLine, HomeBoardView } from "@/components/home-board";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { pickCostPlace } from "@/lib/costs";
-import { first, getActiveRestaurantId, getUser, scopeLabel } from "@/lib/data";
+import { first, formatDate, getActiveRestaurantId, getUser, scopeLabel } from "@/lib/data";
 import { displayName, getMenus, requireOperable } from "@/lib/auth/session";
 import { getQualityPlaces } from "@/lib/quality";
+import { resolveOrderPlace } from "@/lib/purchase-orders-data";
+import { getReceivableOrders } from "@/lib/receipts-data";
 
 type Params = PageProps<"/">["searchParams"];
 
@@ -165,8 +167,49 @@ async function Home({ searchParams }: { searchParams: Params }) {
     },
   ].filter((s) => s.show);
 
+  // Quien recibe (el cocinero) ve lo que está por llegar a su local: hasta 5 órdenes, con «Ver todas» (revisión de Soy).
+  const activeId = menus.receive
+    ? ((await resolveOrderPlace(session.user_id, undefined, "purchasing.receive")).place?.id ??
+      null)
+    : null;
+  const incoming = activeId ? await getReceivableOrders(activeId) : [];
+
   return (
     <>
+      {menus.receive ? (
+        <Card className="flex flex-col gap-2">
+          <CardTitle>Órdenes por recibir</CardTitle>
+          {incoming.length === 0 ? (
+            <CardDescription>
+              {activeId
+                ? "No hay órdenes esperando mercadería."
+                : "Elegí un local para ver qué está por llegar."}
+            </CardDescription>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line" aria-label="Órdenes por recibir">
+              {incoming.slice(0, 5).map((o) => (
+                <li
+                  key={o.id}
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5"
+                >
+                  <span className="text-base text-ink">
+                    <span className="font-medium tabular-nums">{o.number}</span> · {o.supplier_name}
+                  </span>
+                  <span className="text-sm text-ink-muted">
+                    Entrega el {formatDate(o.expected_delivery_on)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link
+            href={activeId ? `/compras/recepcion?local=${activeId}` : "/compras/recepcion"}
+            className="inline-flex min-h-touch items-center text-sm font-medium text-primary underline-offset-4 hover:underline desk:min-h-control-sm"
+          >
+            {incoming.length > 5 ? `Ver las ${incoming.length} órdenes` : "Ir a Recepción"}
+          </Link>
+        </Card>
+      ) : null}
       <Card className="flex flex-col gap-2">
         <CardTitle>Tus roles</CardTitle>
         <CardDescription>Estos son tus roles y dónde los tenés.</CardDescription>
