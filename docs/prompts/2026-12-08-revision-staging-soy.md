@@ -168,9 +168,17 @@ Salieron del recorrido de Claude del 2/12. Algunos ya pueden estar corregidos: *
 
 ## 9. Preguntas para vos
 
-1. ¿Ya cargaste el correo de salida (SMTP y Vault, ADR-0072) en staging? Si no, los pedidos de lista siguen «en cola».
+1. ¿Ya cargaste el correo de salida (SMTP y Vault, ADR-0072) en staging? Si no, los pedidos de lista siguen «en cola». **Respuesta de Soy (2026-12-14):** lo resuelve Joaco con Soy (pasos de la contraseña de aplicación de Gmail); Soy no lo hace solo.
 2. ¿Cuándo podés tener staging con los datos de A1 para que Soy vuelva a probar Compras?
 3. TapTapChef: ¿qué falta para leer todo, y cuándo lo ve Soy?
+
+### Respuestas de Soy (2026-12-14)
+
+- **P2, datos reales disfrazados:** ya mandó por WhatsApp las facturas y las listas de precios; el recetario también está. Se hace una sola carga y es la segunda prueba. No hace falta que junte nada más.
+- **Producción** (plan pago de Supabase y de Vercel, quién aprueba cada publicación): no se resuelve ahora; se encara con Imanol cuando haga falta y **Soy participa**.
+- **IIBB 3,5 % y comisión de los medios de pago 3 %:** cargarlos en Precios y Carta → Configuración.
+- **Correo de salida:** Joaco se encarga de los pasos del Gmail con Soy.
+- **C1, facturas con IA:** la charla con Imanol es el **lunes**. Soy quiere saber qué modelo, cuánto sale por factura y adónde viajan los datos. **Sin código hasta esa charla.**
 
 ---
 
