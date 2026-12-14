@@ -202,7 +202,7 @@ function Fields({
         id="precio-lugar"
         name="place"
         label="Para quién vale"
-        hint="Un local sin precio propio usa el de su marca, y si no, el del grupo."
+        hint="«Todos los locales» vale para todo el grupo; un local con precio propio usa el suyo, y si no, el de su marca."
         options={places}
         defaultValue={places.length === 1 ? places[0]?.value : ""}
         placeholder="Elegí para quién vale"
