@@ -1,7 +1,7 @@
 # ADR-0096: TapTapChef conectado a staging
 
 - **Fecha:** 2026-12-14
-- **Estado:** autorizado por Soy; el detalle de cómo se hace lo decide Joaco (ver «Pendiente»).
+- **Estado:** autorizado por Soy y decidido el 2026-12-14 (ver «Decisiones»). Falta que TapTapChef arregle su error.
 - **Cambia en parte:** ADR-0077 («Staging nunca llama a la API real»).
 - **Pedido:** Soy dio permiso para conectar TapTapChef a staging, para probar con él que las ventas llegan y se ven bien (lo informó Joaco el 2026-12-14).
 
@@ -14,6 +14,12 @@
   - pero **toda consulta con una tienda y una tabla correctas** (`tickets` y `productosweb`, en las tres tiendas y en tres fechas) devuelve HTTP 400 con un «HTTP Error 404 Not Found» adentro. Es un error del lado de TapTapChef: se le mandó el detalle.
 - Mientras no lo arreglen, conectar staging **no cambia nada**: fallaría igual.
 
+## Decisiones (Soy, 2026-12-14)
+
+1. **Las ventas reales se guardan tal cual** en staging, sin disfrazar. Es una excepción documentada a la regla de datos reales disfrazados (ADR-0081), solo para las ventas de TapTapChef.
+2. **Opción A:** las tiendas de prueba de tipo «archivo» se dejan fallar cuando la función tiene la clave; en staging se usan solo las tiendas reales. No se cambia la función.
+3. **Solo los superadministradores ven esas ventas en staging.**
+
 ## Lo que cambia
 
 1. Joaco carga `TAPTAPCHEF_API_SECRET` en los secretos de las funciones de **staging**. La clave nunca pasa por el chat ni por el repositorio.
@@ -22,22 +28,17 @@
 
 ## Lo que hay que saber antes
 
-- **Con la clave cargada, la función `sync-sales` no ofrece la fuente «archivo»** (`...(API_SECRET ? {} : { file: fileSource() })` en `supabase/functions/sync-sales/index.ts`). Las tiendas de prueba de staging, que son de tipo «archivo», pasarían a dar error. Hay que elegir:
-  - **A.** Dejarlas fallar y usar solo las tiendas reales en staging.
-  - **B.** Cambiar la función para que ofrezca «archivo» también con la clave cuando el ambiente no es producción. Hace falta una marca de ambiente en los secretos de la función. Se hace en un PR aparte, con prueba.
-- **Las ventas reales quedan guardadas en la base de staging**, que ven más personas que la de producción.
+- **Con la clave cargada, la función `sync-sales` no ofrece la fuente «archivo»** (`...(API_SECRET ? {} : { file: fileSource() })` en `supabase/functions/sync-sales/index.ts`). Las tiendas de prueba de staging pasan a dar error: es lo esperado (decisión 2).
+- **Las ventas reales quedan guardadas en la base de staging.** Para que solo las vean los superadministradores (decisión 3), las tiendas reales se cargan en un local que ningún otro usuario de staging tenga en su alcance. Los demás usuarios de staging ven lo de prueba como hasta ahora. Se comprueba antes de cargarlas.
 
 ## Pendiente
 
 - Que TapTapChef arregle el error 404 (mensaje enviado; sin respuesta todavía).
-- Joaco y Soy deciden:
-  - si en staging se guardan las ventas reales tal cual o se disfrazan los datos de personas (nombres de clientes, medios de pago) antes de guardarlas;
-  - A o B para las tiendas de prueba;
-  - quién puede ver staging mientras tenga ventas reales.
-- Cuando se decida, se actualiza este ADR y se anota en `docs/estado.md`.
+- Definir en cuál local de staging se cargan las tiendas reales para cumplir la decisión 3, y probarlo con un usuario que no sea superadministrador.
+- Cuando se conecte, anotarlo en `docs/estado.md`.
 
 ## Riesgos
 
-- Datos reales de ventas en un ambiente de prueba: se mitiga con la decisión de arriba y limitando quién entra.
-- Se pierde la fuente «archivo» en staging si se elige A.
+- Datos reales de ventas en un ambiente de prueba: se mitiga con la decisión 3 (solo superadministradores), que hay que comprobar con un usuario común antes de cargar las tiendas.
+- Se pierde la fuente «archivo» en staging (decisión 2): las pruebas automáticas siguen con la base local.
 - La clave es una sola para todos los ambientes que la usen: si se filtra, se rota en TapTapChef y se vuelve a cargar.
