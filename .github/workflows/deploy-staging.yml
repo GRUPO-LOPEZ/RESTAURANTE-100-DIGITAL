@@ -21,6 +21,10 @@ on:
         description: "Crear el superadministrador de prueba, SIN doble verificación (temporal, ADR-0037)"
         type: boolean
         default: false
+      load_jessica:
+        description: "Crear la cuenta de Jessica (Controller, con doble verificación a activar en su primer ingreso; C6)"
+        type: boolean
+        default: false
       load_demo_recipes:
         description: "Cargar materias primas, precios y recetas de prueba (la prueba de la Fase 2 para Soy)"
         type: boolean
@@ -310,6 +314,21 @@ jobs:
             exit 1
           fi
           psql -X --no-password -f supabase/dev/test-superadmin.sql "$STAGING_DB_URL"
+
+      - name: Crear la cuenta de Jessica
+        if: github.event_name == 'workflow_dispatch' && inputs.load_jessica
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGSSLMODE: require
+          JESSICA_PASSWORD: ${{ secrets.STAGING_JESSICA_PASSWORD }}
+        run: |
+          value="$JESSICA_PASSWORD"
+          if [ ${#value} -lt 16 ] || ! [[ "$value" =~ [A-Za-z] ]] || ! [[ "$value" =~ [0-9] ]]; then
+            echo "::error::STAGING_JESSICA_PASSWORD tiene que tener al menos 16 caracteres, con letras y números."
+            exit 1
+          fi
+          psql -X --no-password -f supabase/staging/demo-user-jessica.sql "$STAGING_DB_URL"
 
   app:
     name: App en Vercel

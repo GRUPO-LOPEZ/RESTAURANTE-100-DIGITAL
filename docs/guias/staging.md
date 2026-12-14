@@ -88,6 +88,17 @@ Las dos contraseñas de la demo tienen que tener 16 caracteres o más, con letra
 | `cocinero@ejemplo.test`   | Cocinero (Demo Pastas Centro)                     | No                 |
 | `auditor@ejemplo.test`    | Auditor                                           | No                 |
 
+### La cuenta de Jessica (C6)
+
+Jessica (encargada de administración) revisa Proveedores, Facturas y Pagos con el rol **Controller**. Su cuenta no sale de la demo: se crea aparte, con su **propia contraseña**.
+
+1. En **Settings → Environments → staging → Environment secrets**, agregá `STAGING_JESSICA_PASSWORD` (16 caracteres o más, con letras y números; distinta de las otras). Se la das a Jessica por un canal privado, nunca por el chat del proyecto.
+2. **Actions → Publicar en staging → Run workflow**, rama `main`, con la casilla **Crear la cuenta de Jessica** tildada y todo lo demás sin tildar.
+3. Entra con `jessica@ejemplo.test` y esa contraseña. El Controller exige **doble verificación**: en el primer ingreso la pantalla le pide activarla, y la activa **ella con su celular**, con Joaco al lado. Hasta entonces no ve nada más.
+4. Se puede correr más de una vez: si la cuenta ya está, no cambia nada. Si olvida la contraseña, se cambia desde el panel de Supabase de staging (**Authentication → Users**).
+
+Para que vea datos: tienen que estar cargadas las pruebas de las Fases 2 y 3 (casillas «Cargar materias primas…» y «Cargar compras…») y elegir **Demo Pastas Centro** arriba. Su guía de prueba la arma Claude con Soy.
+
 Los correos `@ejemplo.test` no existen, así que "recuperar contraseña" no funciona con estas cuentas. Se entra solo con la contraseña.
 
 ## Si algo sale mal
