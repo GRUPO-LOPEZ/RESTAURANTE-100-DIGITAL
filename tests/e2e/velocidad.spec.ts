@@ -70,24 +70,27 @@ const STEPS: Step[] = [
 ];
 
 // Espera el contenido principal: la dirección, el título y ningún esqueleto de carga a la vista.
-async function shown(page: Page, step: Step) {
+// Devuelve cuánto tardó el título en verse desde `since` (lo demás es esperar a que se arme el resto).
+async function shown(page: Page, step: Step, since = Date.now()): Promise<number> {
   await expect(page).toHaveURL(step.url, { timeout: 30_000 });
   await expect(page.locator("h1:visible").filter({ hasText: step.title }).first()).toBeVisible({
     timeout: 30_000,
   });
+  const titleMs = Date.now() - since;
   await expect(page.locator('[role="status"][aria-busy="true"]:visible')).toHaveCount(0, {
     timeout: 30_000,
   });
+  return titleMs;
 }
 
-async function round(page: Page): Promise<{ name: string; ms: number }[]> {
-  const times: { name: string; ms: number }[] = [];
+async function round(page: Page): Promise<{ name: string; ms: number; titleMs: number }[]> {
+  const times: { name: string; ms: number; titleMs: number }[] = [];
   for (const step of STEPS) {
     // Lo que el menú necesita para el clic (abrir un grupo plegado) no cuenta: el reloj arranca en el clic.
     const start = Date.now();
     await step.go(page);
-    await shown(page, step);
-    times.push({ name: step.name, ms: Date.now() - start });
+    const titleMs = await shown(page, step, start);
+    times.push({ name: step.name, ms: Date.now() - start, titleMs });
   }
   return times;
 }
@@ -105,7 +108,7 @@ test("cada pantalla principal muestra su contenido en menos de 1 s", async ({ pa
     description: warm.map((t) => `${t.name}: ${t.ms} ms`).join(" · "),
   });
 
-  const rounds: { name: string; ms: number }[][] = [];
+  const rounds: { name: string; ms: number; titleMs: number }[][] = [];
   for (let i = 0; i < ROUNDS; i++) rounds.push(await round(page));
   const times = STEPS.map((step, i) => ({
     name: step.name,
@@ -121,7 +124,10 @@ test("cada pantalla principal muestra su contenido en menos de 1 s", async ({ pa
   console.log(
     `Tiempos (mediana de ${ROUNDS} vueltas): ` +
       times
-        .map((t, i) => `${t.name} ${t.ms} ms (${rounds.map((r) => r[i]?.ms).join(", ")})`)
+        .map(
+          (t, i) =>
+            `${t.name} ${t.ms} ms [título a los ${median(rounds.map((r) => r[i]?.titleMs ?? 0))} ms] (${rounds.map((r) => r[i]?.ms).join(", ")})`,
+        )
         .join(" · "),
   );
   for (const t of times) {
