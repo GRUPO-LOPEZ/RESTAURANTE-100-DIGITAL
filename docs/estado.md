@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-11._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
+_Última actualización: 2026-12-14._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
 
 ## Dónde estamos
 
@@ -59,11 +59,17 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 
 ## Bloqueado o esperando a alguien
 
-- **Producción no está publicada.** No tiene funciones ni proceso de publicación (solo existe `deploy-staging.yml`), y Supabase la pausó por estar en el plan gratis. Hay que decidir con Soy e Imanol el plan de Supabase y de Vercel y la publicación con aprobación de Soy. Va en el Prompt 7.
+- **Producción no está publicada.** No tiene funciones ni proceso de publicación (solo existe `deploy-staging.yml`), y Supabase la pausó por estar en el plan gratis. **Decisión de Soy (2026-12-14): no se resuelve ahora.** El plan de Supabase y de Vercel y quién aprueba cada publicación se encaran con Imanol cuando haga falta (Prompt 7), **y Soy participa cuando llegue el momento.**
 - **TapTapChef (A6):** la clave y `SYNC_SECRET` están cargadas en producción. Falta Vault (`sales_sync_secret`, `sales_sync_url`) cuando se publique.
 - **Correo por local (P5):** al publicar, Soy carga el correo principal. Después se borran los secretos `SMTP_*` y se publica `mail-check`.
-- **Prueba 2 de Soy** (sus datos reales disfrazados) para el semáforo y la banda: pedírselos.
-- **Para Joaco:** si el SMTP y Vault de ADR-0072 están cargados en staging.
+- **Correo de salida en staging (contraseña de aplicación de Gmail):** lo resuelve **Joaco con Soy**, no Soy solo. Hasta que se cargue (SMTP y Vault de ADR-0072), los pedidos de lista quedan «en cola» en staging.
+- **Facturas con IA (C1, P4, punto 6 de M3):** la charla con **Imanol** tiene que hacerse **el lunes**. Soy quiere saber qué modelo, cuánto sale por factura y adónde viajan los datos. **No se escribe código de esto hasta esa charla** (ADR-0087, rama `docs/ia-facturas-adr`).
+
+## Respuestas de Soy (2026-12-14)
+
+- **Prueba 2 (datos reales disfrazados):** Soy ya mandó por WhatsApp las facturas y las listas de precios; el recetario también está. Falta ver cómo los interpreta el sistema. Se hace en una sola carga y es la segunda prueba de la regla 1; **Soy no tiene que juntar nada más por ahora.** Nada de esos datos entra al repositorio.
+- **IIBB y comisión de medios de pago:** IIBB **3,5 %** y comisión de los medios de pago **3 %**. Ya no están pendientes del lado de Soy. Se cargan en **Precios y Carta → Configuración**, por local y canal (`menu.channel_terms`: `iibb_rate` y `payment_fee_rate`), con motivo y auditoría. Hasta que se cargan, la carta avisa «Faltan IIBB y comisiones del canal en el local».
+- Producción, correo de salida y facturas con IA: ver arriba.
 
 ## Riesgos conocidos
 
