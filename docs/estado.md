@@ -14,17 +14,17 @@ _Última actualización: 2026-12-14._ Este archivo dice solo **lo vigente**. Tie
 
 Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 
-| Prompt | Qué                                                                          | Estado              |
-| ------ | ---------------------------------------------------------------------------- | ------------------- |
-| 0      | La app y la base en la misma región                                          | Hecho (2026-12-10)  |
-| 1      | El menú en una consulta y la campana sin falso cero                          | Fusionado (#139)    |
-| 2      | Esqueletos de carga con la forma de cada pantalla                            | Fusionado (#144)    |
-| 8      | Estado corto y skills `nueva-pantalla` y `prompt-para-joaco`                 | Este PR             |
-| 3      | Guardar en memoria lo que casi no cambia                                     | Fusionado (#149)    |
-| 4      | Tope de 1 s por pantalla en las pruebas                                      | Sigue               |
-| 5      | Aviso de errores (Sentry: ADR con aprobación de Joaco) y «Salud del sistema» | Antes de producción |
-| 6      | Controles de seguridad automáticos en GitHub                                 | Antes de producción |
-| 7      | Lista de «antes de producción», respaldo restaurado y prueba de ataque       | Antes de producción |
+| Prompt | Qué                                                                                                                | Estado              |
+| ------ | ------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| 0      | La app y la base en la misma región                                                                                | Hecho (2026-12-10)  |
+| 1      | El menú en una consulta y la campana sin falso cero                                                                | Fusionado (#139)    |
+| 2      | Esqueletos de carga con la forma de cada pantalla                                                                  | Fusionado (#144)    |
+| 8      | Estado corto y skills `nueva-pantalla` y `prompt-para-joaco`                                                       | Este PR             |
+| 3      | Guardar en memoria lo que casi no cambia                                                                           | Fusionado (#149)    |
+| 4      | Tope de 1 s por pantalla en las pruebas                                                                            | Sigue               |
+| 5      | Aviso de errores (Sentry: ADR con aprobación de Joaco) y «Salud del sistema»                                       | Antes de producción |
+| 6      | Controles de seguridad automáticos en GitHub                                                                       | Antes de producción |
+| 7      | Lista de «antes de producción» (`docs/salida-a-produccion.md`), prueba de ataque y guía de restauración (ADR-0095) | Este PR             |
 
 - **Regiones (Prompt 0):** la base de staging está en `us-west-2` (Oregón) y no se puede mover. La app pasó de `iad1` a `pdx1` el 2026-12-10. **Producción se crea en San Pablo: `sa-east-1` y `gru1`.** Mover staging implicaría un proyecto nuevo, así que queda para cuando se arme producción.
 - **Prompt 1:** `core.my_menu_permissions` responde los permisos del menú en una llamada. Por dentro usa las mismas `has_permission_anywhere` y `permitted_group_ids`, con un tope de 100 por lista. Si falla, no se muestra ningún menú. Si no se pudieron leer los avisos, la campana, la barra lateral y el celular muestran «—». Las pgTAP 463 y la Vitest `menu-and-unread` controlan que las listas de `session.ts` y de la 463 sean las mismas.
@@ -84,4 +84,4 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 
 ## Respaldos
 
-- Todavía no se hizo ninguna prueba de restauración. La primera, en staging, va en el Prompt 7. Cada prueba mensual se anota acá.
+- Todavía no se hizo ninguna prueba de restauración. La guía está lista (`docs/guias/restaurar-un-respaldo.md`) y la primera la hace Joaco en staging; pide un plan pago de Supabase. Cada prueba mensual se anota acá, una línea por prueba: fecha, respaldo usado, minutos que tardó, tablas y sellos de auditoría.
