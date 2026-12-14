@@ -34,7 +34,7 @@ test("el impacto de un precio se ve al proponer y antes de aprobar", async ({ pa
     await expect(panel).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await panel.getByRole("group", { name: "Qué producto" }).locator("label").first().click();
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   await panel.locator("#precio-envase").fill("99999");
   await expect(
     panel.getByText(/Si se aprueba, cambia el costo de \d+ recetas? en \d+ locale?s?\./),

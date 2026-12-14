@@ -69,6 +69,11 @@ async function openInvoice(page: Page, number: string, local: string) {
     .locator("visible=true")
     .first()
     .click();
+  // Tocar el comprobante abre la vista previa al costado (regla 3 de Soy); la ficha entera, con «Abrir completa».
+  await page
+    .getByRole("link", { name: /^(Abrir completa|Revisar)$/ })
+    .locator("visible=true")
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(number) })).toBeVisible();
 }
 

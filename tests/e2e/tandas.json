@@ -33,8 +33,7 @@
       "precios.spec.ts",
       "recepcion.spec.ts",
       "selector-local.spec.ts",
-      "todo-el-sistema.spec.ts",
-      "velocidad.spec.ts"
+      "todo-el-sistema.spec.ts"
     ],
     [
       "admin.spec.ts",
@@ -51,7 +50,9 @@
       "rendimientos.spec.ts",
       "roles.spec.ts",
       "sin-permiso-y-sesion.spec.ts",
-      "usuarios.spec.ts"
+      "usuarios.spec.ts",
+      "vista-previa-de-facturas.spec.ts",
+      "velocidad.spec.ts"
     ],
     [
       "cuenta.spec.ts",

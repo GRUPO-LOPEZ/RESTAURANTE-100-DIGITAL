@@ -30,7 +30,7 @@ const ingredient = (n: number) =>
 async function propose(page: Page, price: string, preview?: RegExp) {
   await page.getByRole("button", { name: "Proponer precio" }).filter({ visible: true }).click();
   const panel = page.getByRole("dialog", { name: "Proponer precio" });
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   await panel.locator("#precio-envase").fill(price);
   // Antes de proponer se ve cómo queda y quién lo aprueba (ADR-0067).
   if (preview)
@@ -192,7 +192,7 @@ test("«Proponer precio»: cinco datos, el resto en «Más datos», con sus valo
   await expect(panel.getByRole("radio", { name: /Cebolla/ })).toBeChecked();
   await expect(panel.getByRole("status").filter({ hasText: "Completá el producto" })).toBeVisible();
   // Cambia el resultado con «¿Incluye IVA?».
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   // «2.600» son dos mil seiscientos.
   await panel.locator("#precio-envase").fill("2.600");
   const result = panel.getByRole("status").filter({ hasText: "Queda" });
@@ -306,7 +306,7 @@ test("si no se puede calcular, «Volver a calcular» conserva el foco", async ({
   await page.goto(ingredient(2));
   await page.getByRole("button", { name: "Proponer precio" }).filter({ visible: true }).click();
   const panel = page.getByRole("dialog", { name: "Proponer precio" });
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   // Sin conexión al calcular.
   let cut = true;
   await page.route("**/materias-primas/**", (route) =>

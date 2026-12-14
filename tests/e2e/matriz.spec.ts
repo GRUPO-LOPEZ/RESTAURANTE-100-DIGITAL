@@ -68,7 +68,11 @@ test.describe("en la computadora", () => {
     );
 
     // El mes en curso: otra corrida, marcada.
-    await page.getByRole("group", { name: "Canal" }).getByRole("button", { name: "Salón" }).click();
+    const salon = page.getByRole("group", { name: "Canal" }).getByRole("button", { name: "Salón" });
+    await salon.click();
+    // El clic navega: esperar que la página nueva esté lista antes del siguiente (si no, se pierde).
+    await expect(salon).toHaveAttribute("aria-pressed", "true");
+    await ready(page);
     await meses.getByRole("button", { name: /en curso/ }).click();
     await expect(meses.getByRole("button", { name: /en curso/ })).toHaveAttribute(
       "aria-pressed",

@@ -85,6 +85,29 @@ export async function getInvoices(filter: {
   };
 }
 
+// Los 4 indicadores de Facturas (regla 3 de Soy): null si la sesión no ve facturas en ningún local.
+const summary = z.object({
+  to_review: z.coerce.number(),
+  observed: z.coerce.number(),
+  overdue_count: z.coerce.number(),
+  overdue_amount: z.coerce.number(),
+  due_week_count: z.coerce.number(),
+  due_week_amount: z.coerce.number(),
+});
+export type InvoiceSummary = z.infer<typeof summary>;
+
+export async function getInvoiceSummary(restaurantId?: string): Promise<InvoiceSummary | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("purchasing")
+    .rpc("invoice_summary", { p_restaurant_id: restaurantId });
+  if (error) failed("los indicadores de facturas");
+  if (data === null) return null;
+  const parsed = summary.safeParse(data);
+  if (!parsed.success) failed("los indicadores de facturas");
+  return parsed.data;
+}
+
 // ---------------------------------------------------------------------------
 // Alta
 // ---------------------------------------------------------------------------
