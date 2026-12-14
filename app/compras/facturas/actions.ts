@@ -202,6 +202,17 @@ export async function approveInvoiceAction(
   const state = toActionState(data, error);
   if (state.status !== "ok") return state;
   revalidate(id.data);
+  // Desde la vista previa del listado (regla 3 de Soy) se queda en el listado, con sus filtros.
+  const back = formData.get("returnTo");
+  if (
+    typeof back === "string" &&
+    /^\/compras\/facturas\?[^\s]*$/.test(back) &&
+    !back.includes("//")
+  ) {
+    const url = new URL(back, "http://x");
+    url.searchParams.set("aviso", "conforme");
+    redirect(`${url.pathname}${url.search}`);
+  }
   redirect(`/compras/facturas/${id.data}?aviso=conforme`);
 }
 

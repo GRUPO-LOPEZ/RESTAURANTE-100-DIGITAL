@@ -13,6 +13,8 @@ async function openDialog(page: Page) {
   await page.getByRole("button", { name: "Imprimir varias" }).click();
   const dialog = page.getByRole("dialog", { name: "Imprimir varias recetas" });
   await expect(dialog).toBeVisible();
+  // Las recetas se leen al abrir: se espera a que lleguen antes de contarlas.
+  await expect(dialog.getByRole("checkbox").first()).toBeVisible();
   return dialog;
 }
 

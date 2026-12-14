@@ -10656,6 +10656,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      invoice_summary: { Args: { p_restaurant_id?: string }; Returns: Json };
       invoice_supplier_counts: {
         Args: { p_from?: string; p_restaurant_id?: string; p_status?: string; p_to?: string };
         Returns: {

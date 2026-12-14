@@ -1,0 +1,69 @@
+# Prueba de ataque controlada contra staging (Prompt 7, ADR-0095).
+# Solo a mano, desde la rama main. Con la sesión de cuentas de prueba SIN doble verificación, llama directo a la API
+# de Supabase de staging (sin pasar por la pantalla) e intenta leer datos de otro local, leer costos, aprobar lo propio,
+# escribir en la auditoría, llamar funciones sin permiso y subir archivos a otro grupo. Todo tiene que fallar: si un
+# ataque funciona, la corrida termina en rojo y lista cuál.
+# No instala dependencias (el script usa solo Node), así que ningún paquete ve los secretos. Nunca apunta a producción:
+# el script solo acepta la base local o https://<referencia de staging>.supabase.co, y la referencia sale de
+# supabase/config.toml y tiene que coincidir con el secreto.
+name: Ataque controlado
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ataque-controlado
+  cancel-in-progress: false
+
+jobs:
+  ataque:
+    name: Ataque controlado contra staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Verificar que el destino es staging
+        id: target
+        env:
+          STAGING_PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+        run: |
+          expected=$(awk '/^\[remotes\.staging\]$/ {f=1; next} /^\[/ {f=0} f && /^project_id *=/ {gsub(/[" ]/, "", $0); split($0, a, "="); print a[2]}' supabase/config.toml)
+          if [ -z "$expected" ] || [ "$STAGING_PROJECT_REF" != "$expected" ]; then
+            echo "::error::STAGING_PROJECT_REF no coincide con [remotes.staging] de supabase/config.toml. No se ataca."
+            exit 1
+          fi
+          echo "ref=$expected" >> "$GITHUB_OUTPUT"
+
+      - name: Atacar la API de staging
+        env:
+          ATAQUE_PROJECT_REF: ${{ steps.target.outputs.ref }}
+          ATAQUE_API_URL: https://${{ steps.target.outputs.ref }}.supabase.co
+          ATAQUE_PUBLISHABLE_KEY: ${{ secrets.STAGING_PUBLISHABLE_KEY }}
+          ATAQUE_PASSWORD: ${{ secrets.STAGING_DEMO_PASSWORD }}
+        run: |
+          if [ -z "$ATAQUE_PUBLISHABLE_KEY" ] || [ -z "$ATAQUE_PASSWORD" ]; then
+            echo "::error::Faltan los secretos STAGING_PUBLISHABLE_KEY (la clave publicable de staging) o STAGING_DEMO_PASSWORD, en el ambiente staging."
+            exit 1
+          fi
+          set -o pipefail
+          node scripts/ataque-controlado.mjs | tee ataque.txt
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "### Ataque controlado contra staging"
+            echo '```'
+            tail -n 8 ataque.txt 2>/dev/null || echo "El ataque no llegó a correr."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
