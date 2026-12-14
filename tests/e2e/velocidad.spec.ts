@@ -117,6 +117,13 @@ test("cada pantalla principal muestra su contenido en menos de 1 s", async ({ pa
       .map((t, i) => `${t.name}: ${t.ms} ms (${rounds.map((r) => r[i]?.ms).join(", ")})`)
       .join(" · "),
   });
+  // En el registro de GitHub se ven todos los tiempos, no solo el que pasó el tope (las notas del informe no salen ahí).
+  console.log(
+    `Tiempos (mediana de ${ROUNDS} vueltas): ` +
+      times
+        .map((t, i) => `${t.name} ${t.ms} ms (${rounds.map((r) => r[i]?.ms).join(", ")})`)
+        .join(" · "),
+  );
   for (const t of times) {
     expect.soft(t.ms, `${t.name}: ${t.ms} ms (tope ${LIMIT_MS} ms)`).toBeLessThan(LIMIT_MS);
   }
