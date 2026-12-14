@@ -83,14 +83,29 @@ async function shown(page: Page, step: Step, since = Date.now()): Promise<number
   return titleMs;
 }
 
-async function round(page: Page): Promise<{ name: string; ms: number; titleMs: number }[]> {
-  const times: { name: string; ms: number; titleMs: number }[] = [];
+type Timing = { name: string; ms: number; titleMs: number; navs: number; rsc: number };
+
+async function round(page: Page): Promise<Timing[]> {
+  const times: Timing[] = [];
   for (const step of STEPS) {
     // Lo que el menú necesita para el clic (abrir un grupo plegado) no cuenta: el reloj arranca en el clic.
+    // Cuántas veces cambió la dirección y cuántos pedidos de pantalla (_rsc) hubo: una pantalla que navega dos
+    // veces (por ejemplo, un filtro que se aplica solo) tarda el doble sin que la base tenga que ver.
+    let navs = 0;
+    let rsc = 0;
+    const onNav = () => navs++;
+    const onRequest = (r: { url(): string }) => {
+      if (r.url().includes("_rsc=")) rsc++;
+    };
+    page.on("framenavigated", onNav);
+    page.on("request", onRequest);
     const start = Date.now();
     await step.go(page);
     const titleMs = await shown(page, step, start);
-    times.push({ name: step.name, ms: Date.now() - start, titleMs });
+    const ms = Date.now() - start;
+    page.off("framenavigated", onNav);
+    page.off("request", onRequest);
+    times.push({ name: step.name, ms, titleMs, navs, rsc });
   }
   return times;
 }
@@ -108,7 +123,7 @@ test("cada pantalla principal muestra su contenido en menos de 1 s", async ({ pa
     description: warm.map((t) => `${t.name}: ${t.ms} ms`).join(" · "),
   });
 
-  const rounds: { name: string; ms: number; titleMs: number }[][] = [];
+  const rounds: Timing[][] = [];
   for (let i = 0; i < ROUNDS; i++) rounds.push(await round(page));
   const times = STEPS.map((step, i) => ({
     name: step.name,
@@ -126,7 +141,7 @@ test("cada pantalla principal muestra su contenido en menos de 1 s", async ({ pa
       times
         .map(
           (t, i) =>
-            `${t.name} ${t.ms} ms [título a los ${median(rounds.map((r) => r[i]?.titleMs ?? 0))} ms] (${rounds.map((r) => r[i]?.ms).join(", ")})`,
+            `${t.name} ${t.ms} ms [título a los ${median(rounds.map((r) => r[i]?.titleMs ?? 0))} ms] (${rounds.map((r) => r[i]?.ms).join(", ")}) {cambios de dirección ${rounds.map((r) => r[i]?.navs).join("/")}, pedidos ${rounds.map((r) => r[i]?.rsc).join("/")}}`,
         )
         .join(" · "),
   );
