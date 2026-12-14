@@ -52,7 +52,9 @@ async function firstSheet(page: Page, list: string, caption: string): Promise<st
   await expect(link).toBeVisible();
   const href = await link.getAttribute("href");
   expect(href, `una ficha en ${list}`).not.toBeNull();
-  return href!;
+  // En Facturas el comprobante abre la vista previa (?ver=<id>): la ficha es /compras/facturas/<id> (regla 3 de Soy).
+  const preview = /^\/compras\/facturas\?.*\bver=([0-9a-f-]{36})/.exec(href!);
+  return preview ? `/compras/facturas/${preview[1]}` : href!;
 }
 
 async function everyScreen(page: Page, who: string) {
