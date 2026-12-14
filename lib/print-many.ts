@@ -4,6 +4,14 @@ import { RECIPE_CARDS, recipeCardKey, type RecipeCardKey } from "@/lib/recipe-ca
 
 export const PRINT_MANY_LIMIT = 20;
 
+// El filtro de la lista de Recetas que viaja al abrir «Imprimir varias» (la lista se lee recién ahí, no al cargar).
+export type PrintFilter = {
+  search?: string;
+  types?: string[];
+  scope?: string;
+  categoryIds?: string[];
+};
+
 export const PRINT_MODES = [
   { value: "hoja", label: "Una por hoja" },
   { value: "juntas", label: "Juntas" },
