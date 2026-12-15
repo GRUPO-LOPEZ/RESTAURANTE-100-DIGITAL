@@ -10977,6 +10977,7 @@ export type Database = {
           total_amount: number;
         }[];
       };
+      payment_summary: { Args: { p_restaurant_id?: string }; Returns: Json };
       payment_supplier_counts: {
         Args: { p_restaurant_id?: string; p_tab?: string };
         Returns: {

@@ -13,6 +13,7 @@
       "inicio.spec.ts",
       "listas-importar.spec.ts",
       "mapeo.spec.ts",
+      "pagos-en-una-pantalla.spec.ts",
       "pagos.spec.ts",
       "pedido-de-lista.spec.ts",
       "rubros.spec.ts",
