@@ -47,7 +47,7 @@ $$;
 -- ---------------------------------------------------------------------------
 create function pg_temp.business_schemas() returns text[] language sql as $$
   select array['core', 'org', 'audit', 'workflow', 'catalog', 'recipes', 'costing', 'purchasing',
-               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales']
+               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales', 'ops']
 $$;
 select is(
   (select array_agg(n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname collate "C")
@@ -69,7 +69,7 @@ select is(
         'core.my_session', 'core.permission_matrix', 'core.permitted_brand_ids', 'core.permitted_group_ids',
         'core.permitted_restaurant_ids', 'core.request_reactivation',
         'core.request_role_permission_change', 'core.revoke_role', 'core.save_user_sheet',
-        'core.set_active_restaurant', 'core.suspend_user', 'core.unlock_user', 'core.update_my_profile',
+        'core.set_active_restaurant', 'core.suspend_user', 'core.system_health', 'core.unlock_user', 'core.update_my_profile',
         'core.user_detail', 'core.user_sheet_state', 'core.users_control_panel', 'core.users_dashboard', 'core.users_overview',
         'core.visible_assignment_ids', 'core.visible_brand_ids', 'core.visible_group_ids', 'core.visible_user_ids',
         'costing.approval_price_impact', 'costing.archive_scenario', 'costing.category_price_summary', 'costing.create_scenario', 'costing.data_quality', 'costing.data_quality_items', 'costing.data_quality_places', 'costing.home_board', 'costing.ingredient_line_cost', 'costing.ingredient_net_cost', 'costing.ingredient_product_prices', 'costing.log_report', 'costing.preview_price', 'costing.preview_price_impact', 'costing.preview_sheet_lines', 'costing.price_impact', 'costing.price_origins', 'costing.price_view_brand_ids', 'costing.price_view_group_ids',

@@ -54,6 +54,7 @@ export const MENU_ACCESS: Record<keyof Menus, MenuAccess> = {
     permissions: ["org.manage", "prices.configure", "org.mail_accounts"],
   },
   mailAccounts: { screen: "Correos de salida", permissions: ["org.mail_accounts"] },
+  systemHealth: { screen: "Salud del sistema", permissions: ["ops.view_health"] },
   costs: { screen: "Costos", permissions: ["recipes.view_costs"] },
   scenarios: {
     screen: "Escenarios de costo",
