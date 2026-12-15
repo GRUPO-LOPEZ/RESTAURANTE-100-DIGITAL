@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-14._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
+_Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
 
 ## Dónde estamos
 
@@ -19,12 +19,12 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 | 0      | La app y la base en la misma región                                                                                | Hecho (2026-12-10) |
 | 1      | El menú en una consulta y la campana sin falso cero                                                                | Fusionado (#139)   |
 | 2      | Esqueletos de carga con la forma de cada pantalla                                                                  | Fusionado (#144)   |
-| 8      | Estado corto y skills `nueva-pantalla` y `prompt-para-joaco`                                                       | Este PR            |
+| 8      | Estado corto y skills `nueva-pantalla` y `prompt-para-joaco`                                                       | Hecho              |
 | 3      | Guardar en memoria lo que casi no cambia                                                                           | Fusionado (#149)   |
-| 4      | Tope de 1 s por pantalla en las pruebas                                                                            | Sigue              |
-| 5      | «Salud del sistema» (5.2) en este PR (ADR-0093); aviso de errores con Sentry (5.1) va en otro PR, con ADR          | En curso           |
-| 6      | Controles de seguridad automáticos en GitHub (ADR-0094)                                                            | Este PR            |
-| 7      | Lista de «antes de producción» (`docs/salida-a-produccion.md`), prueba de ataque y guía de restauración (ADR-0095) | Este PR            |
+| 4      | Tope de 1 s por pantalla en las pruebas (ver «Velocidad de Recetas» en riesgos)                                    | Fusionado (#153)   |
+| 5      | «Salud del sistema» (5.2, ADR-0093) fusionada (#171); aviso de errores con Sentry (5.1) va en otro PR, con ADR     | Parte 5.2 hecha    |
+| 6      | Controles de seguridad automáticos en GitHub (ADR-0094)                                                            | Fusionado (#173)   |
+| 7      | Lista de «antes de producción» (`docs/salida-a-produccion.md`), prueba de ataque y guía de restauración (ADR-0095) | Fusionado (#174)   |
 
 - **Regiones (Prompt 0):** la base de staging está en `us-west-2` (Oregón) y no se puede mover. La app pasó de `iad1` a `pdx1` el 2026-12-10. **Producción se crea en San Pablo: `sa-east-1` y `gru1`.** Mover staging implicaría un proyecto nuevo, así que queda para cuando se arme producción.
 - **Prompt 1:** `core.my_menu_permissions` responde los permisos del menú en una llamada. Por dentro usa las mismas `has_permission_anywhere` y `permitted_group_ids`, con un tope de 100 por lista. Si falla, no se muestra ningún menú. Si no se pudieron leer los avisos, la campana, la barra lateral y el celular muestran «—». Las pgTAP 463 y la Vitest `menu-and-unread` controlan que las listas de `session.ts` y de la 463 sean las mismas.
@@ -48,14 +48,19 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
   - #145, M5: las materias primas del rubro a la vista;
   - #147: pagar una factura observada solo con un permiso mayor (migración renumerada a `20270111120000`);
   - M6: los artículos sin mapear en el Inicio del chef y con recordatorio a los 2 días (migración `20270110120000`).
+- **Fusionados el 12 y 13/12:** #153 (velocidad), #154 (M8, «Imprimir varias»), #155, #156 (M9, fotos y medida del servicio), #157 (C3), #158 (C4), #159 (C7, razón social en mayúsculas), #160 (PC1, «+ Nuevo plato» siempre visible), #161 y #162 (tope de 75 min y tandas de Playwright en `tests/e2e/tandas.json`), #163 (vencen esta semana), #164 (Aprobaciones sin scroll, Facturas con el comprobante entero, «Órdenes por recibir» en el Inicio del cocinero), #167 a #172 (pruebas por fecha de Argentina y velocidad de Recetas).
+- **Fusionados el 14/12:** #165 (cuenta de Jessica, C6: falta cargar `STAGING_JESSICA_PASSWORD` y lanzar el flujo en Actions), #175 y #182 (Recetas más rápida), #176 y #177 vía #183 (Facturas con la acción en el renglón y la factura abierta con la foto grande), #179 (respuestas de Soy), #180 (la prueba de velocidad imprime todos los tiempos), #181 (el precio «para todos los locales»), #173, #174 y #171. Staging recibió todo en verde.
 - **Abiertos:**
-  - #143: regla 3, menos pantallas y más botones (ADR-0089; antes 0088, que tomó el de migraciones);
-  - #154, M8: «Imprimir varias» en Recetas (hasta 20, la ficha elegida, una por hoja o juntas), sin base. M7 ya estaba hecho (#136).
+  - #143: regla 3, menos pantallas y más botones (ADR-0089), a la espera de la decisión de Joaco;
+  - los de `docs/estado.md` (#166, #169, #95) se cierran: este archivo los reemplaza;
+  - dependabot #115 a #118 (el #116 y el #118 son saltos de versión mayor).
 - **Siguen:**
-  - M9 y M10. M10 empieza por evaluar el recetario, que hay que pedírselo a Soy;
-  - C2 a C7 y PC1 a PC3;
-  - C1, facturas con IA: el ADR-0087 (rama `docs/ia-facturas-adr`) espera la charla con Imanol.
-- **Después de publicar,** Soy repite e05 y e08 en staging (prueba 3 de la regla 1).
+  - M10 (importar el recetario): el lector `lib/imports/recipe-book.ts` solo entiende el formato de Casa Nonnos (solapas INSUMOS, pre-elaborado y PLATOS, columnas por título) y no aprende columnas. Con `RECETARIO nonos.xlsx` lee 963 filas, pero deja el proveedor vacío en los 161 insumos y 74 platos sin porciones. Falta probar Ragú y Padella; si no entran tal cual, hace falta el paso de «enseñarle una vez qué columna es cuál» (base y pantalla, con plan);
+  - punto 5 de la sección 8 (facturas en $ 0,00 que vencen el mismo día, sin aviso): sin revisar, no se reproduce con el seed;
+  - C2 y C5 (otra sesión), PC2 y PC3;
+  - C1, facturas con IA: el ADR-0087 (rama `docs/ia-facturas-adr`) espera la charla con Imanol;
+  - probar en celular Aprobaciones, Facturas, Inicio del cocinero y «+ Nuevo plato».
+- **Staging ya tiene todo lo fusionado:** Soy repite e05 y e08 (prueba 3 de la regla 1) y se hace la prueba 2 con sus datos disfrazados.
 
 ## Bloqueado o esperando a alguien
 
@@ -75,6 +80,8 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 
 - **Varias sesiones comparten la base local:** un `db:reset` de otra copia (`wt-…`) invalida una corrida de pgTAP o Playwright en curso. Antes de una corrida larga, mirar los procesos. Si no se puede, que la corra GitHub Actions.
 - **La máquina tiene 7,7 GB de RAM:** el build tarda de 7 a 9 minutos y aparecen fallas por tiempo que no son reales. Repetir la prueba sola antes de buscar la causa.
+- **Velocidad de Recetas:** la prueba `velocidad.spec.ts` (tope de 1000 ms, no se sube) da en CI unos 520 ms o unos 1040 ms según la vuelta, con el título siempre a ~190 ms y una sola navegación y un solo pedido. Está descartado: la base (con 231 recetas las lecturas tardan de 7 a 12 ms), «Imprimir varias» y un filtro que navegue dos veces. Sin causa conocida. Si falla solo eso, relanzar el job Playwright 3/4; el registro imprime todos los tiempos.
+- **Un PR apilado se fusiona en su base:** el #177 tenía como base otra rama y no llegó a `main` hasta el #183. Mirar `baseRefName` antes de fusionar.
 - **pgTAP 432** (alarmas de la carta < 300 ms): en esta máquina da entre 300 y 600 ms. En GitHub pasa.
 - **Pruebas que dependen de la fecha:** la 460 fallaba del 11 a fin de cada mes y se corrigió en el #141. Al escribir una prueba con `recipes.today() - N`, revisar qué pasa en los bordes del mes.
 - **Menores anotados para después:**
