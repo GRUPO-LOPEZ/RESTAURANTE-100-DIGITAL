@@ -59,6 +59,7 @@
     [
       "cuenta.spec.ts",
       "diseno.spec.ts",
+      "errores-de-la-receta.spec.ts",
       "fase1.spec.ts",
       "guardado-por-persona.spec.ts",
       "matriz.spec.ts",

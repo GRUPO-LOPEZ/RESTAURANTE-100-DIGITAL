@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
 import { isContentUnit, type Measure } from "@/lib/measures";
+import { publishIssuesSchema, type PublishError } from "@/lib/recipe-issues";
 import {
   RUBRO_ICONS,
   isRubroClass,
@@ -938,6 +939,36 @@ export async function getVariantDiff(recipeId: string): Promise<DiffRow[]> {
     oldQuantity: d.old_quantity,
     newQuantity: d.new_quantity,
   }));
+}
+
+// Los errores que hoy impiden pedir la revisión de una versión (la regla es de la base: recipes.version_errors).
+// Vacío si no hay ninguno o si la sesión no trabaja la receta.
+export async function getPublishErrors(versionId: string): Promise<PublishError[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("recipes")
+    .rpc("publish_issues", { p_version_id: versionId });
+  if (error) failed("los errores de la receta");
+  if (data === null) return [];
+  const parsed = publishIssuesSchema.safeParse(data);
+  if (!parsed.success) failed("los errores de la receta");
+  return parsed.data.errors;
+}
+
+// Para el listado: de las recetas pedidas, cuántos errores tiene el borrador de cada una y cuál es el primero.
+export type RecipeIssueSummary = { errorCount: number; first: string };
+export async function getIssueSummary(
+  recipeIds: string[],
+): Promise<Map<string, RecipeIssueSummary>> {
+  if (recipeIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("recipes")
+    .rpc("issue_summary", { p_recipe_ids: recipeIds });
+  if (error) failed("los errores de las recetas");
+  return new Map(
+    data.map((r) => [r.recipe_id, { errorCount: r.error_count, first: r.first_message ?? "" }]),
+  );
 }
 
 // Recetas que usan esta como preparación (las que la sesión ve), y las variantes de una maestra.

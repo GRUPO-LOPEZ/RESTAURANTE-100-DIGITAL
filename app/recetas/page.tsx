@@ -31,6 +31,7 @@ import {
   versionChip,
   countRecipesByTypes,
   getRecipeCategories,
+  getIssueSummary,
   getRecipes,
   getRubros,
   withSubcategories,
@@ -185,6 +186,8 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
       )
     : null;
 
+  // Los errores que impiden publicar el borrador de cada receta de esta página (solo las que la sesión trabaja).
+  const issues = await getIssueSummary(rows.map((r) => r.id));
   const remove = (key: string) => listHref(PATH, params, { [key]: undefined, pagina: undefined });
   const active = [
     filter.search ? { label: `Buscar: «${filter.search}»`, removeHref: remove("q") } : null,
@@ -236,6 +239,26 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
       mobile: "status",
       cell: (row) => <StatusBadges row={row} />,
     },
+    ...(issues.size > 0
+      ? [
+          {
+            key: "issues",
+            header: "Qué le pasa",
+            cell: (row: RecipeRow) => {
+              const issue = issues.get(row.id);
+              if (!issue) return <span className="text-sm text-ink-muted">—</span>;
+              return (
+                <span className="flex flex-col items-start gap-1">
+                  <Badge status="bad">
+                    {issue.errorCount === 1 ? "Error" : `${issue.errorCount} errores`}
+                  </Badge>
+                  <span className="text-sm text-ink">{issue.first}</span>
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
     ...(costs && costPlace
       ? [
           {

@@ -12273,6 +12273,25 @@ export type Database = {
       };
       freeze_base_quantities: { Args: { p_version_id: string }; Returns: undefined };
       install_default_categories: { Args: { p_group_id: string }; Returns: number };
+      invalid_lines: {
+        Args: { p_version_id: string };
+        Returns: {
+          ingredient_id: string;
+          item: string;
+          line_order: number;
+          sub_recipe_id: string;
+          why: string;
+        }[];
+      };
+      issue_summary: {
+        Args: { p_recipe_ids: string[] };
+        Returns: {
+          error_count: number;
+          first_message: string;
+          recipe_id: string;
+          version_id: string;
+        }[];
+      };
       kitchen_card: { Args: { p_recipe_id: string }; Returns: Json };
       line_measure: {
         Args: {
@@ -12363,6 +12382,7 @@ export type Database = {
         Args: { p_category_id: string; p_type: Database["recipes"]["Enums"]["recipe_type"] };
         Returns: string;
       };
+      publish_issues: { Args: { p_version_id: string }; Returns: Json };
       raise_category_error: {
         Args: {
           p_class: Database["recipes"]["Enums"]["category_class"];
@@ -12524,6 +12544,19 @@ export type Database = {
           new_quantity: number;
           old_quantity: number;
           unit: string;
+        }[];
+      };
+      version_errors: {
+        Args: { p_version_id: string };
+        Returns: {
+          fix: string;
+          ingredient_id: string;
+          item: string;
+          kind: string;
+          line_order: number;
+          message: string;
+          ord: number;
+          sub_recipe_id: string;
         }[];
       };
       version_measure_diff: {

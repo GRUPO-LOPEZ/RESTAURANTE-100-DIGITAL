@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-14._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
+_Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
 
 ## Dónde estamos
 
@@ -31,6 +31,12 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 - **Prompt 2:** las pantallas ya tenían carga (`Suspense` y armazón preparado por `cacheComponents` + `partialPrefetching`). Un `loading.tsx` habría vuelto a dibujar la barra lateral en cada clic, así que no se usó. `Loading kind=` admite panel, sheet, list, table o form (`components/ui/skeleton.tsx`). La Vitest `skeleton` avisa si una pantalla nueva no elige su forma. Los 4 `revalidatePath("/", "layout")` se dejan, con su motivo.
 - **Prompt 3 (ADR-0090):** `"use cache: private"` de 60 s en el menú, los locales, el local activo, las medidas y los rubros. Nunca se comparte entre personas; quien cambia algo lo renueva con `updateTag` (`lib/cache-tags.ts`). Lo guardado lee la base con `createPrivateCacheClient` (Next prohíbe `connection()` ahí). Riesgo aceptado: a quien le quitan un permiso, el menú le puede mostrar la opción hasta 60 s; la base lo frena igual. Vitest `guardado-por-persona` y e2e del mismo nombre.
 - **Falta medir el antes y el después** (Prompts 1 a 3) (Inicio y Recetas, con la red frenada) con la base local libre. Va en el resumen para Soy: «lo que se nota en la pantalla».
+
+## Errores y avisos de la receta (pedido de Joaco, 2026-12-15)
+
+- **Qué es (ADR-0097):** la ficha y el listado de Recetas dicen qué impide publicar (error rojo: sin ingredientes, sin pasos, sin rendimiento o una línea que ya no sirve) y qué deja el costo sin calcular (aviso amarillo), con un enlace a donde se arregla. «Enviar a revisión» con errores no envía: abre la lista.
+- **Base:** `recipes.version_errors` es la regla única; `publish_issues` (ficha) e `issue_summary` (listado) la leen. pgTAP 504 y 050.
+- **Falta:** una pestaña «Con problemas» en el listado (hay que calcularlo para todas las recetas, no solo las de la página) y revisar los textos con Soy.
 
 ## Revisión de staging de Soy
 
