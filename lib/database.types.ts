@@ -3233,6 +3233,24 @@ export type Database = {
       set_active_restaurant: { Args: { p_restaurant_id?: string }; Returns: Json };
       set_change_context: { Args: { p_origin: string; p_reason: string }; Returns: undefined };
       suspend_user: { Args: { p_reason: string; p_user_id: string }; Returns: Json };
+      system_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          backlog_count: number;
+          backlog_since: string;
+          code: string;
+          every_seconds: number;
+          grace_seconds: number;
+          last_failed_at: string;
+          last_message: string;
+          last_ok_at: string;
+          name: string;
+          refreshed_at: string;
+          registered: boolean;
+          source: string;
+          state: string;
+        }[];
+      };
       unlock_user: { Args: { p_reason: string; p_user_id: string }; Returns: Json };
       update_my_profile: { Args: { p_first_name: string; p_last_name: string }; Returns: Json };
       user_area_ids: { Args: { p_user_id: string }; Returns: string[] };
@@ -3346,7 +3364,8 @@ export type Database = {
         | "sales_mapping_missing"
         | "menu_cover_margin_low"
         | "menu_monthly_report"
-        | "approval_commented";
+        | "approval_commented"
+        | "system_task_critical";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -10656,6 +10675,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      invoice_summary: { Args: { p_restaurant_id?: string }; Returns: Json };
       invoice_supplier_counts: {
         Args: { p_from?: string; p_restaurant_id?: string; p_status?: string; p_to?: string };
         Returns: {
@@ -14044,6 +14064,7 @@ export const Constants = {
         "menu_cover_margin_low",
         "menu_monthly_report",
         "approval_commented",
+        "system_task_critical",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],

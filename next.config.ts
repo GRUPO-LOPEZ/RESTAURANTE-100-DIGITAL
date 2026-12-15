@@ -20,7 +20,9 @@ const nextConfig: NextConfig = {
   },
   // pdfjs-dist lee las listas en PDF en el servidor (ADR-0071): carga su worker con un import dinámico, así que se
   // usa tal cual desde node_modules, sin empaquetarlo.
-  serverExternalPackages: ["pdfjs-dist"],
+  // exceljs y unzipper (ADR-0094): unzipper 0.12 pide `@aws-sdk/client-s3` de forma perezosa, para una función de S3
+  // que no usamos, y el empaquetador no la encuentra. Cargados desde node_modules no hay nada que resolver.
+  serverExternalPackages: ["pdfjs-dist", "exceljs", "unzipper"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

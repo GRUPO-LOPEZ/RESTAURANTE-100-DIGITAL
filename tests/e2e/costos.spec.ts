@@ -214,7 +214,7 @@ test("un precio nuevo muestra a qué recetas les pegó", async ({ page }, testIn
     await expect(panel).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await panel.getByRole("group", { name: "Qué producto" }).locator("label").first().click();
-  await pickChoice(panel, "Para quién vale", "Todo el grupo (Grupo Demo)");
+  await pickChoice(panel, "Para quién vale", "Todos los locales (Grupo Demo)");
   await panel.locator("#precio-envase").fill(price);
   await panel.locator("#precio-motivo").fill("Precio de prueba automática");
   await panel.getByRole("button", { name: "Proponer precio" }).click();

@@ -47,7 +47,7 @@ $$;
 -- ---------------------------------------------------------------------------
 create function pg_temp.business_schemas() returns text[] language sql as $$
   select array['core', 'org', 'audit', 'workflow', 'catalog', 'recipes', 'costing', 'purchasing',
-               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales']
+               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales', 'ops']
 $$;
 select is(
   (select array_agg(n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname collate "C")
@@ -69,7 +69,7 @@ select is(
         'core.my_session', 'core.permission_matrix', 'core.permitted_brand_ids', 'core.permitted_group_ids',
         'core.permitted_restaurant_ids', 'core.request_reactivation',
         'core.request_role_permission_change', 'core.revoke_role', 'core.save_user_sheet',
-        'core.set_active_restaurant', 'core.suspend_user', 'core.unlock_user', 'core.update_my_profile',
+        'core.set_active_restaurant', 'core.suspend_user', 'core.system_health', 'core.unlock_user', 'core.update_my_profile',
         'core.user_detail', 'core.user_sheet_state', 'core.users_control_panel', 'core.users_dashboard', 'core.users_overview',
         'core.visible_assignment_ids', 'core.visible_brand_ids', 'core.visible_group_ids', 'core.visible_user_ids',
         'costing.approval_price_impact', 'costing.archive_scenario', 'costing.category_price_summary', 'costing.create_scenario', 'costing.data_quality', 'costing.data_quality_items', 'costing.data_quality_places', 'costing.home_board', 'costing.ingredient_line_cost', 'costing.ingredient_net_cost', 'costing.ingredient_product_prices', 'costing.log_report', 'costing.preview_price', 'costing.preview_price_impact', 'costing.preview_sheet_lines', 'costing.price_impact', 'costing.price_origins', 'costing.price_view_brand_ids', 'costing.price_view_group_ids',
@@ -99,7 +99,7 @@ select is(
         'purchasing.can_upload_document', 'purchasing.cancel_invoice', 'purchasing.cancel_order', 'purchasing.cash_to_confirm', 'purchasing.close_receipt', 'purchasing.confirm_cash_payment', 'purchasing.correct_price_list',
         'purchasing.create_invoice', 'purchasing.create_price_list',
         'purchasing.create_supplier', 'purchasing.discard_article', 'purchasing.document_parts',
-        'purchasing.expected_delivery', 'purchasing.import_suppliers', 'purchasing.invoice_access', 'purchasing.invoice_label', 'purchasing.invoice_list', 'purchasing.invoice_payments', 'purchasing.invoice_status_matches', 'purchasing.invoice_supplier_counts', 'purchasing.invoiceable_orders', 'purchasing.link_article', 'purchasing.list_frequency_days',
+        'purchasing.expected_delivery', 'purchasing.import_suppliers', 'purchasing.invoice_access', 'purchasing.invoice_label', 'purchasing.invoice_list', 'purchasing.invoice_payments', 'purchasing.invoice_status_matches', 'purchasing.invoice_summary', 'purchasing.invoice_supplier_counts', 'purchasing.invoiceable_orders', 'purchasing.link_article', 'purchasing.list_frequency_days',
         'purchasing.net_list_price', 'purchasing.normalize_name', 'purchasing.normalize_sku',
         'purchasing.order_catalog', 'purchasing.order_document', 'purchasing.order_lines',
         'purchasing.order_list', 'purchasing.order_receipts', 'purchasing.order_supplier_counts', 'purchasing.order_supplier_info', 'purchasing.payable_invoices', 'purchasing.payment_order_detail', 'purchasing.payment_order_list', 'purchasing.payment_order_supplier_counts', 'purchasing.payment_schedule_list', 'purchasing.payment_summary', 'purchasing.payment_supplier_counts', 'purchasing.pending_unmapped_count', 'purchasing.price_list_changes', 'purchasing.price_list_expired',

@@ -13,6 +13,8 @@ import { ActionModal } from "@/components/action-modal";
 import { AppShell, Loading } from "@/components/app-shell";
 import { BackLink } from "@/components/back-link";
 import { InvoiceFileUpload, NoteForm } from "@/components/invoice-sheet/invoice-files";
+import { InvoiceViewer } from "@/components/invoice-sheet/invoice-viewer";
+import { SheetTabs } from "@/components/invoice-sheet/sheet-tabs";
 import {
   FooterSection,
   HeaderSection,
@@ -266,6 +268,9 @@ async function Invoice({
     inv.status === "released" || inv.status === "paid" ? await getInvoicePayments(inv.id) : null;
   const editable = inv.access.can_edit;
   const saved = NOTICES[first(query.aviso) ?? ""] ?? null;
+  const photo = inv.files[0];
+  // «Quedan N por revisar»: los controles de la última corrida que no pasaron. Sin controlar, no hay cuenta.
+  const toReview = inv.checks.length === 0 ? null : inv.checks.filter((c) => !c.passed).length;
   const lineChecks: Record<string, CheckRow[]> = {};
   for (const c of inv.checks) {
     if (c.lineId) (lineChecks[c.lineId] ??= []).push(c);
@@ -291,35 +296,73 @@ async function Invoice({
       >
         <Metrics inv={inv} />
 
-        {/* Tres columnas que ocupan el alto que queda (5 : 7 : 4). Los datos, en dos columnas y sin scroll (criterio 4 de
-            Soy, ADR-0068); el pie, debajo de las líneas, como en el papel. Si las líneas o los controles no entran, se
-            desplazan dentro de su tarjeta (ADR-0051). En el celular, una debajo de otra. */}
-        <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-[5fr_7fr_4fr] desk:grid-rows-[minmax(0,1fr)]">
-          <Tile id="datos" title="Datos de la factura" scroll>
-            <HeaderSection legalEntityTaxId={inv.legalEntityTaxId} />
+        {/* La foto a la izquierda y, a la derecha, los datos y, en pestañas, las líneas y los controles (boceto de Soy,
+            regla 3). Si algo no entra, se desplaza dentro de su tarjeta (ADR-0051). En el celular, una debajo de otra. */}
+        <div className="grid gap-4 desk:min-h-0 desk:flex-[1_1_0px] desk:grid-cols-[4fr_7fr] desk:grid-rows-[minmax(0,1fr)]">
+          <Tile id="foto" title="Factura escaneada" className="desk:min-h-0">
+            <InvoiceViewer
+              url={photo?.url ?? null}
+              pdf={photo?.pdf ?? false}
+              alt={`Foto de la factura ${invoiceLabel(inv.invoiceClass, inv.pointOfSale, inv.number)}`}
+            />
+            {editable ? (
+              <InvoiceFileUpload
+                invoiceId={inv.id}
+                sourceTable="invoices"
+                sourceId={inv.id}
+                label={inv.files.length === 0 ? "Subir la foto o el PDF" : "Cambiar la foto"}
+                className="hidden desk:flex"
+              />
+            ) : null}
           </Tile>
-          <Tile
-            id="lineas"
-            title={inv.draft.lines.length === 1 ? "1 línea" : `${inv.draft.lines.length} líneas`}
-            scroll
-            titleExtra={
-              <InfoTip label="las líneas">
-                Salen de lo recibido en las órdenes, con el precio de la lista vigente a la fecha de
-                la factura. Ajustalas a lo que dice el papel. Lo que va por kilo, en kilos y a
-                precio por kilo.
-              </InfoTip>
-            }
-          >
-            <LinesSection />
-            <h3 className="mt-2 text-sm font-semibold text-ink">Pie</h3>
-            <FooterSection />
-          </Tile>
-          <Tile id="todo-junto" title="Todo junto" scroll>
-            <Together inv={inv} payments={payments} />
-          </Tile>
+          <div className="grid gap-4 desk:min-h-0 desk:grid-rows-[minmax(0,auto)_minmax(0,1fr)]">
+            <Tile id="datos" title="Datos de la factura" scroll>
+              <HeaderSection legalEntityTaxId={inv.legalEntityTaxId} />
+            </Tile>
+            <Tile
+              id="lineas"
+              title={inv.draft.lines.length === 1 ? "1 línea" : `${inv.draft.lines.length} líneas`}
+              scroll
+              titleExtra={
+                <InfoTip label="las líneas">
+                  Salen de lo recibido en las órdenes, con el precio de la lista vigente a la fecha
+                  de la factura. Ajustalas a lo que dice el papel. Lo que va por kilo, en kilos y a
+                  precio por kilo.
+                </InfoTip>
+              }
+            >
+              <SheetTabs
+                tabs={[
+                  {
+                    key: "lineas",
+                    label: "Líneas y pie",
+                    content: (
+                      <>
+                        <LinesSection />
+                        <h3 className="mt-2 text-sm font-semibold text-ink">Pie</h3>
+                        <FooterSection />
+                      </>
+                    ),
+                  },
+                  {
+                    key: "controles",
+                    label: "Controles y notas",
+                    badge: toReview === null ? undefined : String(toReview),
+                    content: <Together inv={inv} payments={payments} />,
+                  },
+                ]}
+              />
+              <p className="text-xs text-ink-muted">
+                La cargó {inv.access.loaded_by_name}.
+                {inv.access.approved_by_name
+                  ? ` La dio por conforme ${inv.access.approved_by_name}${inv.approvedAt ? ` el ${formatDateTime(inv.approvedAt)}` : ""}.`
+                  : ""}
+              </p>
+            </Tile>
+          </div>
         </div>
 
-        <SheetBar />
+        <SheetBar toReview={toReview} />
       </InvoiceSheetProvider>
     </>
   );
@@ -681,13 +724,6 @@ function Together({ inv, payments }: { inv: InvoiceDetail; payments: InvoicePaym
           ) : null}
         </section>
       ) : null}
-
-      <p className="text-xs text-ink-muted">
-        La cargó {a.loaded_by_name}.
-        {a.approved_by_name
-          ? ` La dio por conforme ${a.approved_by_name}${inv.approvedAt ? ` el ${formatDateTime(inv.approvedAt)}` : ""}.`
-          : ""}
-      </p>
     </div>
   );
 }
