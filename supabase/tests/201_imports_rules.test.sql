@@ -236,7 +236,7 @@ select ok(pg_temp.msg(pg_temp.u(405), format($$select imports.confirm_recipes(%L
 select is(pg_temp.res(pg_temp.u(405), format($$imports.validate_job(%L)$$, pg_temp.id('job_raw'))), 'applied',
   'se revalida con las materias primas ya confirmadas');
 select is(pg_temp.row(pg_temp.id('job_raw'), 'INSUMOS', 3) || ' / ' || pg_temp.row(pg_temp.id('job_raw'), 'pre-elaborado', 2),
-  'error inactive / error line_errors', 'la dada de baja pasa a error y se contagia a la receta que la usa');
+  'error inactive,missing_presentation / error line_errors', 'la dada de baja pasa a error y se contagia a la receta que la usa');
 select is(pg_temp.res(pg_temp.u(405), format($$imports.confirm_recipes(%L, 'Recetas')$$, pg_temp.id('job_raw'))), 'applied',
   'y la confirmación ya no se traba');
 

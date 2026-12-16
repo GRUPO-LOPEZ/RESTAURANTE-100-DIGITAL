@@ -73,8 +73,8 @@ select has_column('org', 'restaurants', 'legal_entity_id', 'cada local puede ten
 select is((select string_agg(code || ':' || required_permission || ':' || coalesce(array_to_string(approver_role_codes, ','), '-')
                              || ':' || apply_function::text, ' ' order by code)
              from workflow.approval_workflows where code like 'costing.%'),
-  'costing.approve_price:prices.approve:controller:costing.apply_price(uuid) costing.approve_price_direction:prices.approve:general_management:costing.apply_price_direction(uuid)',
-  'dos tipos de aprobación: el del Controller y el de Dirección General');
+  'costing.approve_import_prices:prices.approve:controller:costing.apply_import_prices(uuid) costing.approve_price:prices.approve:controller:costing.apply_price(uuid) costing.approve_price_direction:prices.approve:general_management:costing.apply_price_direction(uuid)',
+  'tres tipos de aprobación: precios de un recetario, el del Controller y el de Dirección General');
 select is((select string_agg(r.code, ',' order by r.code) from core.role_permissions rp
              join core.roles r on r.id = rp.role_id join core.permissions p on p.id = rp.permission_id
             where p.code = 'prices.configure' and rp.deleted_at is null),

@@ -83,6 +83,12 @@ test("la Chef sube el recetario, Compras confirma las materias primas y la Chef,
   const purchasing = await browser.newPage({ ...testInfo.project.use });
   await login(purchasing, "compras@ejemplo.test", { mfa: true });
   await purchasing.goto(url);
+  // Con una base ya usada por otra corrida, las materias primas del Excel se reutilizan y no hay precios nuevos.
+  const createsIngredients =
+    (await purchasing
+      .getByRole("listitem")
+      .filter({ hasText: /Materias primas: 5.*Se crean/ })
+      .count()) > 0;
   await purchasing
     .getByLabel("Motivo de la confirmación")
     .fill("Materias primas del recetario de prueba");
@@ -90,7 +96,24 @@ test("la Chef sube el recetario, Compras confirma las materias primas y la Chef,
   // La pantalla pasa al paso siguiente: la confirmación queda en el encabezado.
   await expect(purchasing.getByText(/^Materias primas confirmadas el /)).toBeVisible();
   await expect(purchasing.getByText("Falta que la cocina confirme las recetas.")).toBeVisible();
+  if (createsIngredients) {
+    await expect(
+      purchasing.getByText("Quedó una solicitud con los precios del Excel para el Controller."),
+    ).toBeVisible();
+  }
   await purchasing.close();
+
+  // El Controller ve el lote de precios (uno solo) en Aprobaciones y lo puede decidir.
+  if (createsIngredients) {
+    const controller = await browser.newPage({ ...testInfo.project.use });
+    await login(controller, "controller@ejemplo.test", { mfa: true });
+    await controller.goto("/aprobaciones");
+    await expect(
+      controller.getByText(/precios de envases, para todos los locales/).first(),
+    ).toBeVisible();
+    await expect(controller.getByRole("button", { name: "Aprobar" }).first()).toBeVisible();
+    await controller.close();
+  }
 
   // La Chef confirma las recetas: quedan en borrador, con su enlace.
   await page.goto(url);

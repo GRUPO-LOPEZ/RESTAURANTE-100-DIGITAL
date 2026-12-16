@@ -62,6 +62,13 @@ function count(job: ImportJob, kind: RowKind, action: RowAction | null): number 
     .reduce((a, s) => a + s.rows, 0);
 }
 
+const MISSING_LABELS: [string, string][] = [
+  ["missing_presentation", "Materias primas sin presentación"],
+  ["missing_price", "Sin precio"],
+  ["missing_portions", "Platos sin porciones"],
+  ["missing_yield", "Preparaciones sin peso total"],
+];
+
 async function Preview({
   params,
   searchParams,
@@ -93,6 +100,9 @@ async function Preview({
   const csvFailed = first(query.csv) === "error";
   const pages = Math.max(1, Math.ceil(issues.total / IMPORT_ERRORS_PAGE));
 
+  const missingParts = MISSING_LABELS.filter(([code]) => (job.missing[code] ?? 0) > 0).map(
+    ([code, label]) => `${label}: ${job.missing[code]!.toLocaleString("es-AR")}`,
+  );
   const open = job.status !== "confirmed" && job.status !== "cancelled";
   const validated = job.status === "validated" || job.status === "ingredients_confirmed";
   const ingredientsToConfirm =
@@ -188,6 +198,26 @@ async function Preview({
             );
           })}
         </ul>
+        {missingParts.length > 0 ? (
+          <div className="flex flex-col gap-1 border-t border-line pt-3">
+            <span className="text-base font-medium text-ink">Qué falta en el Excel</span>
+            <span className="text-sm text-ink-muted tabular-nums">{missingParts.join(" · ")}</span>
+            <span className="text-sm text-ink-muted">
+              El proveedor no viene en el Excel: Compras lo asigna después en cada producto.
+            </span>
+          </div>
+        ) : null}
+        {job.priceRequestId ? (
+          <Notice status="info">
+            Quedó una solicitud con los precios del Excel para el Controller.{" "}
+            <Link
+              href="/aprobaciones"
+              className="font-medium text-info-ink underline underline-offset-4"
+            >
+              Ir a Aprobaciones
+            </Link>
+          </Notice>
+        ) : null}
       </Card>
 
       {open ? (
@@ -212,7 +242,8 @@ async function Preview({
             menus.catalogManage ? (
               <>
                 <CardDescription>
-                  Compras confirma las materias primas: se crean las nuevas y se usan las que ya
+                  Compras confirma las materias primas: se crean las nuevas (con su producto de
+                  compra y el precio del Excel, que aprueba el Controller) y se usan las que ya
                   existen. Después la cocina confirma las recetas.
                 </CardDescription>
                 <ActionForm

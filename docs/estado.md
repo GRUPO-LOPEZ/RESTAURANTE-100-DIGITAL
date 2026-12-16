@@ -58,7 +58,7 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
   - #143: regla 3, menos pantallas y más botones (ADR-0089; antes 0088, que tomó el de migraciones);
   - #154, M8: «Imprimir varias» en Recetas (hasta 20, la ficha elegida, una por hoja o juntas), sin base. M7 ya estaba hecho (#136).
 - **Siguen:**
-  - M9 y M10. M10 empieza por evaluar el recetario, que hay que pedírselo a Soy;
+  - M9. M10 (importar el recetario con precios, ADR-0098) está hecho en la rama `feat/importar-precios-del-recetario` y falta ver el PR; queda pendiente «enseñarle las columnas» con los Excel de Ragú y Padella;
   - C2 a C7 y PC1 a PC3;
   - C1, facturas con IA: el ADR-0087 (rama `docs/ia-facturas-adr`) espera la charla con Imanol.
 - **Después de publicar,** Soy repite e05 y e08 en staging (prueba 3 de la regla 1).
