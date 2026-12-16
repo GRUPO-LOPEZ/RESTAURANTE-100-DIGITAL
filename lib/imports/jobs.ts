@@ -151,6 +151,10 @@ export type ImportJob = ImportJobRow & {
   summary: { kind: RowKind; action: RowAction | null; rows: number }[];
   errors: number;
   warnings: number;
+  // Los avisos de lo que falta en el Excel, por tipo (missing_presentation, missing_price, missing_portions, missing_yield).
+  missing: Record<string, number>;
+  // La solicitud de precios que dejó la confirmación de las materias primas (para el Controller).
+  priceRequestId: string | null;
 };
 
 export async function getImportJob(id: string): Promise<ImportJob | null> {
@@ -159,18 +163,19 @@ export async function getImportJob(id: string): Promise<ImportJob | null> {
     .schema("imports")
     .from("import_jobs")
     .select(
-      "id, file_name, brand_id, code_prefix, status, created_at, ingredients_confirmed_at, confirmed_at",
+      "id, file_name, brand_id, code_prefix, status, created_at, ingredients_confirmed_at, confirmed_at, price_request_id",
     )
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
   if (error) failed("la importación");
   if (!job) return null;
-  const [summary, brand, errors, warnings] = await Promise.all([
+  const [summary, brand, errors, warnings, missing] = await Promise.all([
     supabase.schema("imports").rpc("job_summary", { p_job_id: id }),
     supabase.schema("org").from("brands").select("name").eq("id", job.brand_id).maybeSingle(),
     issueCount(id, "error"),
     issueCount(id, "warning"),
+    missingCounts(id),
   ]);
   if (summary.error || brand.error) failed("la importación");
   return {
@@ -186,7 +191,26 @@ export async function getImportJob(id: string): Promise<ImportJob | null> {
     summary: summary.data.map((s) => ({ kind: s.kind, action: s.action, rows: Number(s.rows) })),
     errors,
     warnings,
+    missing,
+    priceRequestId: job.price_request_id,
   };
+}
+
+async function missingCounts(jobId: string): Promise<Record<string, number>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("imports")
+    .from("import_errors")
+    .select("code")
+    .eq("job_id", jobId)
+    .eq("severity", "warning")
+    .like("code", "missing%")
+    .is("deleted_at", null)
+    .limit(5000);
+  if (error) failed("los avisos de la importación");
+  const out: Record<string, number> = {};
+  for (const r of data) out[r.code] = (out[r.code] ?? 0) + 1;
+  return out;
 }
 
 async function issueCount(jobId: string, severity: ImportIssue["severity"]): Promise<number> {

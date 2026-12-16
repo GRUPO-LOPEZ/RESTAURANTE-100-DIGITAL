@@ -3983,6 +3983,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      apply_import_prices: { Args: { p_request_id: string }; Returns: undefined };
       apply_price: { Args: { p_request_id: string }; Returns: undefined };
       apply_price_direction: { Args: { p_request_id: string }; Returns: undefined };
       approval_price_impact: {
@@ -5030,6 +5031,7 @@ export type Database = {
           ingredients_confirmed_at: string | null;
           ingredients_confirmed_by: string | null;
           kind: string;
+          price_request_id: string | null;
           status: Database["imports"]["Enums"]["job_status"];
           storage_path: string;
           updated_at: string;
@@ -5053,6 +5055,7 @@ export type Database = {
           ingredients_confirmed_at?: string | null;
           ingredients_confirmed_by?: string | null;
           kind?: string;
+          price_request_id?: string | null;
           status?: Database["imports"]["Enums"]["job_status"];
           storage_path: string;
           updated_at?: string;
@@ -5075,6 +5078,7 @@ export type Database = {
           ingredients_confirmed_at?: string | null;
           ingredients_confirmed_by?: string | null;
           kind?: string;
+          price_request_id?: string | null;
           status?: Database["imports"]["Enums"]["job_status"];
           storage_path?: string;
           updated_at?: string;
@@ -5162,6 +5166,7 @@ export type Database = {
           parent_code: string | null;
           parent_row: number | null;
           parsed: NonNullable<Json>;
+          purchase_product_id: string | null;
           raw: NonNullable<Json>;
           recipe_id: string | null;
           recipe_version_id: string | null;
@@ -5187,6 +5192,7 @@ export type Database = {
           parent_code?: string | null;
           parent_row?: number | null;
           parsed?: NonNullable<Json>;
+          purchase_product_id?: string | null;
           raw?: NonNullable<Json>;
           recipe_id?: string | null;
           recipe_version_id?: string | null;
@@ -5211,6 +5217,7 @@ export type Database = {
           parent_code?: string | null;
           parent_row?: number | null;
           parsed?: NonNullable<Json>;
+          purchase_product_id?: string | null;
           raw?: NonNullable<Json>;
           recipe_id?: string | null;
           recipe_version_id?: string | null;
@@ -5282,6 +5289,7 @@ export type Database = {
           ingredients_confirmed_at: string | null;
           ingredients_confirmed_by: string | null;
           kind: string;
+          price_request_id: string | null;
           status: Database["imports"]["Enums"]["job_status"];
           storage_path: string;
           updated_at: string;
@@ -5322,6 +5330,7 @@ export type Database = {
           ingredients_confirmed_at: string | null;
           ingredients_confirmed_by: string | null;
           kind: string;
+          price_request_id: string | null;
           status: Database["imports"]["Enums"]["job_status"];
           storage_path: string;
           updated_at: string;
@@ -5338,6 +5347,7 @@ export type Database = {
       num: { Args: { p_value: string }; Returns: number };
       stage_rows: { Args: { p_job_id: string; p_rows: Json }; Returns: Json };
       validate_job: { Args: { p_job_id: string }; Returns: Json };
+      validate_job_core: { Args: { p_job_id: string }; Returns: Json };
       visible_job_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
     };
     Enums: {

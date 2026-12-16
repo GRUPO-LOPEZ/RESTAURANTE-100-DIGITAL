@@ -300,6 +300,49 @@ function PriceSummary({ row, toDirection }: { row: InboxRow; toDirection: boolea
   );
 }
 
+// Los precios de un recetario importado (ADR-0098): un lote, todos juntos. Los importes llegan "[oculto]" a quien no ve precios.
+function ImportPricesSummary({ row }: { row: InboxRow }) {
+  const c = (row.proposed_changes ?? {}) as Record<string, unknown>;
+  const items = Array.isArray(c.items) ? (c.items as Record<string, unknown>[]) : [];
+  const money = (v: unknown) =>
+    v === "[oculto]" ? "[oculto]" : typeof v === "number" ? formatMoney(v) : "—";
+  const line = (it: Record<string, unknown>, i: number) => (
+    <li key={i} className="flex flex-wrap justify-between gap-2 py-1 text-sm">
+      <span className="text-ink">
+        {[it.ingredient, it.product].filter((x) => typeof x === "string" && x).join(" · ")}
+      </span>
+      <span className="text-ink-muted tabular-nums">{money(it.package_price)}</span>
+    </li>
+  );
+  return (
+    <div className="flex flex-col gap-2 rounded-sm border border-line p-3 text-sm">
+      <p className="text-base text-ink">
+        Importación «{typeof c.file_name === "string" ? c.file_name : "recetario"}»:{" "}
+        <span className="font-medium tabular-nums">{items.length.toLocaleString("es-AR")}</span>{" "}
+        precios de envases, para todos los locales, desde{" "}
+        {typeof c.valid_from === "string" ? formatDate(c.valid_from) : "hoy"}. Son valores del
+        Excel, sin factura ni proveedor. Se aprueban todos juntos.
+      </p>
+      <ul aria-label="Precios del lote" className="flex flex-col divide-y divide-line">
+        {items.slice(0, 5).map(line)}
+      </ul>
+      {items.length > 5 ? (
+        <details>
+          <summary className="inline-flex min-h-touch cursor-pointer items-center text-primary desk:min-h-8">
+            Ver los {items.length.toLocaleString("es-AR")}
+          </summary>
+          <ul
+            aria-label="Todos los precios del lote"
+            className="flex flex-col divide-y divide-line"
+          >
+            {items.map(line)}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 // Una orden de compra (ADR-0053): el proveedor, la entrega y lo que se pide, tal como se aprueba. Sin precios.
 function OrderSummary({ row }: { row: InboxRow }) {
   const c = (row.proposed_changes ?? {}) as {
@@ -401,6 +444,8 @@ function RequestList({
                 </span>{" "}
                 deje de requerir aprobación de sus órdenes de compra.
               </p>
+            ) : r.workflow_code === "costing.approve_import_prices" ? (
+              <ImportPricesSummary row={r} />
             ) : r.workflow_code.startsWith("costing.") ? (
               <>
                 <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
