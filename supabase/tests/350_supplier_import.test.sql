@@ -113,7 +113,7 @@ select is((select code from catalog.suppliers where tax_id = pg_temp.cuit('30600
           'el primero lleva el código siguiente: la vista previa no gastó números');
 select is((select concat_ws('/', s.name, s.trade_name, s.vat_condition, s.email, s.phone)
              from catalog.suppliers s where s.tax_id = pg_temp.cuit('3060000001')),
-          'Importado Uno S.A./Uno/registered/uno@ejemplo.test/11 4000-0001', 'la ficha queda con sus datos');
+          'IMPORTADO UNO S.A./Uno/registered/uno@ejemplo.test/11 4000-0001', 'la ficha queda con sus datos (razón social en mayúsculas, C7)');
 select is((select concat_ws('/', t.order_days::text, t.delivery_days::text, t.po_channel, t.po_channel_target, t.requires_po_approval)
              from purchasing.supplier_terms t join catalog.suppliers s on s.id = t.supplier_id
             where s.tax_id = pg_temp.cuit('3060000001') and t.deleted_at is null),

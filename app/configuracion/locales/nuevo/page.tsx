@@ -20,7 +20,7 @@ export default function NuevoLocalPage() {
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewPlace />
       </Suspense>
     </AppShell>

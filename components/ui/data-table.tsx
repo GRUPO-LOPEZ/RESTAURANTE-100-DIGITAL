@@ -36,7 +36,10 @@ function DataTable<T>({
   params,
   empty,
   scroll = false,
+  selectedKey,
 }: {
+  // La fila abierta en la vista previa del costado (regla 3 de Soy): marcada y con aria-current.
+  selectedKey?: string;
   // Nombre de la tabla para lectores de pantalla y para las pruebas ("Recetas").
   caption: string;
   columns: DataColumn<T>[];
@@ -110,7 +113,7 @@ function DataTable<T>({
           "hidden overflow-x-auto rounded-md border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary desk:block print:block",
           // relative: el título oculto de la tabla (sr-only, absoluto) no escapa del recorte ni agranda la página.
           scroll &&
-            "relative desk:h-0 desk:min-h-0 desk:flex-[1_1_0px] desk:overflow-auto print:h-auto print:flex-none",
+            "relative desk:h-0 desk:min-h-0 desk:flex-[1_1_0px] desk:scroll-pt-12 desk:overflow-auto print:h-auto print:flex-none",
         )}
       >
         <table className="w-full border-collapse text-left">
@@ -176,7 +179,14 @@ function DataTable<T>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="border-b border-line last:border-0 hover:bg-app">
+              <tr
+                key={rowKey(row)}
+                aria-current={selectedKey === rowKey(row) ? "true" : undefined}
+                className={cn(
+                  "border-b border-line last:border-0",
+                  selectedKey === rowKey(row) ? "bg-nav-active" : "hover:bg-app",
+                )}
+              >
                 {deskColumns.map((c) => (
                   <td
                     key={c.key}

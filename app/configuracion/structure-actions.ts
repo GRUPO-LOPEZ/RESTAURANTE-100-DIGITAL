@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshPlaces } from "@/lib/cache-tags";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -57,6 +58,7 @@ export async function createBrandAction(
     p_code_word: fields.data.code_word ?? "",
     p_reason: fields.data.reason,
   });
+  refreshPlaces();
   if (error) return failed(error);
   revalidatePath(PANEL);
   return { status: "ok", message: "Marca creada." };
@@ -81,6 +83,7 @@ export async function updateBrandAction(
     p_changes: changes,
     p_reason: fields.data.reason,
   });
+  refreshPlaces();
   if (error) return failed(error);
   revalidatePath(PANEL);
   return { status: "ok", message: "Marca guardada." };
@@ -120,6 +123,7 @@ export async function createPlaceAction(
     p_site_type: fields.data.site_type,
     p_reason: fields.data.reason,
   });
+  refreshPlaces();
   if (error || typeof data !== "string") return failed(error);
   revalidatePath(PANEL);
   redirect(`/configuracion/locales/${data}?aviso=creado`);
@@ -155,6 +159,7 @@ export async function savePlaceSheetAction(
     p_changes: p.changes,
     p_reason: p.reason,
   });
+  refreshPlaces();
   if (error) return failed(error);
   revalidatePath(PANEL);
   revalidatePath(`/configuracion/locales/${p.placeId}`);

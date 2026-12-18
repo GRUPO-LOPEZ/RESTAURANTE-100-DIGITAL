@@ -9,6 +9,7 @@ import { ChoiceField } from "@/components/choice-field";
 import { MoreData } from "@/components/more-data";
 import { Button } from "@/components/ui/button";
 import { schemas } from "@/lib/forms/schemas";
+import { proposalImpactText } from "@/lib/price-impact";
 import { FormInput, FormSelect, FormTextarea, FormDate } from "@/components/ui/form";
 import { ToggleField } from "@/components/ui/toggle-field";
 import {
@@ -54,7 +55,7 @@ export function PriceProposal({
 
 type Values = Record<string, string>;
 
-const MORE = ["discount_amount", "document_type", "vat_rate", "supplier_id", "source", "notes"];
+const MORE = ["discount_amount", "supplier_id", "source", "notes"];
 
 function Fields({
   products,
@@ -159,11 +160,49 @@ function Fields({
           className={cn("min-h-touch sm:mt-7", invoice ? undefined : "hidden")}
         />
       </div>
+      {/* M4: con o sin factura, a la vista. Sin factura no hay IVA que descontar: el costo es el precio completo. */}
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <ChoiceField
+          id="precio-comprobante"
+          name="document_type"
+          label="Comprobante"
+          options={[
+            { value: "invoice", label: "Con factura" },
+            { value: "no_invoice", label: "Sin factura" },
+          ]}
+          defaultValue="invoice"
+          placeholder="Elegí el comprobante"
+        />
+        {invoice ? null : (
+          <p className="text-sm text-ink-muted sm:mt-7">
+            Sin factura no hay IVA que descontar: el costo es el precio completo.
+          </p>
+        )}
+        <FormSelect
+          id="precio-iva"
+          label="Alícuota de IVA"
+          hint={
+            (product ?? products[0])?.vatRubro
+              ? `Sale del rubro ${(product ?? products[0])?.vatRubro}; podés cambiarla para este precio.`
+              : "La del último precio aprobado de este producto; si no hay, 21 %."
+          }
+          name="vat_rate"
+          // Todos los productos son de la misma materia prima, y el IVA es el de su rubro.
+          defaultValue={only?.vatRate ?? products[0]?.vatRate ?? "21"}
+          className={invoice ? undefined : "hidden"}
+        >
+          {VAT_RATES.map((v) => (
+            <option key={v} value={v}>
+              {v.replace(".", ",")} %
+            </option>
+          ))}
+        </FormSelect>
+      </div>
       <ChoiceField
         id="precio-lugar"
         name="place"
         label="Para quién vale"
-        hint="Un local sin precio propio usa el de su marca, y si no, el del grupo."
+        hint="«Todos los locales» vale para todo el grupo; un local con precio propio usa el suyo, y si no, el de su marca."
         options={places}
         defaultValue={places.length === 1 ? places[0]?.value : ""}
         placeholder="Elegí para quién vale"
@@ -201,8 +240,6 @@ function Fields({
       <MoreData
         names={MORE}
         summary={proposalSummary({
-          invoice,
-          vatRate: values.vat_rate ?? only?.vatRate ?? "21",
           supplier,
           discount: values.discount_amount ?? "",
           testValue: values.source === "test_value",
@@ -231,31 +268,6 @@ function Fields({
             ))}
           </FormSelect>
         </div>
-        <ChoiceField
-          id="precio-comprobante"
-          name="document_type"
-          label="Comprobante"
-          options={[
-            { value: "invoice", label: "Factura con IVA" },
-            { value: "no_invoice", label: "Sin factura" },
-          ]}
-          defaultValue="invoice"
-          placeholder="Elegí el comprobante"
-        />
-        <FormSelect
-          id="precio-iva"
-          label="Alícuota de IVA"
-          hint="La del último precio aprobado de este producto; si no hay, 21 %."
-          name="vat_rate"
-          defaultValue={only?.vatRate ?? "21"}
-          className={invoice ? undefined : "hidden"}
-        >
-          {VAT_RATES.map((v) => (
-            <option key={v} value={v}>
-              {v.replace(".", ",")} %
-            </option>
-          ))}
-        </FormSelect>
         <ChoiceField
           id="precio-origen"
           name="source"
@@ -378,6 +390,9 @@ function Preview({ values, invoice }: { values: Values; invoice: boolean }) {
           <>
             <p className="font-medium">{previewText(fresh.preview, invoice)}</p>
             <p>{approversText(fresh.preview)}</p>
+            {fresh.preview.impact
+              ? proposalImpactText(fresh.preview.impact).map((line, i) => <p key={i}>{line}</p>)
+              : null}
           </>
         ) : (
           <p>{fresh.message}</p>

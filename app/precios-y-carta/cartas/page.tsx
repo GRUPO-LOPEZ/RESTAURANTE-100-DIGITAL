@@ -46,7 +46,7 @@ export default function CartasPage({ searchParams }: PageProps<"/precios-y-carta
       <Suspense fallback={null}>
         <CardsTabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Menus searchParams={searchParams} />
       </Suspense>
     </AppShell>

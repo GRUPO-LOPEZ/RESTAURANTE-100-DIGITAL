@@ -46,6 +46,7 @@ import {
   getRecipe,
   getRecipeCategories,
   getRecipeUsage,
+  getPublishErrors,
   getVariantDiff,
   getVariants,
   getVersionContent,
@@ -93,7 +94,7 @@ export default function RecetaPage({ params, searchParams }: PageProps<"/recetas
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Recipe params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>
@@ -404,16 +405,21 @@ async function Recipe({
   const menuLine =
     recipe.type === "dish" && menus.menu ? await recipeMenuLine(recipe.id, session.user_id) : null;
   const ingredientIds = content.lines.flatMap((l) => (l.ingredientId ? [l.ingredientId] : []));
-  const [unitInfo, lists, ingredientCategories, measureMarks, prices, request] = await Promise.all([
-    unitOptionsAction(ingredientIds),
-    getKitchenLists(recipe.groupId),
-    editable && menus.createIngredients
-      ? getRecipeIngredientCategories(recipe.groupId)
-      : Promise.resolve([]),
-    reviewing && version ? getMeasureMarks(version.id) : Promise.resolve({}),
-    costPlace ? hasPermissionIn("prices.view", costPlace.id) : Promise.resolve(false),
-    version?.status === "in_review" ? reviewRequest(version.requestId) : Promise.resolve(null),
-  ]);
+  const [unitInfo, lists, ingredientCategories, measureMarks, prices, request, publishErrors] =
+    await Promise.all([
+      unitOptionsAction(ingredientIds),
+      getKitchenLists(recipe.groupId),
+      editable && menus.createIngredients
+        ? getRecipeIngredientCategories(recipe.groupId)
+        : Promise.resolve([]),
+      reviewing && version ? getMeasureMarks(version.id) : Promise.resolve({}),
+      costPlace ? hasPermissionIn("prices.view", costPlace.id) : Promise.resolve(false),
+      version?.status === "in_review" ? reviewRequest(version.requestId) : Promise.resolve(null),
+      // Los errores que impiden pedir la revisión: solo de un borrador que se edita (o uno que volvió de la revisión).
+      editable && version && (version.status === "draft" || returned)
+        ? getPublishErrors(version.id)
+        : Promise.resolve(null),
+    ]);
   const [timesA, timesB] = (first(query.hacer) ?? "").split(",");
   const times: [number, number] = [parseTimes(timesA ?? "") ?? 4, parseTimes(timesB ?? "") ?? 10];
   // Un plato va en un rubro de menú; lo demás, en uno de sub-recetas (ADR-0038).
@@ -505,6 +511,7 @@ async function Recipe({
           ingredientCategories={ingredientCategories}
           editable={Boolean(editable)}
           canSubmit={recipe.can.review && recipe.isActive}
+          publishErrors={publishErrors}
           place={costPlace}
           money={menus.costs}
           prices={prices}

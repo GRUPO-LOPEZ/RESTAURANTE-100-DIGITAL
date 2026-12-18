@@ -95,7 +95,7 @@ export default function PlatoPage(props: Props) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Sheet {...props} />
       </Suspense>
     </AppShell>

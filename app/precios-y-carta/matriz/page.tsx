@@ -84,7 +84,7 @@ export default function MatrizPage({ searchParams }: PageProps<"/precios-y-carta
       <Suspense fallback={null}>
         <MatrixTabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Matrix searchParams={searchParams} />
       </Suspense>
     </AppShell>

@@ -25,7 +25,7 @@ export default function RecepcionPage({ searchParams }: PageProps<"/compras/rece
       title="Recepción"
       description="Lo que llega se revisa renglón por renglón contra la orden, con la foto del papel."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <WhatArrived searchParams={searchParams} />
       </Suspense>
     </AppShell>

@@ -18,7 +18,7 @@ export default function NuevoProveedorPage() {
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewSupplier />
       </Suspense>
     </AppShell>

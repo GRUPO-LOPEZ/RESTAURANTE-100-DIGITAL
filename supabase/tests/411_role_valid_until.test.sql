@@ -105,7 +105,7 @@ set local session_replication_role = replica;
 update workflow.approval_requests set proposed_changes = proposed_changes || jsonb_build_object('valid_until', now() - interval '1 hour')
  where status = 'pending' and proposed_changes ->> 'user_id' = pg_temp.u(406)::text;
 set local session_replication_role = origin;
-select pg_temp.q(pg_temp.u(402), format('select workflow.decide_approval(%L, ''approved'', ''Va'')::text',
+select pg_temp.q(pg_temp.u(402), format('select workflow.decide_approval(%L, ''approved'', ''Va bien así'')::text',
   (select id from workflow.approval_requests where status = 'pending' and proposed_changes ->> 'user_id' = pg_temp.u(406)::text
     order by created_at desc limit 1)));
 select is((select count(*)::int from core.user_role_assignments a join core.roles r on r.id = a.role_id

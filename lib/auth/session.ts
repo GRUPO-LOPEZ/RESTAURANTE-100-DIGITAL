@@ -1,8 +1,9 @@
 import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 
 // Capa de acceso a la sesión (Data Access Layer de Next): una sola lectura por pedido.
 // La seguridad real está en la base; esto solo decide a qué pantalla mandar a la persona.
@@ -49,23 +50,89 @@ export async function requireOperable(): Promise<MySession> {
   return session;
 }
 
+// Permisos que pregunta el menú (Prompt 1 de las mejoras del sistema): van todos juntos a la base en una sola
+// llamada (core.my_menu_permissions), que por dentro usa las mismas has_permission_anywhere y permitted_group_ids.
+// check() y groupWide() solo aceptan los de estas listas: si falta uno, no compila.
+const ANYWHERE = [
+  "users.view",
+  "users.invite",
+  "approvals.view",
+  "audit.view",
+  "audit.export",
+  "permissions.manage",
+  "catalog.view",
+  "yields.record",
+  "recipes.view",
+  "recipes.draft",
+  "imports.run",
+  "imports.approve",
+  "org.manage",
+  "prices.view",
+  "prices.propose",
+  "recipes.view_costs",
+  "scenarios.manage",
+  "reports.export",
+  "purchasing.view_suppliers",
+  "purchasing.view_payment_terms",
+  "purchasing.view_price_lists",
+  "catalog.map_articles",
+  "purchasing.view_orders",
+  "purchasing.create_orders",
+  "purchasing.record_order_news",
+  "purchasing.approve_orders",
+  "purchasing.receive",
+  "inventory.view",
+  "purchasing.view_invoices",
+  "purchasing.manage_invoices",
+  "purchasing.approve_invoices",
+  "purchasing.view_payments",
+  "purchasing.pay",
+  "purchasing.view_dashboard",
+  "menu.view",
+  "menu.manage_items",
+  "menu.propose_prices",
+  "menu.manage_policies",
+  "menu.view_margins",
+  "sales.view",
+] as const;
+// El catálogo es de todo el grupo: la base pide catalog.manage para el grupo entero, así que el
+// menú usa la misma regla (no basta tenerlo en una marca o un local).
+const GROUP_WIDE = [
+  "catalog.manage",
+  "yields.approve",
+  "recipes.draft",
+  "org.manage",
+  "prices.configure",
+  "recipes.manage_categories",
+  "purchasing.manage_suppliers",
+  "purchasing.manage_price_lists",
+  "catalog.create_ingredients",
+  "org.mail_accounts",
+  "ops.view_health",
+] as const;
+
+const menuPermissionsSchema = z.object({
+  anywhere: z.record(z.string(), z.boolean()),
+  group_wide: z.record(z.string(), z.boolean()),
+});
+
 // Qué menús mostrar. SOLO para la interfaz: cada acción la vuelve a validar la base.
-export const getMenus = cache(async () => {
-  const supabase = await createClient();
-  const check = async (permission: string) => {
-    const { data } = await supabase
-      .schema("core")
-      .rpc("has_permission_anywhere", { p_permission: permission });
-    return data === true;
-  };
-  // El catálogo es de todo el grupo: la base pide catalog.manage para el grupo entero, así que el
-  // menú usa la misma regla (no basta tenerlo en una marca o un local).
-  const groupWide = async (permission: string) => {
-    const { data } = await supabase
-      .schema("core")
-      .rpc("permitted_group_ids", { p_permission: permission });
-    return Array.isArray(data) && data.length > 0;
-  };
+// Si la consulta falla o la respuesta no es válida, todo en false (denegar por defecto).
+// Guardado por persona, 60 s (ADR-0090): volver a una pantalla no vuelve a preguntar. Lo renueva updateTag("menus").
+// Sin cache() de React: el guardado privado ya evita repetirla dentro del pedido, y envuelto rompe el armado.
+export async function getMenus() {
+  "use cache: private";
+  cacheTag("menus");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
+  const { data, error } = await supabase
+    .schema("core")
+    .rpc("my_menu_permissions", { p_anywhere: [...ANYWHERE], p_group_wide: [...GROUP_WIDE] });
+  const parsed = error ? null : menuPermissionsSchema.safeParse(data);
+  const granted = parsed?.success ? parsed.data : { anywhere: {}, group_wide: {} };
+  const check = (permission: (typeof ANYWHERE)[number]) => granted.anywhere[permission] === true;
+  const groupWide = (permission: (typeof GROUP_WIDE)[number]) =>
+    granted.group_wide[permission] === true;
   const [
     users,
     invite,
@@ -116,7 +183,9 @@ export const getMenus = cache(async () => {
     menuPolicies,
     menuMargins,
     sales,
-  ] = await Promise.all([
+    mailAccounts,
+    systemHealth,
+  ] = [
     check("users.view"),
     check("users.invite"),
     check("approvals.view"),
@@ -189,7 +258,11 @@ export const getMenus = cache(async () => {
     check("menu.view_margins"),
     // Ventas del POS (ADR-0077): la pestaña Ventas de Precios y Carta.
     check("sales.view"),
-  ]);
+    // Correos de salida (ADR-0086): los administra quien tiene org.mail_accounts para todo el grupo.
+    groupWide("org.mail_accounts"),
+    // Salud del sistema (Prompt 5.2, ADR-0093): la ven quienes tienen ops.view_health para todo el grupo.
+    groupWide("ops.view_health"),
+  ];
   return {
     users,
     invite,
@@ -227,7 +300,9 @@ export const getMenus = cache(async () => {
     pricesPropose,
     pricesConfigure,
     // El panel de control: la estructura (org.manage) o la configuración de precios.
-    panel: orgManage || pricesConfigure,
+    panel: orgManage || pricesConfigure || mailAccounts,
+    mailAccounts,
+    systemHealth,
     costs,
     // La base pide los dos permisos: sin ver costos, el menú no se muestra.
     scenarios: scenarios && costs,
@@ -260,7 +335,7 @@ export const getMenus = cache(async () => {
     menuMargins,
     sales,
   };
-});
+}
 
 export type Menus = Awaited<ReturnType<typeof getMenus>>;
 

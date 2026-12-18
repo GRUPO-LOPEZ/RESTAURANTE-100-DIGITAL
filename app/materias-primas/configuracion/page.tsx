@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AppShell, Loading } from "@/components/app-shell";
+import { PanelTabs } from "@/components/panel-tabs";
 import { BackLink } from "@/components/back-link";
 import { ListPicker } from "@/components/settings-list/list-picker";
 import {
@@ -38,7 +39,10 @@ export default function ConfiguracionCatalogoPage({
         </span>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={null}>
+        <PanelTabs current="catalogo" />
+      </Suspense>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Settings searchParams={searchParams} />
       </Suspense>
     </AppShell>

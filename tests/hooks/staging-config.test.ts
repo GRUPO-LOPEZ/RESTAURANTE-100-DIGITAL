@@ -153,12 +153,18 @@ describe("Staging: cuándo se publica", () => {
     // El comando completo: "supabasedb push" (sin espacio) no es un comando de la CLI.
     for (const step of [
       "link --project-ref",
-      "db push --yes",
       "functions deploy auth-login invite-user",
       "config push --yes",
     ]) {
       expect(baseJob).toMatch(new RegExp(`^ {8}run: npx --no-install supabase ${step}`, "m"));
     }
+    // Las migraciones: siempre en orden, salvo la casilla de una corrida manual (ADR-0092).
+    expect(baseJob).toMatch(/^ {12}npx --no-install supabase db push --yes$/m);
+    expect(baseJob).toMatch(/^ {12}npx --no-install supabase db push --yes --include-all$/m);
+    expect(baseJob).toMatch(
+      /^ {10}INCLUDE_ALL: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.include_all_migrations \}\}$/m,
+    );
+    expect(baseJob.match(/--include-all/g)).toHaveLength(1);
     expect(baseJob).not.toContain("vercel");
   });
 });

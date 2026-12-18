@@ -67,7 +67,7 @@ select ok(pg_temp.q(pg_temp.u(408), $$select catalog.create_category(pg_temp.u(1
           ~ '^[0-9a-f-]{36}$', 'Compras crea una categoría');
 select is((select name from catalog.ingredient_categories where id = pg_temp.cat('Panificados')), 'Panificados',
   'sin espacios de más');
-select ok(pg_temp.q(pg_temp.u(401), $$select catalog.create_category(pg_temp.u(1), 'Panes', 'Sub', pg_temp.cat('Panificados'))::text$$)
+select ok(pg_temp.q(pg_temp.u(401), $$select catalog.create_category(pg_temp.u(1), 'Panes', 'Subcategoría nueva', pg_temp.cat('Panificados'))::text$$)
           ~ '^[0-9a-f-]{36}$', 'el Superadministrador crea una subcategoría');
 select is((select parent_id from catalog.ingredient_categories where id = pg_temp.cat('Panes')), pg_temp.cat('Panificados'),
   'la subcategoría queda debajo de su madre');

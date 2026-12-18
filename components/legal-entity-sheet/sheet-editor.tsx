@@ -29,6 +29,7 @@ import {
 import { changesLabel } from "@/lib/recipe-sheet";
 import { validCuit } from "@/lib/suppliers";
 import { cn } from "@/lib/utils";
+import { reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha de la razón social con los datos de la constancia de inscripción de ARCA (Tanda 1 de Soy, ADR-0061), con el
 // patrón de las fichas sin scroll (ADR-0046): un borrador compartido que se guarda junto, con motivo, en una
@@ -112,7 +113,7 @@ export function LegalEntitySheetProvider({
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       if (!reasonField.safeParse(reason).success && issue?.path[0] === "reason") {
-        setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+        setState({ status: "bad", message: reasonMessage(reason) });
         document.getElementById(`${prefix}-motivo`)?.focus();
       } else {
         setState({ status: "bad", message: issue?.message ?? "Revisá los datos." });

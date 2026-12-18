@@ -1,11 +1,13 @@
 "use server";
 
+import { refreshCatalog } from "@/lib/cache-tags";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { toActionState, type ActionState } from "@/lib/auth/results";
 import { fieldErrors, formValues, schemas } from "@/lib/forms/schemas";
 import { RUBRO_DESCRIPTION_MAX, RUBRO_ICONS, isRubroClass } from "@/lib/rubros";
+import { VAT_RATES } from "@/lib/price-lists";
 import { createClient } from "@/lib/supabase/server";
 
 // Acciones de Rubros (ADR-0038). Cada una llama a una función de la base, que controla el permiso de la
@@ -46,6 +48,7 @@ export async function createRubroAction(
     p_name: fields.data.name,
     p_reason: fields.data.reason,
   });
+  refreshCatalog();
   if (error) return done(error, "");
   // El código lo genera la base: se lee para decirlo.
   const { data: created } = await supabase
@@ -73,6 +76,10 @@ const saveSchema = z.object({
       description: z.string().max(RUBRO_DESCRIPTION_MAX).nullable().optional(),
       icon: z.enum(RUBRO_ICONS).optional(),
       used_in_recipes: z.boolean().optional(),
+      vat_rate: z
+        .number()
+        .refine((v) => (VAT_RATES as readonly number[]).includes(v), "Elegí el IVA.")
+        .optional(),
     })
     .strict(),
   reason: z.string().trim().min(3, "Escribí el motivo de los cambios.").max(500),
@@ -90,6 +97,7 @@ export async function saveRubroAction(payload: z.input<typeof saveSchema>): Prom
     p_changes: parsed.data.changes,
     p_reason: parsed.data.reason,
   });
+  refreshCatalog();
   const state = toActionState(data, error);
   // Solo si se guardó: con un conflicto, la página no se recarga y lo escrito queda.
   if (state.status === "ok") {
@@ -119,6 +127,7 @@ export async function deactivateRubroAction(
     p_reason: fields.data.reason,
     ...(target ? { p_target_id: target.data } : {}),
   });
+  refreshCatalog();
   const moved = typeof data === "number" && data > 0 ? ` Se pasaron ${data} al rubro destino.` : "";
   return done(error, `Rubro dado de baja.${moved}`);
 }
@@ -138,5 +147,6 @@ export async function reactivateRubroAction(
     p_id: id.data,
     p_reason: fields.data.reason,
   });
+  refreshCatalog();
   return done(error, "Rubro activo otra vez.");
 }

@@ -49,7 +49,12 @@ export const MENU_ACCESS: Record<keyof Menus, MenuAccess> = {
   pricesView: { screen: "Precios", permissions: ["prices.view"] },
   pricesPropose: { screen: "Proponer precios", permissions: ["prices.propose"] },
   pricesConfigure: { screen: "Configuración de precios", permissions: ["prices.configure"] },
-  panel: { screen: "Panel de control", permissions: ["org.manage", "prices.configure"] },
+  panel: {
+    screen: "Panel de control",
+    permissions: ["org.manage", "prices.configure", "org.mail_accounts"],
+  },
+  mailAccounts: { screen: "Correos de salida", permissions: ["org.mail_accounts"] },
+  systemHealth: { screen: "Salud del sistema", permissions: ["ops.view_health"] },
   costs: { screen: "Costos", permissions: ["recipes.view_costs"] },
   scenarios: {
     screen: "Escenarios de costo",

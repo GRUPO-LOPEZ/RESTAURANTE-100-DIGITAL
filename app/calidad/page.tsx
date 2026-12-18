@@ -45,7 +45,7 @@ export default function CalidadPage({ searchParams }: PageProps<"/calidad">) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Quality searchParams={searchParams} />
       </Suspense>
     </AppShell>

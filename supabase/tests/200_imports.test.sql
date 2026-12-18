@@ -178,8 +178,8 @@ select is((select string_agg(source_code || '=' || level, ', ' order by source_c
             where job_id = pg_temp.id('job1') and action = 'create' and kind in ('preparation', 'dish')),
   'D1=2, D2=0, P1=0, P2=1', 'los niveles ordenan la creación: primero las preparaciones de abajo');
 select is(pg_temp.res(pg_temp.u(405), format($$imports.validate_job(%L)$$, pg_temp.id('job1'))), 'applied', 'se puede validar otra vez');
-select is((select count(*)::int from imports.import_errors where job_id = pg_temp.id('job1') and deleted_at is null), 13,
-  'y los problemas no se duplican: siguen siendo 12 errores y 1 aviso (los anteriores quedan dados de baja)');
+select is((select count(*)::int from imports.import_errors where job_id = pg_temp.id('job1') and deleted_at is null), 16,
+  'y los problemas no se duplican: siguen siendo 12 errores y 4 avisos (los anteriores quedan dados de baja)');
 
 -- ---------------------------------------------------------------------------
 -- Confirmar en dos pasos

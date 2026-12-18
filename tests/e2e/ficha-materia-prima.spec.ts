@@ -133,7 +133,7 @@ test.describe("en la computadora", () => {
     await page.getByRole("button", { name: "Agregar producto de compra" }).click();
     const product = page.getByRole("dialog", { name: "Agregar producto de compra" });
     // El código se arma solo (ADR-0067).
-    await expect(product.getByLabel("Código")).toHaveCount(0);
+    await expect(product.getByLabel("Código", { exact: true })).toHaveCount(0);
     await product.getByLabel("Descripción", { exact: true }).fill(`${name}, bolsa de 5 kg`);
     await product.getByLabel("Viene en").selectOption("bag");
     await product.getByLabel("Contenido de cada unidad").fill("5");

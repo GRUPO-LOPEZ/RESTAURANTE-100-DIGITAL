@@ -8,6 +8,7 @@ const original: ProductFormValues = {
   description: "Tomate perita, cajón de 10 kg",
   brand_name: "",
   supplier_id: "",
+  supplier_sku: "",
   notes: "",
   is_active: "true",
   package_unit: "box",

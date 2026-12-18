@@ -74,7 +74,7 @@ export default function CartaPage(props: Props) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Sheet {...props} />
       </Suspense>
     </AppShell>

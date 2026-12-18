@@ -201,8 +201,12 @@ test("el Controller ve el tablero en una pantalla y llega a lo que falta", async
   }
 
   // La acción principal, en el encabezado.
-  await page.getByRole("link", { name: "Ver qué falta corregir" }).click();
-  await expect(page).toHaveURL(/\/calidad\?local=/);
+  // El enlace lleva el local; al llegar, el selector lo aplica y saca el ?local= de la dirección (ADR-0048), así que
+  // se controla el enlace, no la dirección después de llegar (según cuánto tarda, ya no lo tiene).
+  const fix = page.getByRole("link", { name: "Ver qué falta corregir" });
+  await expect(fix).toHaveAttribute("href", /^\/calidad\?local=[0-9a-f-]{36}$/);
+  await fix.click();
+  await expect(page).toHaveURL(/\/calidad(\?|$)/);
 });
 
 // Decisión de Soy (2026-11-13): si falta más de la mitad, el indicador pasa a Crítico. La misma regla en Calidad.

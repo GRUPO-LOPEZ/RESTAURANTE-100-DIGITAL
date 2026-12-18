@@ -41,7 +41,7 @@ function PageHeader({
       >
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           {back}
-          <h1 className="text-xl font-semibold [overflow-wrap:anywhere] text-ink">
+          <h1 className="text-2xl font-semibold [overflow-wrap:anywhere] text-ink">
             {heading ?? title}
           </h1>
           {meta}
@@ -59,7 +59,7 @@ function PageHeader({
       )}
     >
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-xl font-semibold [overflow-wrap:anywhere] text-ink">
+        <h1 className="text-2xl font-semibold [overflow-wrap:anywhere] text-ink">
           {heading ?? title}
         </h1>
         {/* empty:hidden: una línea que llega vacía (en streaming) no deja hueco. */}

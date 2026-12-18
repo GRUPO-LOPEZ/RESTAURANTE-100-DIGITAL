@@ -46,7 +46,7 @@ export default function EscenarioPage({ params, searchParams }: Props) {
       title="¿Qué pasaría si…?"
       description="Lo simulado se calcula con los datos de hoy y no se guarda como costo."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <ScenarioDetail params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

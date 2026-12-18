@@ -187,7 +187,6 @@ export function RegisterPayment({
         }}
         title="Registrar pago"
         description={`En ${restaurant.name}${payable?.payer ? ` · paga ${payable.payer.name}` : ""}. Lo que no se aplica a facturas queda a cuenta del proveedor.`}
-        className="desk:w-[64rem]"
       >
         <div className="grid gap-6 desk:grid-cols-2">
           {/* Columna 1: a quién, de dónde y cómo. */}
@@ -224,111 +223,16 @@ export function RegisterPayment({
                 >
                   {lines.map((l, i) => (
                     <li key={i} className="flex flex-col gap-3 rounded-sm border border-line p-3">
-                      <div className="flex items-end gap-2">
-                        <Field
-                          id={`${prefix}-medio-${i}`}
-                          label={lines.length > 1 ? `Medio ${i + 1}` : "Medio de pago"}
-                          className="flex-1"
-                        >
-                          {/* Seis medios: un desplegable (más de 5 opciones, criterio 9). */}
-                          <Select
-                            value={l.method}
-                            onChange={(e) => setLine(i, { method: e.target.value as OrderMethod })}
-                          >
-                            {ORDER_METHODS.map((m) => (
-                              <option key={m} value={m}>
-                                {ORDER_METHOD_LABELS[m]}
-                              </option>
-                            ))}
-                          </Select>
-                        </Field>
-                        <Field id={`${prefix}-importe-${i}`} label="Importe" className="w-36">
-                          <Input
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
-                            value={l.amount}
-                            onChange={(e) => setLine(i, { amount: e.target.value })}
-                          />
-                        </Field>
-                        {lines.length > 1 ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Quitar el medio ${i + 1}`}
-                            onClick={() => setLines((all) => all.filter((_, j) => j !== i))}
-                          >
-                            <X aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                      </div>
-                      <AccountPicker
-                        id={`${prefix}-desde-${i}`}
+                      <OrderLineFields
+                        prefix={prefix}
+                        i={i}
                         line={l}
-                        accounts={companyAccounts}
-                        onChange={(v) => setLine(i, { companyAccountId: v })}
+                        count={lines.length}
+                        companyAccounts={companyAccounts}
+                        transferAccounts={transferAccounts}
+                        setLine={setLine}
+                        onRemove={() => setLines((all) => all.filter((_, j) => j !== i))}
                       />
-                      {needsSupplierAccount(l.method) ? (
-                        <SupplierAccount
-                          id={`${prefix}-cta-${i}`}
-                          value={l.supplierAccountId}
-                          accounts={transferAccounts}
-                          onChange={(v) => setLine(i, { supplierAccountId: v })}
-                        />
-                      ) : null}
-                      {hasCheck(l.method) ? (
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          <Field id={`${prefix}-cheque-${i}`} label="N.º de cheque">
-                            <Input
-                              maxLength={30}
-                              value={l.checkNumber}
-                              onChange={(e) => setLine(i, { checkNumber: e.target.value })}
-                            />
-                          </Field>
-                          <Field id={`${prefix}-banco-${i}`} label="Banco">
-                            <Input
-                              maxLength={80}
-                              value={l.checkBank}
-                              onChange={(e) => setLine(i, { checkBank: e.target.value })}
-                            />
-                          </Field>
-                          <Field id={`${prefix}-cobro-${i}`} label="Fecha de cobro">
-                            <DateInput
-                              value={l.checkDueOn}
-                              min={todayInArgentina()}
-                              onChange={(v) => setLine(i, { checkDueOn: v })}
-                            />
-                          </Field>
-                        </div>
-                      ) : null}
-                      {l.method === "third_party_check" ? (
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          <Field id={`${prefix}-librador-${i}`} label="Quién lo libró">
-                            <Input
-                              maxLength={120}
-                              value={l.drawerName}
-                              onChange={(e) => setLine(i, { drawerName: e.target.value })}
-                            />
-                          </Field>
-                          <Field id={`${prefix}-librador-cuit-${i}`} label="Su CUIT (opcional)">
-                            <Input
-                              inputMode="numeric"
-                              maxLength={13}
-                              value={l.drawerTaxId}
-                              onChange={(e) => setLine(i, { drawerTaxId: e.target.value })}
-                            />
-                          </Field>
-                        </div>
-                      ) : null}
-                      {l.method === "transfer" ? (
-                        <Field id={`${prefix}-ref-${i}`} label="N.º de transferencia (opcional)">
-                          <Input
-                            maxLength={80}
-                            value={l.reference}
-                            onChange={(e) => setLine(i, { reference: e.target.value })}
-                          />
-                        </Field>
-                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -466,6 +370,138 @@ export function RegisterPayment({
           </div>
         </div>
       </SidePanel>
+    </>
+  );
+}
+
+// Los campos de un medio de pago (medio, importe, de qué caja sale, cuenta del proveedor, cheque o referencia). Los usan
+// el panel de «Registrar pago» y el panel «Pagar» de la pantalla de Pagos.
+export function OrderLineFields({
+  prefix,
+  i,
+  line,
+  count,
+  companyAccounts,
+  transferAccounts,
+  setLine,
+  onRemove,
+}: {
+  prefix: string;
+  i: number;
+  line: OrderLine;
+  count: number;
+  companyAccounts: { id: string; kind: "cash" | "bank" | "card"; name: string }[];
+  transferAccounts: Payable["accounts"];
+  setLine: (i: number, patch: Partial<OrderLine>) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <>
+      <div className="flex items-end gap-2">
+        <Field
+          id={`${prefix}-medio-${i}`}
+          label={count > 1 ? `Medio ${i + 1}` : "Medio de pago"}
+          className="flex-1"
+        >
+          {/* Seis medios: un desplegable (más de 5 opciones, criterio 9). */}
+          <Select
+            value={line.method}
+            onChange={(e) => setLine(i, { method: e.target.value as OrderMethod })}
+          >
+            {ORDER_METHODS.map((m) => (
+              <option key={m} value={m}>
+                {ORDER_METHOD_LABELS[m]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id={`${prefix}-importe-${i}`} label="Importe" className="w-36">
+          <Input
+            inputMode="decimal"
+            className="text-right tabular-nums"
+            value={line.amount}
+            onChange={(e) => setLine(i, { amount: e.target.value })}
+          />
+        </Field>
+        {count > 1 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Quitar el medio ${i + 1}`}
+            onClick={onRemove}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+      <AccountPicker
+        id={`${prefix}-desde-${i}`}
+        line={line}
+        accounts={companyAccounts}
+        onChange={(v) => setLine(i, { companyAccountId: v })}
+      />
+      {needsSupplierAccount(line.method) ? (
+        <SupplierAccount
+          id={`${prefix}-cta-${i}`}
+          value={line.supplierAccountId}
+          accounts={transferAccounts}
+          onChange={(v) => setLine(i, { supplierAccountId: v })}
+        />
+      ) : null}
+      {hasCheck(line.method) ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field id={`${prefix}-cheque-${i}`} label="N.º de cheque">
+            <Input
+              maxLength={30}
+              value={line.checkNumber}
+              onChange={(e) => setLine(i, { checkNumber: e.target.value })}
+            />
+          </Field>
+          <Field id={`${prefix}-banco-${i}`} label="Banco">
+            <Input
+              maxLength={80}
+              value={line.checkBank}
+              onChange={(e) => setLine(i, { checkBank: e.target.value })}
+            />
+          </Field>
+          <Field id={`${prefix}-cobro-${i}`} label="Fecha de cobro">
+            <DateInput
+              value={line.checkDueOn}
+              min={todayInArgentina()}
+              onChange={(v) => setLine(i, { checkDueOn: v })}
+            />
+          </Field>
+        </div>
+      ) : null}
+      {line.method === "third_party_check" ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field id={`${prefix}-librador-${i}`} label="Quién lo libró">
+            <Input
+              maxLength={120}
+              value={line.drawerName}
+              onChange={(e) => setLine(i, { drawerName: e.target.value })}
+            />
+          </Field>
+          <Field id={`${prefix}-librador-cuit-${i}`} label="Su CUIT (opcional)">
+            <Input
+              inputMode="numeric"
+              maxLength={13}
+              value={line.drawerTaxId}
+              onChange={(e) => setLine(i, { drawerTaxId: e.target.value })}
+            />
+          </Field>
+        </div>
+      ) : null}
+      {line.method === "transfer" ? (
+        <Field id={`${prefix}-ref-${i}`} label="N.º de transferencia (opcional)">
+          <Input
+            maxLength={80}
+            value={line.reference}
+            onChange={(e) => setLine(i, { reference: e.target.value })}
+          />
+        </Field>
+      ) : null}
     </>
   );
 }

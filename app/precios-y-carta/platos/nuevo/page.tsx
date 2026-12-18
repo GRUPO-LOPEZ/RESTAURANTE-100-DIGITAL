@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { AppShell, Loading } from "@/components/app-shell";
@@ -23,7 +24,7 @@ export default function NuevoPlatoPage({
         </BackLink>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewItem searchParams={searchParams} />
       </Suspense>
     </AppShell>
@@ -55,7 +56,12 @@ async function NewItem({
   if (candidates.length === 0)
     return (
       <Notice status="info">
-        {`No hay recetas de tipo plato publicadas y asignadas a ${place.name} que puedas dar de alta.`}
+        Todas las recetas de plato de {place.name} ya están en la carta. Creá una receta nueva
+        primero:{" "}
+        <Link href="/recetas" className="font-medium text-primary underline">
+          ir a Recetas
+        </Link>
+        .
       </Notice>
     );
   return (

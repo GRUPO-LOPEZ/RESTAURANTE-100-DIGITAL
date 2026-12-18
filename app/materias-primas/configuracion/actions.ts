@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshCatalog } from "@/lib/cache-tags";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -36,6 +37,7 @@ export async function saveSettingsListAction(
     p_items: p.items,
     p_reason: p.reason,
   });
+  refreshCatalog();
   // Estas listas se eligen al cargar materias primas y recetas: esas pantallas también cambian.
   revalidatePath("/materias-primas", "layout");
   revalidatePath("/recetas", "layout");

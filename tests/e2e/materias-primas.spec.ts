@@ -101,9 +101,9 @@ test("el código no se escribe y un nombre repetido se rechaza en español", asy
   await expect(page.locator("#mp-alta-codigo")).toHaveValue("Se arma al elegir el rubro");
   await page.getByRole("combobox", { name: "Rubro" }).selectOption({ label: "Verduras y frutas" });
   await expect(page.locator("#mp-alta-codigo")).toHaveValue(/^MPR-VER-\d{4}$/);
-  await page.getByLabel("Nombre").fill("TOMATE PERITA");
-  await page.getByLabel("Se usa en recetas en").selectOption("g");
-  await page.getByLabel("Motivo").fill("Prueba automática");
+  await page.getByLabel("Nombre", { exact: true }).fill("TOMATE PERITA");
+  await page.getByLabel("Se usa en recetas en", { exact: true }).selectOption("g");
+  await page.getByLabel("Motivo", { exact: true }).fill("Prueba automática");
   await page.getByRole("button", { name: "Crear materia prima" }).click();
   await expect(notice(page)).toContainText(
     "Ya existe una materia prima con ese nombre en el grupo.",

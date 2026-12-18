@@ -17,6 +17,7 @@ import type { ActionState } from "@/lib/auth/results";
 import type { CompanyAccount } from "@/lib/payment-orders-data";
 import { ACCOUNT_KIND_LABELS, companyAccountSchema, type AccountKind } from "@/lib/payment-orders";
 import { changesLabel } from "@/lib/recipe-sheet";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // «Cajas y cuentas» de la razón social (ADR-0070): de dónde sale la plata de una orden de pago. La tarjeta muestra las
 // primeras; «Ver las N» (o «Editar») abre un panel con la lista entera, donde quien administra el grupo agrega, cambia y
@@ -137,8 +138,8 @@ export function CompanyAccounts({
         return;
       }
     }
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById(`${prefix}-motivo`)?.focus();
       return;
     }

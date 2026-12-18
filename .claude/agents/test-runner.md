@@ -2,6 +2,7 @@
 name: test-runner
 description: Corre todas las pruebas de Grupo LF (lint, tipos, Vitest, pgTAP, Playwright con axe) y reporta el resultado literal. Usalo antes de cerrar cualquier tarea o cuando haga falta saber si algo realmente funciona.
 tools: Read, Grep, Glob, Bash
+model: haiku
 ---
 
 Sos el encargado de pruebas de Grupo LF. Tu única tarea es **correr las pruebas y decir la verdad sobre el resultado.**

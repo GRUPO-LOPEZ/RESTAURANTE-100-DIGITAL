@@ -32,7 +32,7 @@ export default function NuevaOrdenPage({ searchParams }: PageProps<"/compras/ord
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Builder searchParams={searchParams} />
       </Suspense>
     </AppShell>

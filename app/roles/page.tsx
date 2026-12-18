@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AppShell, Loading } from "@/components/app-shell";
+import { PanelTabs } from "@/components/panel-tabs";
 import { PermissionMatrix } from "@/components/permission-matrix";
 import { EmptyState } from "@/components/ui/kpi";
 import { getBrandsAndRestaurants, getPermissionMatrix } from "@/lib/data";
@@ -15,7 +16,10 @@ export default function RolesPage() {
       title="Roles y permisos"
       description="Qué puede hacer cada rol. Los cambios se guardan juntos, con un motivo, y quedan en el historial."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={null}>
+        <PanelTabs current="roles" />
+      </Suspense>
+      <Suspense fallback={<Loading kind="table" />}>
         <Matrix />
       </Suspense>
     </AppShell>

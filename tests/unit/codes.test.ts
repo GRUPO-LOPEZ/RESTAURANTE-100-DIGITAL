@@ -79,7 +79,7 @@ describe("formulario de alta de receta", () => {
     category_id: "00000000-0000-4000-8000-000000001062",
     expected_code: "PLA-PAS-0001",
     name: "Ñoquis",
-    reason: "Alta",
+    reason: "Alta nueva",
   };
   it("con tipo, rubro, nombre y motivo está completo", () => {
     expect(errorsOf("recipe", recipe)).toEqual({});

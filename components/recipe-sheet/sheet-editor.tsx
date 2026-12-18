@@ -87,6 +87,17 @@ import type {
   RecipeStep,
   VersionStatus,
 } from "@/lib/recipes";
+import { reasonMessage } from "@/lib/meaningful-text";
+import {
+  buildIssueGroups,
+  countIssues,
+  liveErrors,
+  rowIssue,
+  type IssueGroup,
+  type IssueRow,
+  type IssueTarget,
+  type PublishError,
+} from "@/lib/recipe-issues";
 
 export type SheetRecipe = {
   id: string;
@@ -282,6 +293,7 @@ export function SheetEditor({
   ingredientCategories,
   editable,
   canSubmit,
+  publishErrors,
   place,
   money,
   prices,
@@ -311,6 +323,8 @@ export function SheetEditor({
   ingredientCategories: { id: string; label: string }[];
   editable: boolean;
   canSubmit: boolean;
+  // Los errores de las líneas que ya no sirven, de la base (null: esta versión no se envía a revisión).
+  publishErrors: PublishError[] | null;
   place: { id: string; name: string } | null;
   money: boolean;
   prices: boolean;
@@ -424,7 +438,7 @@ export function SheetEditor({
   ]);
   const [openRow, setOpenRow] = useState<number | null>(null);
   // El panel abierto: los datos generales o los pasos (trabajan sobre el mismo borrador).
-  const [panel, setPanel] = useState<"datos" | "pasos" | null>(null);
+  const [panel, setPanel] = useState<"datos" | "pasos" | "problemas" | null>(null);
   // Lo que se agrega a las listas sin salir de la ficha se suma acá (la base ya lo guardó).
   const [lists, setLists] = useState(initialLists);
   // El alta de una materia prima: en qué renglón cae (nulo: el primero vacío) y el nombre que ya se escribió.
@@ -825,6 +839,8 @@ export function SheetEditor({
       cost: p?.lineCost ?? null,
       costReason: p ? missingReason(p.status) : "Se calcula al completar la fila.",
       price: bigUnitPrice(p?.unitCost ?? null, p?.costUnit ?? null),
+      status: p?.status ?? null,
+      weightStatus: p?.weightStatus ?? null,
       ...measureOf(r),
     };
   });
@@ -883,7 +899,7 @@ export function SheetEditor({
       errors.push(`${i ? `Paso ${i}: ` : ""}${issue?.message ?? "Revisá los pasos."}`);
     }
     const parsedReason = reasonField.safeParse(reason);
-    if (!parsedReason.success) errors.push("Escribí el motivo de los cambios.");
+    if (!parsedReason.success) errors.push(reasonMessage(reason));
     if (errors.length > 0 || !parsedLines.success || !parsedSteps.success) {
       setState({ status: "bad", message: errors[0] ?? "Revisá los datos." });
       if (!parsedReason.success) document.getElementById(`${prefix}-motivo`)?.focus();
@@ -1015,6 +1031,75 @@ export function SheetEditor({
     (c) => c.grams === null || (showMoney && c.cost === null),
   ).length;
   const total = totalState(filled.length, incomplete);
+  // Errores (impiden pedir la revisión) y avisos (no la impiden), con dónde se arregla cada uno. Lo que se escribió y
+  // no se guardó ya cuenta; las líneas que ya no sirven las dice la base (de lo guardado).
+  const lineErrors = (publishErrors ?? []).filter((e) => e.kind === "line_invalid");
+  const errorList: PublishError[] =
+    publishErrors === null
+      ? []
+      : [
+          ...liveErrors({
+            dish,
+            lines: filled.length,
+            steps: steps.length,
+            // La base mira el rendimiento guardado de la versión: si ya tiene uno, no falta (aunque el cálculo en vivo no lo dé).
+            hasYield: yields !== null || version.yieldQuantity !== null,
+          }),
+          ...lineErrors,
+        ];
+  const issueRows = new Map<number, IssueRow>(
+    filled.map((c) => [
+      c.row.key,
+      {
+        lineOrder: c.index + 1,
+        item: c.row.name,
+        ingredientId: c.row.ingredient_id,
+        subRecipeId: c.row.sub_recipe_id,
+        status: c.status,
+        weightStatus: c.weightStatus,
+      },
+    ]),
+  );
+  const issueGroups: IssueGroup[] = editable
+    ? buildIssueGroups({
+        errors: errorList,
+        rows: [...issueRows.values()],
+        showCosts: showMoney,
+        hasCategory: data.category_id !== "",
+      })
+    : [];
+  const issueCount = countIssues(issueGroups);
+  const rowIssues = new Map(
+    [...issueRows].map(([key, r]) => [key, editable ? rowIssue(r, lineErrors, showMoney) : null]),
+  );
+  const showIssueColumn = [...rowIssues.values()].some((i) => i !== null);
+  const blocked = issueCount.errors > 0;
+  // La franja entra en un renglón: los dos primeros errores y cuántos más hay.
+  const errorGroups = issueGroups.filter((g) => g.severity === "error");
+  const errorTitles =
+    errorGroups
+      .slice(0, 2)
+      .map((g) => g.title)
+      .join(", ") + (errorGroups.length > 2 ? ` y ${errorGroups.length - 2} más` : "");
+  function goTo(target: IssueTarget) {
+    if (target === "steps") {
+      if (steps.length === 0) addStep();
+      else setPanel("pasos");
+      return;
+    }
+    if (target === "datos") {
+      setPanel("datos");
+      return;
+    }
+    setPanel(null);
+    setTimeout(() => {
+      const el = document.getElementById(
+        anchor(target === "lines" ? "ingredientes" : "rendimiento"),
+      );
+      el?.scrollIntoView({ block: "nearest" });
+      el?.focus();
+    }, 50);
+  }
   // Lo que cambió en el panel de datos (cuenta en la barra; acá se avisa al lado de «Editar datos»).
   const panelData = (["name", "short_name", "sector_id", "station_id"] as const).filter(
     (k) => data[k] !== saved.data[k],
@@ -1099,7 +1184,25 @@ export function SheetEditor({
       {/* 4 indicadores. En el celular, de a uno: los montos no entran de a dos (ADR-0046). */}
       <div className="grid gap-3 desk:grid-cols-4 desk:gap-4">
         {kpis.map(({ key: kpiKey, ...m }) => (
-          <Metric compact key={kpiKey} {...m} />
+          <Metric
+            compact
+            key={kpiKey}
+            {...m}
+            action={
+              issueGroups.length > 0 &&
+              (kpiKey === "costo" || kpiKey === "porcion") &&
+              m.value === null ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPanel("problemas")}
+                >
+                  Ver cuáles
+                </Button>
+              ) : undefined
+            }
+          />
         ))}
       </div>
 
@@ -1130,6 +1233,26 @@ export function SheetEditor({
           }
           className="desk:min-h-0 desk:p-3"
         >
+          {issueGroups.length > 0 ? (
+            <div
+              role="status"
+              className={`hidden items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-sm font-medium desk:flex ${blocked ? "bg-bad text-bad-ink" : "bg-warn text-warn-ink"}`}
+            >
+              <span>
+                {blocked
+                  ? `No se puede enviar a revisión: ${issueCount.errors} ${issueCount.errors === 1 ? "error" : "errores"} · ${errorTitles}.`
+                  : `${issueCount.warns} ${issueCount.warns === 1 ? "aviso" : "avisos"}: no impiden publicar.`}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPanel("problemas")}
+              >
+                Ver cuáles
+              </Button>
+            </div>
+          ) : null}
           {previewFailed ? (
             <Notice status="warn" role="status" className="py-2 text-sm">
               No pudimos calcular los pesos y los costos. Probá de nuevo en un momento.
@@ -1231,6 +1354,11 @@ export function SheetEditor({
                       % peso
                     </abbr>
                   </th>
+                  {showIssueColumn ? (
+                    <th scope="col" className="min-w-44 px-2 py-2 font-medium">
+                      Qué pasa
+                    </th>
+                  ) : null}
                   {editable ? (
                     <th scope="col" className="w-9 px-0.5 py-2">
                       <span className="sr-only">Más opciones</span>
@@ -1523,6 +1651,14 @@ export function SheetEditor({
                             )
                           ) : null}
                         </td>
+                        {showIssueColumn ? (
+                          <td className="px-2 py-1 align-middle">
+                            <RowIssueTag
+                              issue={rowIssues.get(r.key) ?? null}
+                              onOpen={() => setPanel("problemas")}
+                            />
+                          </td>
+                        ) : null}
                         {editable ? (
                           <td className="px-0.5 py-1">
                             {isTouched(r) ? (
@@ -1678,6 +1814,7 @@ export function SheetEditor({
                   <td className="px-1 py-2 text-right text-xs whitespace-nowrap tabular-nums">
                     {totals.grams !== null ? "100 %" : ""}
                   </td>
+                  {showIssueColumn ? <td /> : null}
                   {editable ? <td /> : null}
                 </tr>
               </tfoot>
@@ -2125,7 +2262,6 @@ export function SheetEditor({
             ? "El tiempo total cuenta los pasos que se esperan entre sí; los que van en paralelo no se suman."
             : "Se guardan con «Guardar cambios», junto con el resto de la ficha. El tiempo total cuenta los pasos que se esperan entre sí."
         }
-        className="desk:w-[60rem]"
       >
         {steps.length === 0 ? (
           <p className="text-base text-ink-muted">Todavía no tiene pasos.</p>
@@ -2144,6 +2280,61 @@ export function SheetEditor({
             </Button>
           </div>
         ) : null}
+      </SidePanel>
+
+      <SidePanel
+        open={panel === "problemas"}
+        onOpenChange={(next) => setPanel(next ? "problemas" : null)}
+        title="Antes de enviar a revisión"
+        description={
+          blocked
+            ? `${issueCount.errors} ${issueCount.errors === 1 ? "error impide" : "errores impiden"} publicar. Los avisos no lo impiden: dejan el costo incompleto.`
+            : "No hay errores: se puede enviar a revisión. Los avisos dejan el costo incompleto."
+        }
+      >
+        {(["error", "warn"] as const).map((sev) => {
+          const list = issueGroups.filter((g) => g.severity === sev);
+          if (list.length === 0) return null;
+          return (
+            <section key={sev} aria-label={sev === "error" ? "Errores" : "Avisos"}>
+              <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
+                <Badge status={sev === "error" ? "bad" : "warn"}>
+                  {sev === "error" ? "Errores" : "Avisos"}
+                </Badge>
+                {sev === "error" ? issueCount.errors : issueCount.warns}
+              </h3>
+              <ul className="flex flex-col divide-y divide-line">
+                {list.map((g) => (
+                  <li key={g.id} className="flex flex-col gap-1 py-2">
+                    <span className="text-base font-medium text-ink">{g.title}</span>
+                    <span className="text-sm text-ink-muted">{g.detail}</span>
+                    {g.items.length > 0 ? (
+                      <span className="text-sm text-ink">{g.items.join(" · ")}</span>
+                    ) : null}
+                    {g.fix?.href ? (
+                      <Link
+                        href={g.fix.href}
+                        className="w-fit text-sm font-medium text-primary underline underline-offset-4"
+                      >
+                        {g.fix.label} →
+                      </Link>
+                    ) : g.fix?.target ? (
+                      <button
+                        type="button"
+                        onClick={() => goTo(g.fix?.target ?? "lines")}
+                        className="w-fit text-sm font-medium text-primary underline underline-offset-4"
+                      >
+                        {g.fix.label} →
+                      </button>
+                    ) : g.fix ? (
+                      <span className="text-sm text-ink-muted">{g.fix.label}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </SidePanel>
 
       {editable && canAddIngredient ? (
@@ -2223,14 +2414,29 @@ export function SheetEditor({
               {pending ? "Guardando…" : "Guardar cambios"}
             </Button>
             {canSubmit ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={() => void save(true)}
-              >
-                Enviar a revisión
-              </Button>
+              blocked ? (
+                <Tooltip
+                  content={`Hay ${issueCount.errors} ${issueCount.errors === 1 ? "error" : "errores"} que impiden publicar. Tocá para ver cuáles.`}
+                >
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="text-ink-muted"
+                    onClick={() => setPanel("problemas")}
+                  >
+                    Enviar a revisión (hay errores)
+                  </Button>
+                </Tooltip>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => void save(true)}
+                >
+                  Enviar a revisión
+                </Button>
+              )
             ) : null}
           </div>
         </div>
@@ -2245,6 +2451,29 @@ export function SheetEditor({
         />
       ) : null}
     </TooltipProvider>
+  );
+}
+
+// «Qué pasa» en una fila: la palabra del problema (nunca solo color) y, en el tooltip, el porqué.
+function RowIssueTag({
+  issue,
+  onOpen,
+}: {
+  issue: { severity: "error" | "warn"; label: string; why: string } | null;
+  onOpen: () => void;
+}) {
+  if (!issue) return null;
+  return (
+    <Tooltip content={issue.why}>
+      <button
+        type="button"
+        aria-label={`${issue.label}. ${issue.why} Abre la lista completa.`}
+        onClick={onOpen}
+        className="rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <Badge status={issue.severity === "error" ? "bad" : "warn"}>{issue.label}</Badge>
+      </button>
+    </Tooltip>
   );
 }
 

@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { IdleWatcher } from "@/components/idle-watcher";
 import { BottomNav, MobileMenu } from "@/components/mobile-nav";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton, type SkeletonKind } from "@/components/ui/skeleton";
 import { LoadingState } from "@/components/ui/states";
 import { RestaurantSelector } from "@/components/restaurant-selector";
 import { Sidebar } from "@/components/sidebar";
@@ -190,15 +191,15 @@ async function SessionTopbar() {
           <div className="relative">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink"
             />
             <input
-              aria-label="Búsqueda global de recetas y materias primas"
+              aria-label="Búsqueda global de recetas, materias primas y códigos"
               type="search"
               name="q"
               enterKeyHint="search"
-              placeholder="Buscar recetas y materias primas"
-              className="min-h-control w-72 min-w-0 rounded-sm border border-line bg-app pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted"
+              placeholder="Buscar recetas, materias primas o códigos"
+              className="min-h-control w-80 min-w-0 rounded-sm border border-line bg-app pr-3 pl-10 text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
         </form>
@@ -209,20 +210,34 @@ async function SessionTopbar() {
           title="Buscar"
           className="hidden min-h-control w-control shrink-0 items-center justify-center rounded-sm text-ink hover:bg-line/50 desk:flex xl:hidden"
         >
-          <Search aria-hidden="true" className="size-5" />
+          <Search aria-hidden="true" className="size-6" />
           <span className="sr-only">Ir a la búsqueda global</span>
         </Link>
       ) : null}
       {menus.approvals ? (
         <Link
           href="/aprobaciones"
-          title="Avisos"
+          title={unread === null ? "Avisos: no se pudieron leer los avisos" : "Avisos"}
           className="relative hidden min-h-control w-control shrink-0 items-center justify-center rounded-sm text-ink hover:bg-line/50 desk:flex"
         >
           <Bell aria-hidden="true" className="size-5" />
           {/* El nombre va como texto para lectores de pantalla (WCAG 2.5.3): el número visible es decorativo. */}
-          <span className="sr-only">{unread > 0 ? `Avisos (${unread} sin leer)` : "Avisos"}</span>
-          {unread > 0 ? (
+          <span className="sr-only">
+            {unread === null
+              ? "Avisos (no se pudieron leer los avisos)"
+              : unread > 0
+                ? `Avisos (${unread} sin leer)`
+                : "Avisos"}
+          </span>
+          {/* Si la lectura falló, «—» y no un 0 que parezca «sin avisos» (Métricas confiables). */}
+          {unread === null ? (
+            <span
+              aria-hidden="true"
+              className="absolute top-0.5 right-0.5 rounded-sm bg-none px-1 text-xs font-medium text-none-ink"
+            >
+              —
+            </span>
+          ) : unread > 0 ? (
             <span
               aria-hidden="true"
               className="absolute top-0.5 right-0.5 rounded-sm bg-warn px-1 text-xs font-medium text-warn-ink tabular-nums"
@@ -265,7 +280,9 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "LF";
 }
 
-// Lo de siempre de las pantallas: el mismo estado de carga de la biblioteca.
-export function Loading({ label = "Cargando…" }: { label?: string }) {
-  return <LoadingState label={label} />;
+// Lo de siempre de las pantallas: el mismo estado de carga de la biblioteca. Con «kind», el esqueleto con la forma
+// de la pantalla (A panel, B ficha, C listado; Prompt 2 de las mejoras del sistema); sin él, el renglón de siempre,
+// para los bloques chicos dentro de una pantalla.
+export function Loading({ label = "Cargando…", kind }: { label?: string; kind?: SkeletonKind }) {
+  return kind ? <PageSkeleton kind={kind} label={label} /> : <LoadingState label={label} />;
 }

@@ -49,6 +49,7 @@ import { formatMoney } from "@/lib/money";
 import { changesLabel } from "@/lib/recipe-sheet";
 import { formatCuit } from "@/lib/suppliers";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha de una factura (Fase 3, Prompt 5B, ADR-0058), con el patrón de las fichas sin scroll (ADR-0046): la página (del
 // servidor) pone cada parte en su tarjeta; los datos, el pie, las líneas y las percepciones comparten un borrador y se
@@ -126,8 +127,8 @@ export function InvoiceSheetProvider({
   }
 
   async function save() {
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí el motivo de los cambios." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById(`${prefix}-motivo`)?.focus();
       return;
     }
@@ -304,7 +305,7 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
   return (
     <Split
       edit={
-        <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2">
+        <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 desk:grid-cols-4">
           <div className="col-span-2 flex min-w-0 flex-col gap-1">
             <label htmlFor={`${prefix}-clase`} className={labelClass}>
               Comprobante
@@ -343,7 +344,7 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
           <HeaderInput field="issued_on" label="Fecha" type="date" />
           <HeaderInput
             field="due_on"
-            label="Vencimiento impreso"
+            label="Vence (impreso)"
             tip="El que dice el papel. Vacío: sale de la condición de pago del proveedor (contado, el mismo día; cuenta corriente, la fecha más los días)."
             type="date"
           />
@@ -364,14 +365,23 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
               />
               <HeaderInput
                 field="authorization_code"
-                label="Número de autorización"
+                label="N.º de autorización"
                 inputMode="numeric"
                 maxLength={14}
-                className="col-span-2 wide:col-span-1"
+                className="wide:col-span-1"
               />
+              {/* Hasta 1700 px, al lado del número de autorización: con los títulos de 28 y 20 px (ADR-0085) la
+                  columna entra sin scroll en 1440 × 900. Desde 1700, en su renglón (CAE y número van juntos arriba). */}
+              <p className="flex min-w-0 flex-col gap-1 text-sm text-ink wide:col-span-2 wide:flex-row wide:items-baseline wide:justify-between wide:gap-3">
+                <span>CUIT del emisor</span>
+                <span className="flex min-h-control-sm items-center text-base whitespace-nowrap tabular-nums wide:min-h-0">
+                  {cuit(h.issuer_tax_id) || "—"}
+                </span>
+              </p>
             </>
-          ) : null}
-          <FixedRow label="CUIT del emisor" value={cuit(h.issuer_tax_id)} />
+          ) : (
+            <FixedRow label="CUIT del emisor" value={cuit(h.issuer_tax_id)} />
+          )}
           {/* El CUIT del receptor al lado del de la razón social del local: se comparan de un vistazo y la columna
               entra sin scroll (ADR-0068). */}
           <HeaderInput
@@ -382,11 +392,7 @@ export function HeaderSection({ legalEntityTaxId }: { legalEntityTaxId: string |
             className={legalEntityTaxId ? undefined : "col-span-2"}
           />
           {legalEntityTaxId ? (
-            <FixedRow
-              label="El de la razón social del local"
-              value={formatCuit(legalEntityTaxId)}
-              half
-            />
+            <FixedRow label="CUIT del local" value={formatCuit(legalEntityTaxId)} half />
           ) : null}
         </div>
       }
@@ -921,7 +927,7 @@ export function LinesSection() {
 // ---------------------------------------------------------------------------
 // La barra de abajo: contador, motivo, Descartar y Guardar
 // ---------------------------------------------------------------------------
-export function SheetBar() {
+export function SheetBar({ toReview }: { toReview?: number | null }) {
   const { prefix, editable, count, reason, setReason, state, pending, discard, save, notice } =
     useSheet();
   if (!editable) return null;
@@ -932,6 +938,15 @@ export function SheetBar() {
         <span className="text-base font-semibold text-ink" role="status">
           {changesLabel(count)}
         </span>
+        {typeof toReview === "number" ? (
+          <span className="text-sm text-ink" role="status">
+            {toReview === 0
+              ? "Nada por revisar"
+              : toReview === 1
+                ? "Queda 1 por revisar"
+                : `Quedan ${toReview} por revisar`}
+          </span>
+        ) : null}
         <div className="mr-auto">
           {notice && count === 0 ? (
             <Notice status={notice.status} className="items-center px-3 py-1 text-sm">

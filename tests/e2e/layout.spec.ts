@@ -211,14 +211,14 @@ test("la búsqueda global trae recetas y materias primas que la persona puede ve
   await page.goto("/");
   if (info.project.name === "computadora") {
     const box = page.getByRole("searchbox", {
-      name: "Búsqueda global de recetas y materias primas",
+      name: "Búsqueda global de recetas, materias primas y códigos",
     });
     await box.fill("salsa");
     await box.press("Enter");
   } else {
     await page.locator("summary:visible", { hasText: "Menú" }).click();
     await page
-      .getByRole("searchbox", { name: "Búsqueda global de recetas y materias primas" })
+      .getByRole("searchbox", { name: "Búsqueda global de recetas, materias primas y códigos" })
       .fill("salsa");
     await page.getByRole("button", { name: "Hacer la búsqueda" }).click();
   }

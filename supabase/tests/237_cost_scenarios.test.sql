@@ -307,7 +307,7 @@ select is(pg_temp.q(pg_temp.u(407), format('select count(*)::text from costing.s
 select is(pg_temp.q(pg_temp.u(407), format('select count(*)::text from costing.scenario_result(%L)', pg_temp.s('h'))), '0', 'y de contar');
 select is((select count(*) from costing.cost_scenario_overrides where id = (select id from removed) and deleted_at is not null), 1::bigint, 'pero sigue en la base');
 select ok(pg_temp.q(pg_temp.u(407), format('select costing.remove_scenario_override(%L, ''Otra vez'')::text', (select id from removed))) like 'ERROR%No tenés permiso%', 'quitarlo dos veces se rechaza');
-select is(pg_temp.q(pg_temp.u(407), format('select costing.archive_scenario(%L, ''Listo'')::text', pg_temp.s('b'))), '', 'se archiva');
+select is(pg_temp.q(pg_temp.u(407), format('select costing.archive_scenario(%L, ''Ya no se usa'')::text', pg_temp.s('b'))), '', 'se archiva');
 select ok(pg_temp.q(pg_temp.u(407), format('select costing.set_scenario_override(%L, ''price'', ''Simular'', %L, null, 2)::text', pg_temp.s('b'), pg_temp.u(95001))) like 'ERROR%archivado%', 'y ya no se cambia');
 select is((select count(*) from costing.cost_scenarios where id = pg_temp.s('b')), 1::bigint, 'pero sigue ahí');
 select ok(exists (select 1 from audit.audit_events e where e.table_name = 'cost_scenarios' and e.action::text = 'update' and e.record_id = pg_temp.s('b')), 'y archivar queda en la auditoría');

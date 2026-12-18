@@ -46,7 +46,7 @@ type Props = PageProps<"/reportes/[reporte]">;
 export default function ReportePage({ params, searchParams }: Props) {
   return (
     <AppShell title="Reporte">
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Report params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

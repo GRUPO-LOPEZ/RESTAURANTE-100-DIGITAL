@@ -9,11 +9,11 @@ import { getCategories, getUnits } from "@/lib/catalog";
 
 // El alta de una materia prima: la usan la página /materias-primas/nueva y el modal de la lista (ADR-0036), así son
 // siempre el mismo formulario. Sin categorías todavía, manda a crearlas. En el modal va sin tarjeta (el modal ya
-// es un panel) y en una sola columna (el modal es angosto aunque la ventana sea ancha).
+// es un panel). En dos columnas también en el modal, que es ancho: con los criterios y las parecidas no entraba en una (M1).
 export async function NewIngredientForm({ inModal = false }: { inModal?: boolean }) {
   const [categories, units] = await Promise.all([getCategories(), getUnits()]);
   const Frame = inModal ? "div" : Card;
-  const columns = inModal ? "grid gap-4" : "grid gap-4 sm:grid-cols-2";
+  const columns = "grid gap-4 sm:grid-cols-2";
   return (
     <>
       {categories.length === 0 ? (
@@ -30,10 +30,6 @@ export async function NewIngredientForm({ inModal = false }: { inModal?: boolean
         </Frame>
       ) : (
         <Frame className="flex flex-col gap-4">
-          <CardDescription>
-            El nombre va sin marca: «Mozzarella», no la de un proveedor. La marca va en el producto
-            de compra.
-          </CardDescription>
           <ActionForm
             action={createIngredientAction}
             schema="ingredient"
@@ -55,7 +51,7 @@ export async function NewIngredientForm({ inModal = false }: { inModal?: boolean
             <FormTextarea
               id="mp-alta-motivo"
               label="Motivo"
-              hint="Queda en el historial."
+              tip="Por qué se da de alta: queda en el historial."
               name="reason"
               required
               maxLength={500}

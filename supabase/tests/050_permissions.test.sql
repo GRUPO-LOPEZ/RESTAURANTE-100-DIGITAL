@@ -47,7 +47,7 @@ $$;
 -- ---------------------------------------------------------------------------
 create function pg_temp.business_schemas() returns text[] language sql as $$
   select array['core', 'org', 'audit', 'workflow', 'catalog', 'recipes', 'costing', 'purchasing',
-               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales']
+               'inventory', 'production', 'ai', 'reporting', 'imports', 'integration', 'menu', 'sales', 'ops']
 $$;
 select is(
   (select array_agg(n.nspname || '.' || p.proname order by n.nspname || '.' || p.proname collate "C")
@@ -64,15 +64,15 @@ select is(
         'core.can_view_scope', 'core.can_view_user', 'core.close_user_sessions', 'core.current_aal',
         'core.current_actor_id', 'core.current_actor_subject', 'core.current_session_ok', 'core.disable_user',
         'core.has_permission', 'core.has_permission_anywhere', 'core.has_permission_for_scope',
-        'core.has_permission_in_brand', 'core.has_permission_in_group', 'core.is_assignment_current',
-        'core.lift_suspension', 'core.mark_notifications_read', 'core.my_account', 'core.my_active_restaurant', 'core.my_scopes',
+        'core.has_permission_in_brand', 'core.has_permission_in_group', 'core.is_assignment_current', 'core.is_meaningful_text',
+        'core.lift_suspension', 'core.mark_notifications_read', 'core.my_account', 'core.my_active_restaurant', 'core.my_menu_permissions', 'core.my_scopes',
         'core.my_session', 'core.permission_matrix', 'core.permitted_brand_ids', 'core.permitted_group_ids',
         'core.permitted_restaurant_ids', 'core.request_reactivation',
         'core.request_role_permission_change', 'core.revoke_role', 'core.save_user_sheet',
-        'core.set_active_restaurant', 'core.suspend_user', 'core.unlock_user', 'core.update_my_profile',
+        'core.set_active_restaurant', 'core.suspend_user', 'core.system_health', 'core.unlock_user', 'core.update_my_profile',
         'core.user_detail', 'core.user_sheet_state', 'core.users_control_panel', 'core.users_dashboard', 'core.users_overview',
         'core.visible_assignment_ids', 'core.visible_brand_ids', 'core.visible_group_ids', 'core.visible_user_ids',
-        'costing.archive_scenario', 'costing.category_price_summary', 'costing.create_scenario', 'costing.data_quality', 'costing.data_quality_items', 'costing.data_quality_places', 'costing.home_board', 'costing.ingredient_line_cost', 'costing.ingredient_net_cost', 'costing.ingredient_product_prices', 'costing.log_report', 'costing.preview_price', 'costing.preview_sheet_lines', 'costing.price_impact', 'costing.price_origins', 'costing.price_view_brand_ids', 'costing.price_view_group_ids',
+        'costing.approval_price_impact', 'costing.archive_scenario', 'costing.category_price_summary', 'costing.create_scenario', 'costing.data_quality', 'costing.data_quality_items', 'costing.data_quality_places', 'costing.home_board', 'costing.ingredient_line_cost', 'costing.ingredient_net_cost', 'costing.ingredient_product_prices', 'costing.log_report', 'costing.preview_price', 'costing.preview_price_impact', 'costing.preview_sheet_lines', 'costing.price_impact', 'costing.price_origins', 'costing.price_view_brand_ids', 'costing.price_view_group_ids',
         'costing.propose_price', 'costing.quality_places', 'costing.recalc_status', 'costing.recipe_cost', 'costing.recipe_cost_lines', 'costing.remove_scenario_override', 'costing.report_cost_changes', 'costing.report_exports', 'costing.report_ingredients', 'costing.report_list', 'costing.report_places', 'costing.report_quality', 'costing.report_recipes', 'costing.report_usage', 'costing.report_yields', 'costing.require_report_recipe', 'costing.resolve_price', 'costing.resolve_prices', 'costing.restaurant_cost_summary', 'costing.restaurant_costs', 'costing.scaled_cost', 'costing.scenario_changes', 'costing.scenario_ingredients', 'costing.scenario_recipe_lines', 'costing.scenario_recipes', 'costing.scenario_result', 'costing.set_scenario_override', 'costing.update_price_settings', 'costing.update_yield_alert',
         'imports.cancel_job', 'imports.confirm_ingredients', 'imports.confirm_recipes', 'imports.create_job',
         'imports.file_brand_id', 'imports.file_group_id', 'imports.job_summary', 'imports.stage_rows', 'imports.validate_job',
@@ -86,12 +86,12 @@ select is(
         'menu.save_service_periods', 'menu.save_settings',
         'menu.set_alert_status', 'menu.set_channel_terms', 'menu.set_menu_item_components', 'menu.set_menu_item_tag', 'menu.settings',
         'menu.submit_menu_version', 'menu.visible_brand_ids',
-        'org.add_legal_entity_document', 'org.brand_code', 'org.brand_word', 'org.can_read_document', 'org.can_see_legal_entity', 'org.can_upload_document', 'org.close_restaurant',
+        'org.add_legal_entity_document', 'org.archive_mail_account', 'org.brand_code', 'org.brand_word', 'org.can_manage_mail_account', 'org.can_read_document', 'org.can_see_legal_entity', 'org.can_upload_document', 'org.close_restaurant',
         'org.code_word', 'org.create_area', 'org.create_brand', 'org.create_legal_entity', 'org.create_restaurant', 'org.document_status',
         'org.legal_entity_sheet_state', 'org.peek_brand_code', 'org.peek_restaurant', 'org.reopen_restaurant',
         'org.request_transfer', 'org.restaurant_code', 'org.restaurant_name', 'org.restaurant_sheet_state',
-        'org.save_legal_entity_accounts', 'org.save_legal_entity_sheet', 'org.save_restaurant_sheet', 'org.set_deleted',
-        'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.update_area',
+        'org.save_legal_entity_accounts', 'org.save_legal_entity_sheet', 'org.save_mail_account', 'org.save_restaurant_sheet', 'org.set_deleted',
+        'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.set_restaurant_mail_account', 'org.update_area',
         'org.update_brand', 'org.update_group', 'org.update_legal_entity', 'org.update_restaurant',
         'purchasing.accept_price_list', 'purchasing.add_credit_debit_note', 'purchasing.add_invoice_attachment', 'purchasing.add_payment_attachment',
         'purchasing.add_price_list_attachment', 'purchasing.add_receipt_attachment', 'purchasing.apply_payment_credit', 'purchasing.approve_invoice',
@@ -99,11 +99,11 @@ select is(
         'purchasing.can_upload_document', 'purchasing.cancel_invoice', 'purchasing.cancel_order', 'purchasing.cash_to_confirm', 'purchasing.close_receipt', 'purchasing.confirm_cash_payment', 'purchasing.correct_price_list',
         'purchasing.create_invoice', 'purchasing.create_price_list',
         'purchasing.create_supplier', 'purchasing.discard_article', 'purchasing.document_parts',
-        'purchasing.expected_delivery', 'purchasing.import_suppliers', 'purchasing.invoice_access', 'purchasing.invoice_label', 'purchasing.invoice_list', 'purchasing.invoice_payments', 'purchasing.invoice_status_matches', 'purchasing.invoice_supplier_counts', 'purchasing.invoiceable_orders', 'purchasing.link_article', 'purchasing.list_frequency_days',
+        'purchasing.expected_delivery', 'purchasing.import_suppliers', 'purchasing.invoice_access', 'purchasing.invoice_label', 'purchasing.invoice_list', 'purchasing.invoice_payments', 'purchasing.invoice_status_matches', 'purchasing.invoice_summary', 'purchasing.invoice_supplier_counts', 'purchasing.invoiceable_orders', 'purchasing.link_article', 'purchasing.list_frequency_days',
         'purchasing.net_list_price', 'purchasing.normalize_name', 'purchasing.normalize_sku',
-        'purchasing.order_catalog', 'purchasing.order_lines',
-        'purchasing.order_list', 'purchasing.order_receipts', 'purchasing.order_supplier_counts', 'purchasing.order_supplier_info', 'purchasing.payable_invoices', 'purchasing.payment_order_detail', 'purchasing.payment_order_list', 'purchasing.payment_order_supplier_counts', 'purchasing.payment_schedule_list', 'purchasing.payment_supplier_counts', 'purchasing.price_list_changes', 'purchasing.price_list_expired',
-        'purchasing.price_list_list', 'purchasing.price_list_preview', 'purchasing.price_list_request', 'purchasing.price_list_supplier_counts', 'purchasing.purchasing_dashboard', 'purchasing.receipt_detail', 'purchasing.receivable_orders',
+        'purchasing.order_catalog', 'purchasing.order_document', 'purchasing.order_lines',
+        'purchasing.order_list', 'purchasing.order_receipts', 'purchasing.order_supplier_counts', 'purchasing.order_supplier_info', 'purchasing.payable_invoices', 'purchasing.payment_order_detail', 'purchasing.payment_order_list', 'purchasing.payment_order_supplier_counts', 'purchasing.payment_schedule_list', 'purchasing.payment_summary', 'purchasing.payment_supplier_counts', 'purchasing.pending_unmapped_count', 'purchasing.price_list_changes', 'purchasing.price_list_expired',
+        'purchasing.price_list_list', 'purchasing.price_list_preview', 'purchasing.price_list_request', 'purchasing.price_list_supplier_counts', 'purchasing.price_list_trends', 'purchasing.purchasing_dashboard', 'purchasing.receipt_detail', 'purchasing.receivable_orders',
         'purchasing.receivable_suppliers', 'purchasing.record_order_news', 'purchasing.register_payment', 'purchasing.register_payment_order', 'purchasing.request_lower_po_approval', 'purchasing.resolve_article',
         'purchasing.run_invoice_checks', 'purchasing.save_invoice', 'purchasing.save_order_draft', 'purchasing.save_supplier_sheet', 'purchasing.set_supplier_active',
         'purchasing.start_receipt', 'purchasing.start_receipt_without_order', 'purchasing.submit_order', 'purchasing.supplier_account', 'purchasing.supplier_list', 'purchasing.supplier_rubro_counts',
@@ -111,8 +111,8 @@ select is(
         'recipes.add_media', 'recipes.archive_category', 'recipes.archive_recipe', 'recipes.can_upload_media',
         'recipes.category_overview', 'recipes.category_usage', 'recipes.cooking_loss',
         'recipes.create_category', 'recipes.create_recipe', 'recipes.create_top_category', 'recipes.create_variant',
-        'recipes.critical_path', 'recipes.deactivate_top_category', 'recipes.kitchen_card',
-        'recipes.media_recipe_id', 'recipes.new_version', 'recipes.preview_code', 'recipes.reactivate_top_category',
+        'recipes.critical_path', 'recipes.deactivate_top_category', 'recipes.issue_summary', 'recipes.kitchen_card',
+        'recipes.media_recipe_id', 'recipes.new_version', 'recipes.preview_code', 'recipes.publish_issues', 'recipes.reactivate_top_category',
         'recipes.recipe_usage', 'recipes.remove_media', 'recipes.rename_category', 'recipes.request_review', 'recipes.save_draft', 'recipes.save_sheet', 'recipes.save_top_category', 'recipes.scale_version', 'recipes.search_subrecipes',
         'recipes.set_assignment',
         'recipes.set_components', 'recipes.set_steps', 'recipes.top_category_sheet', 'recipes.update_recipe', 'recipes.variant_diff', 'recipes.version_allergens',
@@ -120,7 +120,7 @@ select is(
         'recipes.visible_version_ids',
         'recipes.withdraw_review', 'recipes.workable_recipe_ids', 'sales.coverage', 'sales.create_item_from_product', 'sales.item_pos_products', 'sales.save_mappings',
         'sales.save_sync_settings', 'sales.sync_overview', 'sales.unmapped_products', 'workflow.cancel_request',
-        'workflow.decide_approval', 'workflow.inbox'],
+        'workflow.comment_approval', 'workflow.decide_approval', 'workflow.inbox'],
   'authenticated solo puede llamar a estas funciones (en los 16 esquemas de negocio)'
 );
 select is(
@@ -148,7 +148,7 @@ select is(
         'recipes.recipe_components', 'recipes.recipe_media', 'recipes.recipe_step_dependencies', 'recipes.recipe_steps', 'recipes.recipe_versions',
         'recipes.recipes', 'recipes.top_categories', 'sales.pos_channel_map', 'sales.pos_fiscal_docs', 'sales.pos_mappings',
         'sales.pos_products', 'sales.pos_shifts', 'sales.pos_stores', 'sales.pos_sync_requests', 'sales.pos_ticket_lines',
-        'sales.pos_tickets', 'sales.sync_settings', 'workflow.approval_decisions',
+        'sales.pos_tickets', 'sales.sync_settings', 'workflow.approval_comments', 'workflow.approval_decisions',
         'workflow.approval_workflows'],
   'authenticated solo puede leer estas tablas enteras (y nada de audit ni de cuentas técnicas)'
 );

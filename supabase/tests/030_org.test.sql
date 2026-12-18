@@ -283,7 +283,7 @@ select is(
   (select array_agg(policyname || ':' || cmd order by policyname)::text[]
      from pg_policies where schemaname = 'org' and roles <> '{audit_owner}'),
   array['areas_select:SELECT', 'brands_select:SELECT', 'groups_select:SELECT', 'legal_entities_select:SELECT',
-        'legal_entity_accounts_select:SELECT', 'legal_entity_activities_select:SELECT', 'legal_entity_documents_select:SELECT', 'provinces_select:SELECT',
+        'legal_entity_accounts_select:SELECT', 'legal_entity_activities_select:SELECT', 'legal_entity_documents_select:SELECT', 'mail_accounts_select:SELECT', 'provinces_select:SELECT',
         'restaurant_legal_entities_select:SELECT', 'restaurant_month_targets_select:SELECT', 'restaurants_select:SELECT', 'time_zones_select:SELECT'],
   'en org solo hay políticas de lectura (las escrituras van por funciones), más las de la auditoría'
 );

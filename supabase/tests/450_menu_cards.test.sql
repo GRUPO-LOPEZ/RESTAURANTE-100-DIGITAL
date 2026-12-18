@@ -108,7 +108,7 @@ select is(pg_temp.q(pg_temp.u(403), format($s$select menu.create_menu(%L, %L, %L
                                            pg_temp.u(101), pg_temp.u(203), pg_temp.salon(), pg_temp.period('Noche'))),
           'ERROR 22023', 'el local tiene que ser de la marca');
 -- Sin precio no se manda: los Sorrentinos no tienen precio.
-select is(pg_temp.q(pg_temp.u(403), format($s$select menu.submit_menu_version(%L, 'Lista')::text$s$,
+select is(pg_temp.q(pg_temp.u(403), format($s$select menu.submit_menu_version(%L, 'Lista para aprobar')::text$s$,
                                            (pg_temp.ver('CARTA-PAS-003', 1)).id)),
           'ERROR 23514', 'un plato sin precio en el canal no deja mandarla');
 select is(pg_temp.q(pg_temp.u(403), format($s$select menu.save_menu_draft(%L, jsonb_build_object(
@@ -140,7 +140,7 @@ select is((select status::text || '|' || (submitted_by = pg_temp.u(403))::text f
 select is((select proposed_changes ->> 'items' from workflow.approval_requests
             where id = (pg_temp.ver('CARTA-PAS-003', 1)).request_id),
           '14', 'la solicitud dice cuántos platos lleva');
-select is(pg_temp.q(pg_temp.u(403), format($s$select menu.save_menu_draft(%L, '{"name":"Otra"}', 'Cambio')::text$s$,
+select is(pg_temp.q(pg_temp.u(403), format($s$select menu.save_menu_draft(%L, '{"name":"Otra"}', 'Cambio de nombre')::text$s$,
                                            (pg_temp.ver('CARTA-PAS-003', 1)).id)),
           'ERROR 23514', 'en revisión no se cambia');
 select is(pg_temp.q(pg_temp.u(402), format($s$select workflow.decide_approval(%L, 'rejected', 'Falta el postre') ->> 'result'$s$,
@@ -164,7 +164,7 @@ select is(pg_temp.q(pg_temp.u(402), format($s$select workflow.decide_approval(%L
 select is(pg_temp.q(pg_temp.u(403), format($s$select workflow.decide_approval(%L, 'approved') ->> 'result'$s$,
                                            (pg_temp.ver('CARTA-PAS-003', 1)).request_id)),
           'denied', 'el Director de Marca no aprueba cartas');
-select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Bien') ->> 'result'$s$,
+select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Todo en orden') ->> 'result'$s$,
                                            (pg_temp.ver('CARTA-PAS-003', 1)).request_id)),
           'approved', 'otra persona de Dirección General la aprueba');
 select is((select status::text || '|' || (published_by = pg_temp.u(412))::text || '|' || (published_at is not null)::text
@@ -216,7 +216,7 @@ select pg_temp.u(1), c.ingredient_id, a.id, 'contains', (enum_range(null::catalo
 select is(pg_temp.q(pg_temp.u(403), format($s$select menu.new_menu_version(%L, 'Precios nuevos') ->> 'version_number'$s$,
                                            pg_temp.menu('CARTA-PAS-001'))),
           '2', 'el Director arma la versión 2');
-select is(pg_temp.q(pg_temp.u(403), format($s$select menu.new_menu_version(%L, 'Otra')::text$s$, pg_temp.menu('CARTA-PAS-001'))),
+select is(pg_temp.q(pg_temp.u(403), format($s$select menu.new_menu_version(%L, 'Otra versión')::text$s$, pg_temp.menu('CARTA-PAS-001'))),
           'ERROR 23505', 'una sola versión abierta por carta');
 select is(pg_temp.q(pg_temp.u(403), format($s$select (l -> 'allergens')::text from jsonb_array_elements(menu.menu_sheet(%L) -> 'lines') l
                                                 where l ->> 'menu_item_id' = %L$s$,

@@ -70,7 +70,14 @@ export async function IngredientPrices({
             id: p.id,
             label: `${p.description} (${p.contents})`,
             packageUnit: p.packageUnitName.toLowerCase(),
-            ...productDefaults(p.id, p.supplierId, rows, activeSuppliers),
+            ...productDefaults(
+              p.id,
+              p.supplierId,
+              rows,
+              activeSuppliers,
+              ingredient.vat?.rate ?? null,
+            ),
+            vatRubro: ingredient.vat?.rubro ?? null,
           }))}
           places={places}
           suppliers={suppliers.map((x) => ({ id: x.id, name: x.name }))}

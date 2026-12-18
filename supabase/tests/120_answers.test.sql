@@ -129,7 +129,7 @@ insert into core.user_memberships (user_id, group_id, brand_id, restaurant_id)
 values ('88888888-8888-8888-8888-888888888883', pg_temp.u(1), pg_temp.u(101), pg_temp.u(201));
 update core.user_memberships set ends_at = now() + interval '1 minute'
  where user_id = '88888888-8888-8888-8888-888888888883' and restaurant_id is null;
-select is(pg_temp.e(pg_temp.u(402), format('select workflow.decide_approval(%L, ''approved'', ''Ok'')',
+select is(pg_temp.e(pg_temp.u(402), format('select workflow.decide_approval(%L, ''approved'', ''Todo en orden'')',
             (select id from workflow.approval_requests where subject_user_id = '88888888-8888-8888-8888-888888888883'))),
   'La solicitud ya no se puede aplicar: la persona ya no trabaja en ese lugar. Hay que pedirla de nuevo.',
   '9. si mientras tanto dejó de trabajar en ese lugar, la aprobación no se aplica');

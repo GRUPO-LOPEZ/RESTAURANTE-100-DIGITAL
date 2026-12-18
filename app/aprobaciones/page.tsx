@@ -6,9 +6,11 @@ import { DecisionForm } from "@/app/aprobaciones/decision-form";
 import { PriceBatchForm } from "@/components/menu/price-batch-form";
 import { markNotificationsReadAction } from "@/app/shell-actions";
 import { AppShell, Loading } from "@/components/app-shell";
+import { ApprovalPriceImpact } from "@/components/approval-price-impact";
 import { Badge, type BadgeStatus } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
+import { ScrollFocus } from "@/components/ui/scroll-focus";
 import { EmptyState } from "@/components/ui/kpi";
 import {
   FIELD_LABELS,
@@ -25,7 +27,8 @@ import {
 } from "@/lib/data";
 import { diffSummary } from "@/lib/menus";
 import { formatMoney } from "@/lib/prices";
-import { requireMenu } from "@/lib/auth/session";
+import { getMenus, requireMenu } from "@/lib/auth/session";
+import { getApprovalComments, type ApprovalComment } from "@/lib/data";
 
 const STATUS: Record<InboxRow["status"], { label: string; status: BadgeStatus }> = {
   pending: { label: "Pendiente", status: "warn" },
@@ -40,6 +43,7 @@ const STATUS: Record<InboxRow["status"], { label: string; status: BadgeStatus }>
 export default function AprobacionesPage() {
   return (
     <AppShell
+      fill
       actions={
         <Suspense fallback={null}>
           <MarkRead />
@@ -48,7 +52,7 @@ export default function AprobacionesPage() {
       title="¿Qué espera una decisión?"
       description="Los cambios que necesitan que otra persona los apruebe. Las pendientes van primero."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Inbox />
       </Suspense>
     </AppShell>
@@ -59,7 +63,7 @@ export default function AprobacionesPage() {
 async function MarkRead() {
   await requireMenu("approvals");
   const unread = await getUnreadCount();
-  if (unread === 0) return null;
+  if (unread === null || unread === 0) return null;
   return (
     <form action={markNotificationsReadAction}>
       <Button type="submit" variant="outline" className="w-full desk:w-auto">
@@ -72,13 +76,15 @@ async function MarkRead() {
 async function Inbox() {
   await requireMenu("approvals");
   // Las pendientes (hasta 100) y las últimas 20 resueltas.
-  const [pending, resolved, roles, notices] = await Promise.all([
+  const [pending, resolved, roles, notices, menus] = await Promise.all([
     getInbox(true, 100),
     getInbox(false, 20),
     getRoles(),
     getRecipeNotices(),
+    getMenus(),
   ]);
   const roleNames = Object.fromEntries(roles.map((r) => [r.code, r.name]));
+  const comments = await getApprovalComments([...pending, ...resolved].map((r) => r.id));
   // Los precios de carta que van en un lote de más de uno: se deciden en la tarjeta del lote (no aparecen dos veces).
   const batched = new Set(menuBatches(pending).flatMap(([, list]) => list.map((r) => r.id)));
   // Los precios que, aprobados por el Controller, pasaron a Dirección General (ADR-0029).
@@ -89,8 +95,15 @@ async function Inbox() {
       .filter((id): id is string => typeof id === "string"),
   );
 
+  // La página queda quieta y la lista se desplaza por dentro (criterio 1 de Soy, ADR-0051): con muchas solicitudes la
+  // pantalla llegaba a miles de píxeles.
   return (
-    <>
+    <div
+      role="region"
+      aria-label="Solicitudes"
+      className="relative flex flex-col gap-6 desk:min-h-0 desk:flex-[1_1_0px] desk:overflow-y-auto"
+    >
+      <ScrollFocus />
       {/* Primero lo que espera una decisión; después los avisos y lo resuelto. */}
       {pending.length === 0 && resolved.length === 0 ? (
         <>
@@ -112,6 +125,8 @@ async function Inbox() {
                   rows={pending.filter((r) => !batched.has(r.id))}
                   roleNames={roleNames}
                   toDirection={toDirection}
+                  comments={comments}
+                  seesCosts={menus.costs}
                 />
               </>
             )}
@@ -122,12 +137,17 @@ async function Inbox() {
               <h2 id="resueltas" className="text-xl font-semibold text-ink">
                 Resueltas recientemente
               </h2>
-              <RequestList rows={resolved} roleNames={roleNames} toDirection={toDirection} />
+              <RequestList
+                rows={resolved}
+                roleNames={roleNames}
+                toDirection={toDirection}
+                comments={comments}
+              />
             </section>
           ) : null}
         </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -280,6 +300,49 @@ function PriceSummary({ row, toDirection }: { row: InboxRow; toDirection: boolea
   );
 }
 
+// Los precios de un recetario importado (ADR-0098): un lote, todos juntos. Los importes llegan "[oculto]" a quien no ve precios.
+function ImportPricesSummary({ row }: { row: InboxRow }) {
+  const c = (row.proposed_changes ?? {}) as Record<string, unknown>;
+  const items = Array.isArray(c.items) ? (c.items as Record<string, unknown>[]) : [];
+  const money = (v: unknown) =>
+    v === "[oculto]" ? "[oculto]" : typeof v === "number" ? formatMoney(v) : "—";
+  const line = (it: Record<string, unknown>, i: number) => (
+    <li key={i} className="flex flex-wrap justify-between gap-2 py-1 text-sm">
+      <span className="text-ink">
+        {[it.ingredient, it.product].filter((x) => typeof x === "string" && x).join(" · ")}
+      </span>
+      <span className="text-ink-muted tabular-nums">{money(it.package_price)}</span>
+    </li>
+  );
+  return (
+    <div className="flex flex-col gap-2 rounded-sm border border-line p-3 text-sm">
+      <p className="text-base text-ink">
+        Importación «{typeof c.file_name === "string" ? c.file_name : "recetario"}»:{" "}
+        <span className="font-medium tabular-nums">{items.length.toLocaleString("es-AR")}</span>{" "}
+        precios de envases, para todos los locales, desde{" "}
+        {typeof c.valid_from === "string" ? formatDate(c.valid_from) : "hoy"}. Son valores del
+        Excel, sin factura ni proveedor. Se aprueban todos juntos.
+      </p>
+      <ul aria-label="Precios del lote" className="flex flex-col divide-y divide-line">
+        {items.slice(0, 5).map(line)}
+      </ul>
+      {items.length > 5 ? (
+        <details>
+          <summary className="inline-flex min-h-touch cursor-pointer items-center text-primary desk:min-h-8">
+            Ver los {items.length.toLocaleString("es-AR")}
+          </summary>
+          <ul
+            aria-label="Todos los precios del lote"
+            className="flex flex-col divide-y divide-line"
+          >
+            {items.map(line)}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 // Una orden de compra (ADR-0053): el proveedor, la entrega y lo que se pide, tal como se aprueba. Sin precios.
 function OrderSummary({ row }: { row: InboxRow }) {
   const c = (row.proposed_changes ?? {}) as {
@@ -344,10 +407,15 @@ function RequestList({
   rows,
   roleNames,
   toDirection,
+  comments,
+  seesCosts = false,
 }: {
   rows: InboxRow[];
   roleNames: Record<string, string>;
   toDirection: Set<string>;
+  comments: ApprovalComment[];
+  // M2: el impacto en las recetas antes de aprobar un precio, para quien ve costos (las resueltas no lo llevan).
+  seesCosts?: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-4">
@@ -376,8 +444,23 @@ function RequestList({
                 </span>{" "}
                 deje de requerir aprobación de sus órdenes de compra.
               </p>
+            ) : r.workflow_code === "costing.approve_import_prices" ? (
+              <ImportPricesSummary row={r} />
             ) : r.workflow_code.startsWith("costing.") ? (
-              <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
+              <>
+                <PriceSummary row={r} toDirection={toDirection.has(r.id)} />
+                {seesCosts && r.status === "pending" ? (
+                  <Suspense
+                    fallback={
+                      <p role="status" className="text-sm text-ink-muted">
+                        Calculando el impacto en las recetas…
+                      </p>
+                    }
+                  >
+                    <ApprovalPriceImpact requestId={r.id} />
+                  </Suspense>
+                ) : null}
+              </>
             ) : r.workflow_code === "menu.approve_price" ? (
               <MenuPriceSummary row={r} />
             ) : r.workflow_code === "menu.publish_menu" ? (
@@ -392,12 +475,16 @@ function RequestList({
                 {r.resolution_comment ? `: ${r.resolution_comment}` : ""}
               </p>
             ) : null}
-            {r.can_decide ? (
-              <DecisionForm action={decideAction} requestId={r.id} />
-            ) : r.status === "pending" ? (
-              <p className="text-sm text-ink-muted">
-                La tiene que decidir otra persona con permiso.
-              </p>
+            <RequestComments list={comments.filter((c) => c.requestId === r.id)} />
+            {r.status === "pending" ? (
+              <>
+                {r.can_decide ? null : (
+                  <p className="text-sm text-ink-muted">
+                    La tiene que decidir otra persona con permiso. Podés comentarla.
+                  </p>
+                )}
+                <DecisionForm action={decideAction} requestId={r.id} canDecide={r.can_decide} />
+              </>
             ) : null}
           </Card>
         </li>
@@ -521,5 +608,25 @@ function MenuPriceBatches({ rows }: { rows: InboxRow[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Los comentarios del pedido (S6 de Soy): «2 comentarios», con quién, cuándo y qué.
+function RequestComments({ list }: { list: ApprovalComment[] }) {
+  if (list.length === 0) return null;
+  return (
+    <details className="text-sm">
+      <summary className="inline-flex min-h-touch cursor-pointer items-center text-primary desk:min-h-8">
+        {list.length === 1 ? "1 comentario" : `${list.length} comentarios`}
+      </summary>
+      <ul className="mt-2 flex flex-col gap-1">
+        {list.map((c) => (
+          <li key={`${c.at}-${c.author}`} className="text-ink">
+            <span className="font-medium">{c.author}</span>{" "}
+            <span className="text-ink-muted">· {formatDateTime(c.at)}</span>: {c.body}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

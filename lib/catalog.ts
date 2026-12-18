@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
 import type { Database } from "@/lib/database.types";
 
 // Lecturas del catálogo de materias primas (Fase 2, etapa 2.1 A). Como en lib/data.ts: todo pasa
@@ -50,11 +51,17 @@ export type Category = {
   name: string;
   label: string;
   isActive: boolean;
+  // M4: el IVA lo define el rubro (el madre, también para sus subcategorías) y si alguien lo revisó.
+  vat: { rate: number; confirmed: boolean; rubroId: string; rubro: string };
 };
 export type Supplier = { id: string; code: string; name: string; isInternal: boolean };
 
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("catalog:units").
 export async function getUnits(): Promise<Unit[]> {
-  const supabase = await createClient();
+  "use cache: private";
+  cacheTag("catalog:units");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase
     .schema("catalog")
     .from("units")
@@ -78,11 +85,15 @@ export async function getUnits(): Promise<Unit[]> {
 
 // Categorías con su madre: "Lácteos" o "Lácteos › Quesos".
 export async function getCategories(): Promise<Category[]> {
-  const supabase = await createClient();
+  // Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("catalog:rubros").
+  "use cache: private";
+  cacheTag("catalog:rubros");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase
     .schema("catalog")
     .from("ingredient_categories")
-    .select("id, group_id, parent_id, name, is_active")
+    .select("id, group_id, parent_id, name, is_active, vat_rate, vat_confirmed_at")
     .order("name");
   if (error) failed("las categorías");
   const byId = new Map(data.map((c) => [c.id, c]));
@@ -96,6 +107,12 @@ export async function getCategories(): Promise<Category[]> {
         name: c.name,
         label: parent ? `${parent.name} › ${c.name}` : c.name,
         isActive: c.is_active && (parent?.is_active ?? true),
+        vat: {
+          rate: Number((parent ?? c).vat_rate),
+          confirmed: (parent ?? c).vat_confirmed_at !== null,
+          rubroId: (parent ?? c).id,
+          rubro: (parent ?? c).name,
+        },
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label, "es"));
@@ -166,17 +183,54 @@ export async function getIngredients(
     );
   if (filter.categoryIds) query = query.in("category_id", filter.categoryIds);
   if (filter.status) query = query.eq("is_active", filter.status === "active");
-  if (filter.search) {
-    // Por nombre, código o alias.
-    const { data: aliases, error } = await supabase
-      .schema("catalog")
-      .from("ingredient_aliases")
-      .select("ingredient_id")
-      .ilike("alias", `%${filter.search.toLowerCase()}%`)
-      .limit(200);
-    if (error) failed("las materias primas");
-    const ids = [...new Set(aliases.map((a) => a.ingredient_id))];
-    const conditions = [`name.ilike.%${filter.search}%`, `code.ilike.%${filter.search}%`];
+  // Se limpia también acá: el texto entra en un filtro de PostgREST (.or) y no depende de quien llama.
+  const search = cleanSearch(filter.search);
+  if (search) {
+    // Por nombre, código, alias o código del proveedor (S5 de Soy): el de su producto de compra o el que figura en
+    // sus artículos de listas y facturas. Cada tabla con su RLS.
+    const like = `%${search}%`;
+    const [aliases, products, articles] = await Promise.all([
+      supabase
+        .schema("catalog")
+        .from("ingredient_aliases")
+        .select("ingredient_id")
+        .ilike("alias", `%${search.toLowerCase()}%`)
+        .limit(200),
+      supabase
+        .schema("catalog")
+        .from("purchase_products")
+        .select("ingredient_id")
+        .ilike("supplier_sku", like)
+        .is("deleted_at", null)
+        .limit(200),
+      supabase
+        .schema("purchasing")
+        .from("article_aliases")
+        .select("purchase_product_id")
+        .ilike("supplier_sku", like)
+        .is("deleted_at", null)
+        .limit(200),
+    ]);
+    if (aliases.error || products.error || articles.error) failed("las materias primas");
+    let fromArticles: string[] = [];
+    const productIds = [...new Set((articles.data ?? []).map((a) => a.purchase_product_id))];
+    if (productIds.length > 0) {
+      const { data, error } = await supabase
+        .schema("catalog")
+        .from("purchase_products")
+        .select("ingredient_id")
+        .in("id", productIds);
+      if (error) failed("las materias primas");
+      fromArticles = data.map((row) => row.ingredient_id);
+    }
+    const ids = [
+      ...new Set([
+        ...(aliases.data ?? []).map((a) => a.ingredient_id),
+        ...(products.data ?? []).map((row) => row.ingredient_id),
+        ...fromArticles,
+      ]),
+    ];
+    const conditions = [`name.ilike.%${search}%`, `code.ilike.%${search}%`];
     if (ids.length > 0) conditions.push(`id.in.(${ids.join(",")})`);
     query = query.or(conditions.join(","));
   }
@@ -204,6 +258,8 @@ export type IngredientDetail = {
   name: string;
   categoryId: string;
   category: string;
+  // M4: el IVA del rubro (null si no se encontró el rubro).
+  vat: Category["vat"] | null;
   unit: string;
   unitCode: string;
   purchaseUnit: string | null;
@@ -235,6 +291,7 @@ export type IngredientDetail = {
     isActive: boolean;
     // Para editarlo (ADR-0044): los valores tal como los guarda la base.
     supplierId: string | null;
+    supplierSku: string | null;
     notes: string | null;
     packageUnitCode: string;
     unitsPerPackage: number;
@@ -291,7 +348,7 @@ export async function getIngredient(id: string): Promise<IngredientDetail | null
       catalog
         .from("purchase_products")
         .select(
-          "id, code, description, brand_name, supplier_id, notes, package_unit_id, units_per_package, content_per_unit, content_unit_id, is_active",
+          "id, code, description, brand_name, supplier_id, supplier_sku, notes, package_unit_id, units_per_package, content_per_unit, content_unit_id, is_active",
         )
         .eq("ingredient_id", id)
         .order("is_active", { ascending: false })
@@ -330,6 +387,7 @@ export async function getIngredient(id: string): Promise<IngredientDetail | null
     name: i.name,
     categoryId: i.category_id,
     category: categories.find((c) => c.id === i.category_id)?.label ?? "",
+    vat: categories.find((c) => c.id === i.category_id)?.vat ?? null,
     unit: unit.get(i.recipe_unit_id)?.name ?? "",
     unitCode: unit.get(i.recipe_unit_id)?.code ?? "",
     purchaseUnit: i.purchase_unit_id ? (unit.get(i.purchase_unit_id)?.name ?? null) : null,
@@ -366,6 +424,7 @@ export async function getIngredient(id: string): Promise<IngredientDetail | null
       ),
       isActive: p.is_active,
       supplierId: p.supplier_id,
+      supplierSku: p.supplier_sku,
       notes: p.notes,
       packageUnitCode: unit.get(p.package_unit_id)?.code ?? "",
       unitsPerPackage: p.units_per_package,

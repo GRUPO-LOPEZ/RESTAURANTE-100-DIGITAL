@@ -15,6 +15,7 @@ import { money } from "@/lib/menu";
 import { allergenText } from "@/lib/menus";
 import type { MenuLine, MenuSheet } from "@/lib/menus-data";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Ficha de una carta (Prompt 7, ADR-0078): la planilla de platos del borrador se edita donde se ve (quitar, agregar,
 // sección, orden y descripción propia) sobre un borrador común; la barra fija de abajo cuenta los cambios, pide el
@@ -143,8 +144,8 @@ export function MenuSheetProvider({
     },
     save: () => {
       if (count === 0) return;
-      if (reason.trim().length < 3) {
-        setState({ status: "bad", message: "Escribí el motivo del cambio (al menos 3 letras)." });
+      if (!isMeaningfulText(reason)) {
+        setState({ status: "bad", message: reasonMessage(reason) });
         document.getElementById("carta-motivo")?.focus();
         return;
       }

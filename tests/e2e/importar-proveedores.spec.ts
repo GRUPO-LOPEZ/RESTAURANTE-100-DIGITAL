@@ -131,10 +131,12 @@ test.describe("en la computadora", () => {
     await expect(page.getByText("Escribí el motivo.")).toBeVisible();
     await expect(motivo).toBeFocused();
     await axe(page);
-    // Un motivo que la base no acepta (muy corto): el aviso se ve y se puede corregir sin volver a subir.
+    // Un motivo que no se entiende (S6, ADR-0085): el aviso se ve y se puede corregir sin volver a subir.
     await motivo.fill("ok");
     await crear.click();
-    await expect(page.getByText("Escribí el motivo de la importación.")).toBeVisible();
+    await expect(
+      page.getByText("Escribí un motivo que se entienda", { exact: false }),
+    ).toBeVisible();
     await expect(crear).toBeEnabled();
     await motivo.fill("Carga inicial (prueba)");
     await crear.click();
@@ -144,8 +146,9 @@ test.describe("en la computadora", () => {
     await page.getByLabel("Buscar").fill(stamp);
     await page.getByLabel("Buscar").press("Enter");
     const table = page.getByRole("table", { name: "Proveedores" }).locator("visible=true");
-    await expect(table).toContainText(uno.name);
-    await expect(table).toContainText(dos.name);
+    // La razón social se guarda en mayúsculas, como en la factura (C7).
+    await expect(table).toContainText(uno.name.toUpperCase());
+    await expect(table).toContainText(dos.name.toUpperCase());
 
     // Subir la misma planilla de nuevo: se omiten los dos.
     await page.goto("/proveedores/importar");

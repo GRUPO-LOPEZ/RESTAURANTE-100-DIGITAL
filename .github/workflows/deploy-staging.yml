@@ -21,6 +21,10 @@ on:
         description: "Crear el superadministrador de prueba, SIN doble verificación (temporal, ADR-0037)"
         type: boolean
         default: false
+      load_jessica:
+        description: "Crear la cuenta de Jessica (Controller, con doble verificación a activar en su primer ingreso; C6)"
+        type: boolean
+        default: false
       load_demo_recipes:
         description: "Cargar materias primas, precios y recetas de prueba (la prueba de la Fase 2 para Soy)"
         type: boolean
@@ -39,6 +43,10 @@ on:
         default: false
       demo_menu_dry_run:
         description: "Con la anterior: solo ensayar (hace todo, lo deshace y no sube fotos)"
+        type: boolean
+        default: false
+      include_all_migrations:
+        description: "Aplicar también migraciones con número menor a la última publicada (dos PRs fusionados al revés, ADR-0092). Una sola vez"
         type: boolean
         default: false
 
@@ -130,11 +138,19 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: npx --no-install supabase link --project-ref "${{ steps.target.outputs.project_ref }}"
 
+      # Si un PR con una migración de número menor se fusionó después de otro con número mayor, la base se niega a
+      # aplicarla sola. La casilla la aplica fuera de orden, solo en una corrida manual (ADR-0092).
       - name: Aplicar migraciones nuevas
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: npx --no-install supabase db push --yes
+          INCLUDE_ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.include_all_migrations }}
+        run: |
+          if [ "$INCLUDE_ALL" = "true" ]; then
+            npx --no-install supabase db push --yes --include-all
+          else
+            npx --no-install supabase db push --yes
+          fi
 
       - name: Publicar Edge Functions
         env:
@@ -298,6 +314,21 @@ jobs:
             exit 1
           fi
           psql -X --no-password -f supabase/dev/test-superadmin.sql "$STAGING_DB_URL"
+
+      - name: Crear la cuenta de Jessica
+        if: github.event_name == 'workflow_dispatch' && inputs.load_jessica
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGSSLMODE: require
+          JESSICA_PASSWORD: ${{ secrets.STAGING_JESSICA_PASSWORD }}
+        run: |
+          value="$JESSICA_PASSWORD"
+          if [ ${#value} -lt 16 ] || ! [[ "$value" =~ [A-Za-z] ]] || ! [[ "$value" =~ [0-9] ]]; then
+            echo "::error::STAGING_JESSICA_PASSWORD tiene que tener al menos 16 caracteres, con letras y números."
+            exit 1
+          fi
+          psql -X --no-password -f supabase/staging/demo-user-jessica.sql "$STAGING_DB_URL"
 
   app:
     name: App en Vercel

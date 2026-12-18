@@ -65,7 +65,7 @@ export default function RazonSocialPage({
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <Entity params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

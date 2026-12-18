@@ -62,7 +62,7 @@ export default function CostoRecetaPage({ params, searchParams }: PageProps<"/co
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="sheet" />}>
         <RecipeCost params={params} searchParams={searchParams} />
       </Suspense>
     </AppShell>

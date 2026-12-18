@@ -287,11 +287,11 @@ select is((select is_active::text || '|' || (deleted_at is null)::text from cata
   'false|true', 'desactivar no la borra');
 
 -- Alias
-select is(pg_temp.q(pg_temp.u(408), $$select catalog.set_aliases(pg_temp.ing(19), array['Muzza', 'muzzarella', 'muzza'], 'Alias')::text$$),
+select is(pg_temp.q(pg_temp.u(408), $$select catalog.set_aliases(pg_temp.ing(19), array['Muzza', 'muzzarella', 'muzza'], 'Alias nuevos')::text$$),
   '', 'se reemplazan los alias (en minúsculas y sin repetir)');
 select is((select array_agg(alias order by alias) from catalog.ingredient_aliases where ingredient_id = pg_temp.ing(19) and deleted_at is null),
   array['muzza', 'muzzarella'], 'quedan los nuevos; "mozza" se borró lógicamente');
-select is(pg_temp.q(pg_temp.u(408), $$select catalog.set_aliases(pg_temp.ing(20), array['muzza'], 'Alias')::text$$),
+select is(pg_temp.q(pg_temp.u(408), $$select catalog.set_aliases(pg_temp.ing(20), array['muzza'], 'Alias nuevos')::text$$),
   'ERROR 23505', 'un alias no puede ser de dos materias primas');
 
 -- Conversiones propias: con fuente y fecha

@@ -45,7 +45,7 @@ export function Tile({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <div className="flex items-center gap-1">
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <h2 className="text-xl font-semibold text-ink">{title}</h2>
           {titleExtra}
         </div>
         {typeof aside === "string" ? (

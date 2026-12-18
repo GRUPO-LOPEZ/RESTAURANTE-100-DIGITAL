@@ -53,7 +53,7 @@ export default function CostosPage({ searchParams }: PageProps<"/costos">) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="table" />}>
         <Costs searchParams={searchParams} />
       </Suspense>
     </AppShell>

@@ -35,6 +35,7 @@ import {
 } from "@/lib/receipts";
 import type { Receipt, ReceiptPendingLine, ReceiptPhoto } from "@/lib/receipts-data";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText } from "@/lib/meaningful-text";
 
 // Los pasos de la recepción (Fase 3, Prompt 4, ADR-0056), uno por pantalla y con botones de 44 px: se usa en la puerta
 // de la cocina, con el celular en una mano. Las fotos se guardan apenas se sacan (si se corta, se retoma con ellas); los
@@ -212,7 +213,7 @@ export function ReceiptWizard({ receipt }: { receipt: Receipt }) {
     ...(cash && !(cashAmount !== null && cashAmount > 0)
       ? ["Escribí cuánto se pagó en efectivo."]
       : []),
-    ...(summary.needsReason && reason.trim().length < 3
+    ...(summary.needsReason && !isMeaningfulText(reason)
       ? ["Hubo observaciones: escribí el motivo."]
       : []),
   ];

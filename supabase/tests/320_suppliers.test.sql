@@ -100,8 +100,8 @@ select ok((select bool_and(core.valid_cuit(tax_id)) from catalog.suppliers where
 -- ---------------------------------------------------------------------------
 -- Permisos
 -- ---------------------------------------------------------------------------
-select ok((select count(*) = 16 from core.permissions where module = 'purchasing' and deleted_at is null),
-          '16 permisos de compras (3 de proveedores, 2 de listas de precios, 4 de órdenes de compra, recibir, 3 de facturas, 2 de pagos y el tablero)');
+select ok((select count(*) = 17 from core.permissions where module = 'purchasing' and deleted_at is null),
+          '17 permisos de compras (3 de proveedores, 2 de listas de precios, 4 de órdenes de compra, recibir, 3 de facturas, 3 de pagos y el tablero)');
 select ok((select is_sensitive from core.permissions where code = 'purchasing.manage_suppliers')
           and (select is_sensitive from core.permissions where code = 'purchasing.view_payment_terms'),
           'administrar y ver el pago son sensibles');
@@ -110,7 +110,7 @@ select is((select array_agg(p.code order by p.code) from core.role_permissions r
             where r.code = 'superadmin' and p.module = 'purchasing' and rp.deleted_at is null),
           array['purchasing.approve_invoices', 'purchasing.approve_orders', 'purchasing.create_orders',
                 'purchasing.manage_invoices', 'purchasing.manage_price_lists',
-                'purchasing.manage_suppliers', 'purchasing.pay', 'purchasing.receive', 'purchasing.record_order_news',
+                'purchasing.manage_suppliers', 'purchasing.pay', 'purchasing.pay_observed', 'purchasing.receive', 'purchasing.record_order_news',
                 'purchasing.view_dashboard', 'purchasing.view_invoices', 'purchasing.view_orders', 'purchasing.view_payments',
                 'purchasing.view_price_lists', 'purchasing.view_suppliers'],
           'el superadmin tiene los de Compras, a quien puede suspender (G2)');
@@ -121,15 +121,15 @@ select is((select array_agg(r.code || '=' || p.code order by r.code, p.code)
             where p.module = 'purchasing' and rp.deleted_at is null),
           array['auditor=purchasing.view_dashboard', 'auditor=purchasing.view_invoices', 'auditor=purchasing.view_orders',
                 'auditor=purchasing.view_payments', 'auditor=purchasing.view_price_lists', 'auditor=purchasing.view_suppliers',
-                'brand_director=purchasing.create_orders', 'brand_director=purchasing.receive', 'brand_director=purchasing.record_order_news',
+                'brand_director=purchasing.create_orders', 'brand_director=purchasing.pay', 'brand_director=purchasing.pay_observed', 'brand_director=purchasing.receive', 'brand_director=purchasing.record_order_news',
                 'brand_director=purchasing.view_dashboard', 'brand_director=purchasing.view_invoices', 'brand_director=purchasing.view_orders',
                 'brand_director=purchasing.view_payments', 'brand_director=purchasing.view_price_lists', 'brand_director=purchasing.view_suppliers',
-                'controller=purchasing.approve_invoices', 'controller=purchasing.view_dashboard', 'controller=purchasing.view_invoices',
+                'controller=purchasing.approve_invoices', 'controller=purchasing.pay', 'controller=purchasing.pay_observed', 'controller=purchasing.view_dashboard', 'controller=purchasing.view_invoices',
                 'controller=purchasing.view_orders', 'controller=purchasing.view_payment_terms', 'controller=purchasing.view_payments',
                 'controller=purchasing.view_price_lists', 'controller=purchasing.view_suppliers', 'cook=purchasing.create_orders',
                 'cook=purchasing.receive', 'cook=purchasing.view_orders', 'cook=purchasing.view_suppliers',
                 'executive_chef=purchasing.create_orders', 'executive_chef=purchasing.view_dashboard', 'executive_chef=purchasing.view_orders',
-                'executive_chef=purchasing.view_suppliers', 'general_management=purchasing.manage_suppliers', 'general_management=purchasing.view_dashboard',
+                'executive_chef=purchasing.view_suppliers', 'general_management=purchasing.manage_suppliers', 'general_management=purchasing.pay', 'general_management=purchasing.pay_observed', 'general_management=purchasing.view_dashboard',
                 'general_management=purchasing.view_invoices', 'general_management=purchasing.view_orders', 'general_management=purchasing.view_payment_terms',
                 'general_management=purchasing.view_payments', 'general_management=purchasing.view_price_lists', 'general_management=purchasing.view_suppliers',
                 'head_chef=purchasing.create_orders', 'head_chef=purchasing.receive', 'head_chef=purchasing.view_orders',
@@ -143,7 +143,7 @@ select is((select array_agg(r.code || '=' || p.code order by r.code, p.code)
                 'restaurant_manager=purchasing.view_orders', 'restaurant_manager=purchasing.view_payments', 'restaurant_manager=purchasing.view_price_lists',
                 'restaurant_manager=purchasing.view_suppliers', 'superadmin=purchasing.approve_invoices', 'superadmin=purchasing.approve_orders',
                 'superadmin=purchasing.create_orders', 'superadmin=purchasing.manage_invoices', 'superadmin=purchasing.manage_price_lists',
-                'superadmin=purchasing.manage_suppliers', 'superadmin=purchasing.pay', 'superadmin=purchasing.receive',
+                'superadmin=purchasing.manage_suppliers', 'superadmin=purchasing.pay', 'superadmin=purchasing.pay_observed', 'superadmin=purchasing.receive',
                 'superadmin=purchasing.record_order_news', 'superadmin=purchasing.view_dashboard', 'superadmin=purchasing.view_invoices',
                 'superadmin=purchasing.view_orders', 'superadmin=purchasing.view_payments', 'superadmin=purchasing.view_price_lists',
                 'superadmin=purchasing.view_suppliers'],

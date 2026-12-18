@@ -6,8 +6,10 @@ import { confirmCashAction } from "@/app/compras/pagos/actions";
 import { ActionForm } from "@/components/action-form";
 import { ActionModal } from "@/components/action-modal";
 import { AppShell, Loading } from "@/components/app-shell";
+import { PaymentWorkspace } from "@/components/payment-workspace";
 import { RegisterPayment } from "@/components/register-payment";
 import { Badge } from "@/components/ui/badge";
+import { Metric } from "@/components/ui/metric";
 import { CardTitle } from "@/components/ui/card";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Field, Select } from "@/components/ui/field";
@@ -37,9 +39,12 @@ import { ORDER_METHOD_LABELS } from "@/lib/payment-orders";
 import { DUE_LABELS, METHOD_LABELS, PAYMENT_TABS, daysLabel } from "@/lib/payments";
 import {
   getCashToConfirm,
+  getPayable,
   getPaymentSchedule,
+  getPaymentSummary,
   getSuppliersToPay,
   type CashRow,
+  type PaymentSummary,
   type ScheduleRow,
 } from "@/lib/payments-data";
 import { resolveOrderPlace } from "@/lib/purchase-orders-data";
@@ -60,7 +65,7 @@ export default function PagosPage({ searchParams }: PageProps<"/compras/pagos">)
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Payments searchParams={searchParams} />
       </Suspense>
     </AppShell>
@@ -139,7 +144,11 @@ async function Payments({
     uuidOrUndefined(first(raw.local)) ??
     (await getActiveRestaurantId(session.user_id)) ??
     undefined;
-  const [suppliers, menus] = await Promise.all([getSuppliers(), getMenus()]);
+  const [suppliers, menus, summary] = await Promise.all([
+    getSuppliers(),
+    getMenus(),
+    getPaymentSummary(local),
+  ]);
   const supplierId = uuidOrUndefined(first(raw.proveedor));
   const supplier = suppliers.find((s) => s.id === supplierId);
   const active = supplier
@@ -185,22 +194,25 @@ async function Payments({
         ? { one: "pago", many: "pagos" }
         : { one: "factura", many: "facturas" };
   const layout = (groups: GroupItem[], children: React.ReactNode) => (
-    <GroupLayout
-      panel={
-        <GroupPanel
-          label="Proveedores"
-          icon={Truck}
-          unit={unit}
-          allLabel="Todos los proveedores"
-          allCount={sumCounts(groups)}
-          items={groups}
-          selected={supplier ? { id: supplier.id, name: supplier.name } : undefined}
-          hrefFor={(id) => listHref(PATH, params, { proveedor: id, pagina: undefined })}
-        />
-      }
-    >
-      {children}
-    </GroupLayout>
+    <>
+      {summary ? <PaymentKpis summary={summary} params={params} /> : null}
+      <GroupLayout
+        panel={
+          <GroupPanel
+            label="Proveedores"
+            icon={Truck}
+            unit={unit}
+            allLabel="Todos los proveedores"
+            allCount={sumCounts(groups)}
+            items={groups}
+            selected={supplier ? { id: supplier.id, name: supplier.name } : undefined}
+            hrefFor={(id) => listHref(PATH, params, { proveedor: id, pagina: undefined })}
+          />
+        }
+      >
+        {children}
+      </GroupLayout>
+    </>
   );
   const box =
     "flex flex-col gap-3 rounded-md border border-line bg-surface p-4 desk:min-h-0 desk:flex-[1_1_0px]";
@@ -289,6 +301,14 @@ async function Payments({
     );
   }
 
+  // Con un proveedor elegido y un local, quien paga elige las facturas y paga en la misma pantalla (regla 3 de Soy).
+  const { place } = menus.pay
+    ? await resolveOrderPlace(session.user_id, first(raw.local), "purchasing.pay")
+    : { place: null };
+  const payable =
+    supplier && place && (tab.tab === "due" || tab.tab === "overdue")
+      ? await getPayable(place.id, supplier.id)
+      : null;
   const [{ rows, total }, groups] = await Promise.all([
     getPaymentSchedule({
       tab: tab.tab,
@@ -371,32 +391,103 @@ async function Payments({
           {total === 1 ? "1 factura" : `${total.toLocaleString("es-AR")} facturas`}
         </CardTitle>
         {tabs}
-        <DataTable
-          caption="Pagos"
-          scroll
-          columns={columns}
-          rows={rows}
-          rowKey={(r) => r.invoice_id}
-          list={list}
-          path={PATH}
-          params={params}
-          empty={
-            <EmptyState
-              title={
-                tab.tab === "overdue"
-                  ? "No hay facturas vencidas."
-                  : tab.tab === "paid"
-                    ? "Todavía no hay facturas pagadas."
-                    : "No hay facturas por vencer."
-              }
-            />
-          }
-        />
-        {total > 0 ? (
+        {supplier && place && payable ? (
+          <PaymentWorkspace
+            key={`${place.id}-${supplier.id}`}
+            restaurant={place}
+            supplierId={supplier.id}
+            payable={payable}
+          />
+        ) : (
+          <DataTable
+            caption="Pagos"
+            scroll
+            columns={columns}
+            rows={rows}
+            rowKey={(r) => r.invoice_id}
+            list={list}
+            path={PATH}
+            params={params}
+            empty={
+              <EmptyState
+                title={
+                  tab.tab === "overdue"
+                    ? "No hay facturas vencidas."
+                    : tab.tab === "paid"
+                      ? "Todavía no hay facturas pagadas."
+                      : "No hay facturas por vencer."
+                }
+              />
+            }
+          />
+        )}
+        {total > 0 && !payable ? (
           <Pagination list={list} total={total} shown={rows.length} path={PATH} params={params} />
         ) : null}
       </section>
     </>,
+  );
+}
+
+// Los 4 indicadores de Pagos (boceto de Soy, regla 3): lo vencido, lo que vence esta semana, el efectivo para confirmar
+// y lo pagado en el mes. Cada uno lleva a los registros que lo forman.
+function PaymentKpis({
+  summary,
+  params,
+}: {
+  summary: PaymentSummary;
+  params: Record<string, string>;
+}) {
+  const to = (estado: string | undefined) =>
+    listHref(PATH, params, { estado, pagina: undefined, proveedor: undefined });
+  const facturas = (n: number) => (n === 1 ? "1 factura" : `${n} facturas`);
+  return (
+    <section aria-label="Indicadores de pagos" className="grid grid-cols-1 gap-4 desk:grid-cols-4">
+      <Metric
+        compact
+        label="Vencidas"
+        value={formatMoney(summary.overdue_amount)}
+        comparison={facturas(summary.overdue_count)}
+        status={summary.overdue_count > 0 ? "bad" : "ok"}
+        statusLabel={summary.overdue_count > 0 ? "Crítico" : "Al día"}
+        emptyLabel="Sin facturas"
+        href={summary.overdue_count > 0 ? to("vencidas") : undefined}
+        hrefLabel="Ver cuáles"
+      />
+      <Metric
+        compact
+        label="Vencen esta semana"
+        value={formatMoney(summary.due_week_amount)}
+        comparison={facturas(summary.due_week_count)}
+        status={summary.due_week_count > 0 ? "warn" : "ok"}
+        statusLabel={summary.due_week_count > 0 ? "Atención" : "Al día"}
+        emptyLabel="Sin facturas"
+        href={summary.due_week_count > 0 ? to(undefined) : undefined}
+        hrefLabel="Ver cuáles"
+      />
+      <Metric
+        compact
+        label="Efectivo para confirmar"
+        value={formatMoney(summary.cash_amount)}
+        comparison={summary.cash_count === 1 ? "1 pago" : `${summary.cash_count} pagos`}
+        status={summary.cash_count > 0 ? "warn" : "ok"}
+        statusLabel={summary.cash_count > 0 ? "Atención" : "Al día"}
+        emptyLabel="Sin pagos"
+        href={summary.cash_count > 0 ? to("para-confirmar") : undefined}
+        hrefLabel="Ver cuáles"
+      />
+      <Metric
+        compact
+        label="Pagado este mes"
+        value={formatMoney(summary.month_amount)}
+        comparison={summary.month_count === 1 ? "1 pago" : `${summary.month_count} pagos`}
+        status="info"
+        statusLabel="Informativo"
+        emptyLabel="Sin pagos"
+        href={to("ordenes")}
+        hrefLabel="Ver las órdenes"
+      />
+    </section>
   );
 }
 

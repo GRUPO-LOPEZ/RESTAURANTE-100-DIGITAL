@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshCatalog } from "@/lib/cache-tags";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -115,5 +116,6 @@ export async function setCategoryStaleDaysAction(
     p_days: (fields.data.stale_price_days ? Number(fields.data.stale_price_days) : null) as number,
     p_reason: fields.data.reason,
   });
+  refreshCatalog();
   return done(error, "Días guardados.", ["/configuracion/precios"]);
 }

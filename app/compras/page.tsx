@@ -45,7 +45,7 @@ export default function TableroDeComprasPage({ searchParams }: PageProps<"/compr
         </Link>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Board searchParams={searchParams} />
       </Suspense>
     </AppShell>

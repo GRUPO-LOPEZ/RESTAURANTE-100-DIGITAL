@@ -106,6 +106,21 @@ const payable = z.object({
       due_state: z.enum(["ok", "warn", "bad", "none"]),
     }),
   ),
+  // Las observadas con saldo: se ven sin elegir, con su motivo; las paga solo quien tiene el permiso mayor.
+  observed: z
+    .array(
+      z.object({
+        invoice_id: z.string(),
+        label: z.string(),
+        issued_on: z.string(),
+        due_on: z.string(),
+        balance: z.coerce.number(),
+        observed_reason: z.string().nullable(),
+      }),
+    )
+    .optional()
+    .default([]),
+  can_pay_observed: z.boolean().optional().default(false),
   credits: z.array(
     z.object({
       payment_id: z.string(),
@@ -325,5 +340,30 @@ export async function getPurchasingBoard(restaurantId?: string): Promise<Purchas
   if (data === null) return null;
   const parsed = board.safeParse(data);
   if (!parsed.success) failed("el tablero de compras");
+  return parsed.data;
+}
+
+// Los 4 indicadores de Pagos: vencidas, vencen esta semana, efectivo para confirmar y pagado este mes.
+const summary = z.object({
+  overdue_count: z.coerce.number(),
+  overdue_amount: z.coerce.number(),
+  due_week_count: z.coerce.number(),
+  due_week_amount: z.coerce.number(),
+  cash_count: z.coerce.number(),
+  cash_amount: z.coerce.number(),
+  month_count: z.coerce.number(),
+  month_amount: z.coerce.number(),
+});
+export type PaymentSummary = z.infer<typeof summary>;
+
+export async function getPaymentSummary(restaurantId?: string): Promise<PaymentSummary | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("purchasing")
+    .rpc("payment_summary", { p_restaurant_id: restaurantId });
+  if (error) failed("los indicadores de pagos");
+  if (data === null) return null;
+  const parsed = summary.safeParse(data);
+  if (!parsed.success) failed("los indicadores de pagos");
   return parsed.data;
 }

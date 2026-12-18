@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Settings, Upload } from "lucide-react";
+import { Settings, Tags, Upload } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
 import { NewRecipeForm } from "@/components/new-recipe-form";
 import { NewRecipeModal } from "@/components/new-recipe-modal";
-import { RubroFilterGrid, SegmentedLinks } from "@/components/rubro-filter";
+import { PrintManyDialog } from "@/components/recipe-cards/print-many-dialog";
+import { SegmentedLinks } from "@/components/rubro-filter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
+import { GroupLayout, GroupPanel } from "@/components/ui/group-panel";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
@@ -29,6 +31,7 @@ import {
   versionChip,
   countRecipesByTypes,
   getRecipeCategories,
+  getIssueSummary,
   getRecipes,
   getRubros,
   withSubcategories,
@@ -39,11 +42,12 @@ import {
 import { getMenus, requireMenu } from "@/lib/auth/session";
 
 // Recetas (sección 18; listado del rediseño, ADR-0036; ordenado por rubro, ADR-0041): ¿qué preparamos y cómo?
-// Dos botones (Platos | Preparaciones), las tarjetas de los rubros de esa clase, que filtran con un clic, y la
-// tabla. Quien ve costos y tiene un local elegido en la barra ve el costo ahí.
+// Dos botones (Platos | Preparaciones), a la izquierda el panel fijo con los rubros de esa clase (criterio 7 de Soy,
+// ADR-0068), que filtran con un clic, y la tabla. Quien ve costos y tiene un local elegido en la barra ve el costo ahí.
 export default function RecetasPage({ searchParams }: PageProps<"/recetas">) {
   return (
     <AppShell
+      fill
       title="Recetas"
       description="Platos y preparaciones: cómo se hacen, con qué y cuánto rinden."
       actions={
@@ -52,7 +56,7 @@ export default function RecetasPage({ searchParams }: PageProps<"/recetas">) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Recipes searchParams={searchParams} />
       </Suspense>
     </AppShell>
@@ -65,9 +69,9 @@ async function Actions() {
     <>
       {menus.recipesSettings ? (
         <Button asChild variant="outline">
-          <Link href="/materias-primas/configuracion">
+          <Link href="/materias-primas/configuracion?lista=categorias-de-recetas">
             <Settings aria-hidden="true" />
-            Categorías
+            Configuración del catálogo
           </Link>
         </Button>
       ) : null}
@@ -102,7 +106,6 @@ const STATUS_TABS = [
   { value: "atencion", label: "Requieren atención" },
 ] as const;
 
-// Estado de la receta: la versión vigente y, si la hay, una versión abierta (borrador o en revisión).
 function StatusBadges({ row }: { row: RecipeRow }) {
   if (!row.isActive) return <Badge status="none">Archivada</Badge>;
   return (
@@ -131,35 +134,49 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
   const list = parseList(raw, RECIPE_SORT_KEYS, "name");
   const search = cleanSearch(first(raw.q));
   const scopeFilter = SCOPE_FILTERS.find((s) => s.value === scope)?.value;
-  const [categories, rubrosData, counts] = await Promise.all([
-    getRecipeCategories(),
-    getRubros(),
-    countRecipesByTypes(
-      RECIPE_LIST_TABS.map((t) => t.types),
-      { search, scope: scopeFilter },
-    ),
-  ]);
-  // Los rubros de la clase de la pestaña (menú para platos; sub-recetas para preparaciones).
-  const rubros = (rubrosData?.rubros ?? []).filter((r) => r.rubroClass === tab.rubroClass);
-  // La otra pestaña y cuántas tiene con la misma búsqueda y alcance (para el vacío).
-  const otherIndex = RECIPE_LIST_TABS.findIndex((t) => t.value !== tab.value);
-  const otherTab = RECIPE_LIST_TABS[otherIndex];
-  const otherCount = counts[otherIndex] ?? 0;
   const rubroId = uuidOrUndefined(first(raw.rubro));
-  const rubro = rubros.find((r) => r.id === rubroId);
-  const filter: RecipesFilter = {
+  const baseFilter: RecipesFilter = {
     search,
     types: tab.types,
     scope: scopeFilter,
-    categoryIds: rubro ? withSubcategories(categories, rubro.id) : undefined,
     status: status === "vigentes" ? "current" : status === "atencion" ? "attention" : undefined,
     page: list.page - 1,
     size: list.size,
     sort: RECIPE_SORT_KEYS.find((k) => k === list.sort),
     desc: list.dir === "desc",
   };
-  const [{ rows, total }, menus] = await Promise.all([getRecipes(filter), getMenus()]);
-  const costPlace = menus.costs ? (await resolveCostPlace(session.user_id)).place : null;
+  // Sin rubro elegido, la lista se pide a la vez que los rubros y los conteos (una espera menos);
+  // con rubro, hace falta saber sus sub-rubros primero.
+  // El total de la pestaña sin rubro ni estado ya lo traen los conteos de los botones: no se cuenta dos veces.
+  const countFromTabs = !rubroId && !status;
+  const listAt = (categoryIds?: string[]) =>
+    getRecipes({ ...baseFilter, categoryIds, skipCount: countFromTabs });
+  const [categories, rubrosData, counts, firstList, menus, costResolved] = await Promise.all([
+    getRecipeCategories(),
+    getRubros(),
+    countRecipesByTypes(
+      RECIPE_LIST_TABS.map((t) => t.types),
+      { search, scope: scopeFilter },
+    ),
+    rubroId ? null : listAt(),
+    getMenus(),
+    resolveCostPlace(session.user_id),
+  ]);
+  const rubros = (rubrosData?.rubros ?? []).filter((r) => r.rubroClass === tab.rubroClass);
+  // La otra pestaña y cuántas tiene con la misma búsqueda y alcance (para el vacío).
+  const tabIndex = RECIPE_LIST_TABS.findIndex((t) => t.value === tab.value);
+  const otherIndex = RECIPE_LIST_TABS.findIndex((t) => t.value !== tab.value);
+  const otherTab = RECIPE_LIST_TABS[otherIndex];
+  const otherCount = counts[otherIndex] ?? 0;
+  const rubro = rubros.find((r) => r.id === rubroId);
+  const filter: RecipesFilter = {
+    ...baseFilter,
+    categoryIds: rubro ? withSubcategories(categories, rubro.id) : undefined,
+  };
+  const listed = firstList && !rubro ? firstList : await getRecipes(filter);
+  const { rows } = listed;
+  const total = firstList && !rubro && countFromTabs ? (counts[tabIndex] ?? 0) : listed.total;
+  const costPlace = menus.costs ? costResolved.place : null;
   const costs: Record<string, RecipeCost> | null = costPlace
     ? Object.fromEntries(
         await getCostsByRecipe(
@@ -169,6 +186,8 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
       )
     : null;
 
+  // Los errores que impiden publicar el borrador de cada receta de esta página (solo las que la sesión trabaja).
+  const issues = await getIssueSummary(rows.map((r) => r.id));
   const remove = (key: string) => listHref(PATH, params, { [key]: undefined, pagina: undefined });
   const active = [
     filter.search ? { label: `Buscar: «${filter.search}»`, removeHref: remove("q") } : null,
@@ -205,18 +224,41 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           >
             {row.name}
           </Link>
-          <span className="text-sm text-ink-muted tabular-nums desk:hidden">{row.code}</span>
+          {/* El alcance va debajo del nombre (así entra el estado en 1440 px); en el celular, con el código. */}
+          <span className="text-sm text-ink-muted tabular-nums">
+            <span className="desk:hidden">{row.code} · </span>
+            {row.place}
+          </span>
         </span>
       ),
     },
     { key: "category", header: "Rubro", cell: (row) => row.category || "—" },
-    { key: "place", header: "Alcance", cell: (row) => row.place },
     {
       key: "status",
       header: "Estado",
       mobile: "status",
       cell: (row) => <StatusBadges row={row} />,
     },
+    ...(issues.size > 0
+      ? [
+          {
+            key: "issues",
+            header: "Qué le pasa",
+            cell: (row: RecipeRow) => {
+              const issue = issues.get(row.id);
+              if (!issue) return <span className="text-sm text-ink-muted">—</span>;
+              return (
+                <span className="flex flex-col items-start gap-1">
+                  <Badge status="bad">
+                    {issue.errorCount === 1 ? "Error" : `${issue.errorCount} errores`}
+                  </Badge>
+                  <span className="text-sm text-ink">{issue.first}</span>
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
     ...(costs && costPlace
       ? [
           {
@@ -239,8 +281,28 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
       : []),
   ];
 
+  // El panel: los rubros activos y los de baja que todavía tienen recetas, con su cantidad.
+  const groups = rubros
+    .filter((r) => r.isActive || r.uses > 0)
+    .map((r) => ({ id: r.id, name: r.name, count: r.uses }));
+
   return (
-    <div className="flex flex-col gap-4">
+    <GroupLayout
+      panel={
+        groups.length > 0 ? (
+          <GroupPanel
+            label={`Rubros de ${tab.label.toLowerCase()}`}
+            icon={Tags}
+            unit={{ one: "receta", many: "recetas" }}
+            allLabel="Todos los rubros"
+            allCount={counts[tabIndex]}
+            items={groups}
+            selected={rubro ? { id: rubro.id, name: rubro.name } : undefined}
+            hrefFor={(id) => listHref(PATH, params, { rubro: id, pagina: undefined })}
+          />
+        ) : null
+      }
+    >
       <div className="flex flex-col gap-3 desk:flex-row desk:items-start desk:justify-between">
         <SegmentedLinks
           label="Tipo de receta"
@@ -275,19 +337,36 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
               ))}
             </Select>
           </Field>
+          {/* En la computadora, el rubro se elige en el panel; en el celular, acá (la clave lo rehace al cambiar). */}
+          {groups.length > 0 ? (
+            <Field id="rec-filtro-rubro" label="Rubro" className="w-full desk:hidden">
+              <Select key={rubro?.id ?? "todos"} name="rubro" defaultValue={rubro?.id ?? ""}>
+                <option value="">Todos</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
         </FilterBar>
       </div>
-      <RubroFilterGrid
-        label={`Rubros de ${tab.label.toLowerCase()}`}
-        rubros={rubros}
-        selectedId={rubro?.id}
-        hrefFor={(id) => listHref(PATH, params, { rubro: id, pagina: undefined })}
-        words={{ one: "receta", many: "recetas" }}
-      />
-      <Card className="flex flex-col gap-4">
-        <CardTitle className="tabular-nums">
-          {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
-        </CardTitle>
+      <Card className="flex flex-col gap-4 desk:min-h-0 desk:flex-[1_1_0px]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="tabular-nums">
+            {total === 1 ? "1 receta" : `${total.toLocaleString("es-AR")} recetas`}
+          </CardTitle>
+          <PrintManyDialog
+            filter={{
+              search: filter.search,
+              types: filter.types ? [...filter.types] : undefined,
+              scope: filter.scope,
+              categoryIds: filter.categoryIds,
+            }}
+            back={here}
+          />
+        </div>
         <Tabs
           label="Estado de las recetas"
           items={STATUS_TABS.map((t) => ({
@@ -309,6 +388,7 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           </EmptyState>
         ) : (
           <DataTable
+            scroll
             caption="Recetas"
             columns={columns}
             rows={rows}
@@ -353,6 +433,6 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
           <Pagination list={list} total={total} shown={rows.length} path={PATH} params={params} />
         ) : null}
       </Card>
-    </div>
+    </GroupLayout>
   );
 }

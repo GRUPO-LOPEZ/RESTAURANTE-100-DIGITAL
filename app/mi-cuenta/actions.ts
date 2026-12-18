@@ -28,6 +28,7 @@ export async function updateMyProfileAction(
     p_first_name: parsed.data.first_name,
     p_last_name: parsed.data.last_name,
   });
+  // Todo el sistema ("/", "layout"): esto se ve en la barra de arriba de todas las pantallas (Prompt 2: se revisó y se deja).
   revalidatePath("/", "layout");
   return toActionState(data, error);
 }
@@ -43,6 +44,7 @@ export async function readAccountNoticesAction(
   const { error } = await supabase
     .schema("core")
     .rpc("mark_notifications_read", { p_ids: ids.data });
+  // Todo el sistema ("/", "layout"): esto se ve en la barra de arriba de todas las pantallas (Prompt 2: se revisó y se deja).
   revalidatePath("/", "layout");
   return error ? toActionState(null, error) : { status: "ok", message: "Avisos leídos." };
 }

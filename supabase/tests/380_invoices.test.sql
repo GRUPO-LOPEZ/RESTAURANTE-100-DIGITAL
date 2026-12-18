@@ -406,7 +406,7 @@ select is(pg_temp.q(pg_temp.u(408), format('select purchasing.approve_invoice(%L
                                            'El proveedor subió el precio', 'result')),
           'denied', 'caso 27: quien la cargó no la da por conforme');
 select is(pg_temp.msg(pg_temp.u(401), format('select purchasing.save_invoice(%L, %L::jsonb, null, null, %L)',
-                                             pg_temp.k('a3'), '{"notes": "Revisada por otra persona"}', 'Nota')),
+                                             pg_temp.k('a3'), '{"notes": "Revisada por otra persona"}', 'Nota de revisión')),
           'sin error', 'otra persona de Compras la corrige');
 select pg_temp.q(pg_temp.u(408), format('select purchasing.run_invoice_checks(%L) ->> %L', pg_temp.k('a3'), 'status'));
 select is(pg_temp.q(pg_temp.u(401), format('select purchasing.approve_invoice(%L, %L) ->> %L', pg_temp.k('a3'),
@@ -466,35 +466,35 @@ select is((select unit_cost from costing.price_rows(pg_temp.u(202), recipes.toda
 -- Casos 29 y 30, única, mapeo, lista y razón social
 -- ---------------------------------------------------------------------------
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, null, %L::jsonb, %L)',
-  pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900005) || '{"issuer_tax_id": "99-99999999-9"}', 'X')),
+  pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900005) || '{"issuer_tax_id": "99-99999999-9"}', 'Carga de prueba')),
   'El CUIT del emisor es de ejemplo (99-99999999-9): esa factura no vale.', 'caso 29: un emisor de ejemplo no se guarda');
 -- Desde ADR-0070 el alta corta no pide el CAE: una A sin CAE se carga, pero no se controla hasta tenerlo.
 select is(pg_temp.q(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, null, %L::jsonb, %L) ->> %L',
   pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900077) - 'authorization_code' - 'authorization_kind',
-  'X', 'result')),
+  'Carga de prueba', 'result')),
   'applied', 'caso 29: una A sin CAE se carga (el CAE se completa en la ficha)');
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.run_invoice_checks(%L)',
   (select id from purchasing.invoices where supplier_id = pg_temp.u(903) and number = 900077))),
   'Cargá la autorización (CAE, CAI o CAEA y su número) antes de controlar.',
   'caso 29: pero no se controla sin el CAE');
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, null, %L::jsonb, %L)',
-  pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900005) || '{"issuer_tax_id": "30500000011"}', 'X')),
+  pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900005) || '{"issuer_tax_id": "30500000011"}', 'Carga de prueba')),
   'El CUIT de la factura no es el del proveedor.', 'el CUIT del emisor tiene que ser el del proveedor');
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, null, %L::jsonb, %L)',
   pg_temp.u(903), pg_temp.u(203),
-  pg_temp.header('invoice_a', 900005) || '{"net_amount": 1000, "vat_amount": 210, "total_amount": 1210.02}', 'X')),
+  pg_temp.header('invoice_a', 900005) || '{"net_amount": 1000, "vat_amount": 210, "total_amount": 1210.02}', 'Carga de prueba')),
   'Las partes no suman el total: neto + exento + IVA + internos + percepciones − bonificación + redondeo tiene que dar el total.',
   'caso 30: totales que no cierran por $ 0,02 → rechazado');
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, null, %L::jsonb, %L)',
-  pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900001), 'X')),
+  pg_temp.u(903), pg_temp.u(203), pg_temp.header('invoice_a', 900001), 'Carga de prueba')),
   'Esa factura ya está cargada (mismo proveedor, clase, punto de venta y número).', 'única por clase, PV y número');
 
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, null, %L::jsonb, %L)',
   pg_temp.u(903), pg_temp.u(203),
-  pg_temp.header('invoice_a', 900008) || jsonb_build_object('issued_on', recipes.today() + 1), 'X')),
+  pg_temp.header('invoice_a', 900008) || jsonb_build_object('issued_on', recipes.today() + 1), 'Carga de prueba')),
   'La fecha de la factura no puede ser posterior a hoy.', 'una factura con fecha futura no se guarda');
 select is(pg_temp.msg(pg_temp.u(408), format('select purchasing.create_invoice(%L, %L, array[%L]::uuid[], %L::jsonb, %L)',
-  pg_temp.u(903), pg_temp.u(203), pg_temp.k('oc'), pg_temp.header('invoice_a', 900008), 'X')),
+  pg_temp.u(903), pg_temp.u(203), pg_temp.k('oc'), pg_temp.header('invoice_a', 900008), 'Carga de prueba')),
   'Cada orden tiene que ser de este proveedor y este local, estar recibida y no estar facturada entera.',
   'una OC ya facturada entera no se vuelve a facturar');
 

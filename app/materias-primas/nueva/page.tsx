@@ -11,7 +11,7 @@ export default function NuevaMateriaPrimaPage() {
       title="Nueva materia prima"
       description="Se carga una sola vez para todo el grupo. Después le agregás cómo se compra, sus conversiones y alérgenos."
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="form" />}>
         <NewIngredient />
       </Suspense>
     </AppShell>

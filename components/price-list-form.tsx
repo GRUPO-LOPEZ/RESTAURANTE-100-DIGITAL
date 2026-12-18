@@ -42,6 +42,7 @@ import {
   perUseLabel,
   priceListItemSchema,
 } from "@/lib/price-lists";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Cargar una lista de precios (ADR-0052; importar y controlar, ADR-0071), en una pantalla sin scroll:
 // - arriba, el proveedor, las fechas y «Subir Excel, CSV, PDF o foto». Un Excel, un CSV o un PDF hecho por computadora
@@ -270,7 +271,7 @@ export function PriceListForm({
       }
     }
     if (!supplierId) found.supplier_id = "Elegí el proveedor.";
-    if (reason.trim().length < 3) found.reason = "Escribí el motivo (al menos 3 letras).";
+    if (!isMeaningfulText(reason)) found.reason = reasonMessage(reason);
     if (filled.length === 0) found.items = "Cargá al menos un renglón.";
     if (review > 0 && !confirmReview)
       found.confirm = "Confirmá que revisaste los precios marcados «Revisar».";

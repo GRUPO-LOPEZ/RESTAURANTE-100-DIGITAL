@@ -52,7 +52,9 @@ async function firstSheet(page: Page, list: string, caption: string): Promise<st
   await expect(link).toBeVisible();
   const href = await link.getAttribute("href");
   expect(href, `una ficha en ${list}`).not.toBeNull();
-  return href!;
+  // En Facturas el comprobante abre la vista previa (?ver=<id>): la ficha es /compras/facturas/<id> (regla 3 de Soy).
+  const preview = /^\/compras\/facturas\?.*\bver=([0-9a-f-]{36})/.exec(href!);
+  return preview ? `/compras/facturas/${preview[1]}` : href!;
 }
 
 async function everyScreen(page: Page, who: string) {
@@ -91,7 +93,7 @@ test.describe("en la computadora", () => {
     await everyScreen(page, "Auditor");
   });
 
-  test("el panel de proveedores cuenta lo mismo que la tabla y el título va de 20 px", async ({
+  test("el panel de proveedores cuenta lo mismo que la tabla y el título va de 28 px (ADR-0085)", async ({
     page,
   }) => {
     await page.setViewportSize(DESK_SIZES[0]);
@@ -103,7 +105,7 @@ test.describe("en la computadora", () => {
         .getByRole("heading", { level: 1 })
         .locator("visible=true")
         .evaluate((el) => getComputedStyle(el).fontSize),
-    ).toBe("20px");
+    ).toBe("28px");
     const panel = page.getByRole("navigation", { name: "Proveedores" });
     await expect(panel.getByRole("link", { name: /^Todos los proveedores/ })).toHaveAttribute(
       "aria-current",

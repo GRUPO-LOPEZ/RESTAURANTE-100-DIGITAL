@@ -58,6 +58,7 @@ export function MapArticle({
   const [mode, setMode] = React.useState<Mode>(article.suggested ? "same" : "ingredient");
   return (
     <Modal
+      size="wide"
       open={open}
       onOpenChange={setOpen}
       trigger={

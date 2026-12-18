@@ -50,6 +50,9 @@ export type RubroSheet = {
   description: string | null;
   isActive: boolean;
   usedInRecipes: boolean;
+  // M4: el IVA del rubro (los de compra) y si alguien lo revisó.
+  vatRate: number;
+  vatConfirmed: boolean;
   // El sello del último cambio: quien guarda no pisa lo de otra persona.
   stamp: string;
   subcategories: string[];
@@ -65,6 +68,8 @@ export type RubroDraft = {
   description: string;
   icon: RubroIconKey;
   usedInRecipes: boolean;
+  // Como texto, como viene del desplegable («10.5»).
+  vatRate: string;
 };
 
 export type RubroChanges = {
@@ -72,6 +77,7 @@ export type RubroChanges = {
   description?: string | null;
   icon?: RubroIconKey;
   used_in_recipes?: boolean;
+  vat_rate?: number;
 };
 
 /** Solo lo que cambió, como lo espera recipes.save_top_category. Los espacios de más no son un cambio. */
@@ -82,6 +88,7 @@ export function rubroChanges(saved: RubroDraft, draft: RubroDraft): RubroChanges
     out.description = draft.description.trim() || null;
   if (draft.icon !== saved.icon) out.icon = draft.icon;
   if (draft.usedInRecipes !== saved.usedInRecipes) out.used_in_recipes = draft.usedInRecipes;
+  if (draft.vatRate !== saved.vatRate) out.vat_rate = Number(draft.vatRate);
   return out;
 }
 
@@ -93,6 +100,7 @@ export function rebaseDraft(before: RubroDraft, draft: RubroDraft, saved: RubroD
     description: c.description === undefined ? saved.description : draft.description,
     icon: c.icon ?? saved.icon,
     usedInRecipes: c.used_in_recipes ?? saved.usedInRecipes,
+    vatRate: c.vat_rate === undefined ? saved.vatRate : draft.vatRate,
   };
 }
 

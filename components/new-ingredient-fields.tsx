@@ -4,6 +4,7 @@ import { useWatch } from "react-hook-form";
 
 import { previewIngredientCodeAction } from "@/app/materias-primas/actions";
 import { CodePreview } from "@/components/code-preview";
+import { IngredientCriteria, SimilarIngredients } from "@/components/similar-ingredients";
 import { FormInput, FormSelect } from "@/components/ui/form";
 import { baseUnitNote, type Dimension } from "@/lib/codes";
 
@@ -31,10 +32,12 @@ export function NewIngredientFields({
   const dimension = units.find((u) => u.code === unit)?.dimension ?? null;
   return (
     <>
+      <IngredientCriteria />
       <div className={`${columns} items-end`}>
         <FormSelect
           id="mp-alta-categoria"
           label="Rubro"
+          tip="De la lista del catálogo. Define el código y el IVA de la materia prima."
           name="category_id"
           required
           defaultValue=""
@@ -56,11 +59,22 @@ export function NewIngredientFields({
         />
       </div>
       <div className={columns}>
-        <FormInput id="mp-alta-nombre" label="Nombre" name="name" required maxLength={120} />
+        <div className="flex flex-col gap-2">
+          <FormInput
+            id="mp-alta-nombre"
+            label="Nombre"
+            tip="Genérico, sin marca y en singular: primero qué es y después la variedad o el corte, sin abreviaturas."
+            name="name"
+            required
+            maxLength={120}
+          />
+          <SimilarIngredients />
+        </div>
         <FormSelect
           id="mp-alta-unidad"
           label="Se usa en recetas en"
-          hint={baseUnitNote(dimension) ?? "Peso, volumen o cantidad."}
+          tip="Gramos, mililitros o unidades. El envase (caja, bidón) va en el producto de compra."
+          hint={baseUnitNote(dimension) ?? undefined}
           name="recipe_unit"
           required
           defaultValue=""

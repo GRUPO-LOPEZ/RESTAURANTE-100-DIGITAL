@@ -106,7 +106,7 @@ test.describe("en la computadora", () => {
     ).toBeVisible();
     await id.fill("e2e-pno");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
-    await expect(page.getByText("Escribí el motivo del cambio (al menos 3 letras).")).toBeVisible();
+    await expect(page.getByText("Escribí el motivo de los cambios.")).toBeVisible();
     await page.getByLabel(/Motivo/).fill("TapTapChef nos pasó el ID de Norte");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Cambios guardados.")).toBeVisible();

@@ -28,6 +28,7 @@ import {
 import { marginMath, type ChannelTerms, type VatCondition } from "@/lib/menu-math";
 import type { MarginRow } from "@/lib/menu-data";
 import { cn } from "@/lib/utils";
+import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 
 // Pestaña Platos (Fase 4, ADR-0075), repreciación en planilla (mejora 1 de Soy): el precio se edita en la celda; la
 // celda cambiada lleva borde punteado y el precio de antes; la contribución y el food cost se recalculan al instante
@@ -100,8 +101,8 @@ export function RepricingTable({
   };
   const send = () => {
     if (changes.size === 0) return;
-    if (reason.trim().length < 3) {
-      setState({ status: "bad", message: "Escribí el motivo de los precios (al menos 3 letras)." });
+    if (!isMeaningfulText(reason)) {
+      setState({ status: "bad", message: reasonMessage(reason) });
       reasonRef.current?.focus();
       return;
     }

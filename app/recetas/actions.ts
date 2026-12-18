@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshCatalog } from "@/lib/cache-tags";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -20,7 +21,8 @@ import { LINE_UNIT_CODES, type NewRecipeType, type UnitDimension } from "@/lib/r
 import { compatibleDimensions, type PreviewLine } from "@/lib/recipe-sheet";
 import { parseAmount } from "@/lib/money";
 import { PHOTO_EXTENSIONS, checkPhoto } from "@/lib/photo-file";
-import { getUnitWeights } from "@/lib/recipes";
+import { getRecipes, getUnitWeights, type RecipesFilter } from "@/lib/recipes";
+import { PRINT_MANY_LIMIT, type PrintFilter } from "@/lib/print-many";
 import { createClient } from "@/lib/supabase/server";
 
 // Acciones del recetario (ADR-0023). Cada una llama a una función de la base, que controla el
@@ -453,6 +455,7 @@ export async function quickListItemAction(
     ],
     p_reason: p.reason,
   });
+  refreshCatalog();
   const result = toActionState(data, error);
   if (result.status !== "ok") return result;
   revalidatePath("/materias-primas/configuracion");
@@ -586,4 +589,46 @@ export async function decideReviewAction(
   refresh(parsed.data.recipeId);
   revalidatePath("/aprobaciones");
   return toActionState(data, error);
+}
+
+// «Imprimir varias» (M8): las recetas del filtro con versión vigente, hasta el tope. Se leen recién al abrir el diálogo
+// (no al cargar la lista, que así no paga una consulta que casi nadie usa). Con los permisos de quien consulta (RLS).
+const printFilterSchema = z.object({
+  search: z.string().max(100).optional(),
+  types: z
+    .array(z.enum(["dish", "preparation", "unit_component"]))
+    .max(3)
+    .optional(),
+  scope: z.enum(["group", "brand", "restaurant", "variant"]).optional(),
+  categoryIds: z.array(uuid).max(200).optional(),
+});
+
+export async function printableRecipesAction(
+  input: PrintFilter,
+): Promise<{ recipes: { id: string; name: string; code: string }[]; more: boolean } | null> {
+  const parsed = printFilterSchema.safeParse(input);
+  if (!parsed.success) return null;
+  const f = parsed.data;
+  const filter: RecipesFilter = {
+    search: f.search,
+    types: f.types,
+    scope: f.scope,
+    categoryIds: f.categoryIds,
+    status: "current",
+    page: 0,
+    size: PRINT_MANY_LIMIT,
+    sort: "name",
+    desc: false,
+  };
+  try {
+    const printable = await getRecipes(filter);
+    return {
+      recipes: printable.rows
+        .filter((r) => r.isActive)
+        .map((r) => ({ id: r.id, name: r.name, code: r.code })),
+      more: printable.total > PRINT_MANY_LIMIT,
+    };
+  } catch {
+    return null;
+  }
 }

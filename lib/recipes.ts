@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
 import { isContentUnit, type Measure } from "@/lib/measures";
+import { publishIssuesSchema, type PublishError } from "@/lib/recipe-issues";
 import {
   RUBRO_ICONS,
   isRubroClass,
@@ -183,6 +184,8 @@ const rubroSheet = z.object({
   description: z.string().nullable(),
   is_active: z.boolean(),
   used_in_recipes: z.boolean(),
+  vat_rate: z.number().optional(),
+  vat_confirmed: z.boolean().optional(),
   stamp: z.string(),
   subcategories: z.array(z.string()),
   ingredients: z.object({ total: z.number(), active: z.number() }).optional(),
@@ -212,6 +215,8 @@ export async function getRubroSheet(
     description: s.description,
     isActive: s.is_active,
     usedInRecipes: s.used_in_recipes,
+    vatRate: s.vat_rate ?? 21,
+    vatConfirmed: s.vat_confirmed ?? true,
     stamp: s.stamp,
     subcategories: s.subcategories,
     ingredients: s.ingredients ?? null,
@@ -259,6 +264,9 @@ export type RecipesFilter = {
   // Orden por columna: "name", "code" o "type"; desc invierte.
   sort?: (typeof RECIPE_SORT_KEYS)[number];
   desc?: boolean;
+  // Quien ya sabe el total (los botones de tipo lo cuentan con el mismo filtro) evita el segundo conteo: en la base
+  // cada lectura de recetas paga las políticas por sesión. El total que vuelve es 0 y no se debe usar.
+  skipCount?: boolean;
 };
 
 export const RECIPE_SORT_KEYS = ["name", "code", "type"] as const;
@@ -309,8 +317,8 @@ export async function getRecipes(
     .schema("recipes")
     .from("recipes")
     .select(
-      "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(status)",
-      { count: "exact" },
+      "id, code, name, recipe_type, scope_type, group_id, brand_id, restaurant_id, category_id, is_active, variant_of_recipe_id, recipe_versions(version_number, status)",
+      filter.skipCount ? undefined : { count: "exact" },
     )
     .order(SORT_COLUMN[filter.sort ?? "name"], { ascending: !filter.desc })
     .order("id")
@@ -331,14 +339,25 @@ export async function getRecipes(
   ]);
   if (error) failed("las recetas");
   const ids = data.map((r) => r.id);
-  const versions = ids.length
-    ? await supabase
-        .schema("recipes")
-        .from("recipe_versions")
-        .select("recipe_id, version_number, status")
-        .in("recipe_id", ids)
-        .in("status", ["published", "draft", "in_review"])
-    : { data: [], error: null };
+  // Sin filtro de estado, las versiones ya vinieron embebidas en la misma lectura: un viaje menos a la base. Con
+  // filtro, el embebido quedó recortado a ese estado y se leen aparte (hace falta ver también las otras).
+  const versions = !statuses
+    ? {
+        data: data.flatMap((r) =>
+          r.recipe_versions
+            .filter((v) => ["published", "draft", "in_review"].includes(v.status))
+            .map((v) => ({ recipe_id: r.id, version_number: v.version_number, status: v.status })),
+        ),
+        error: null,
+      }
+    : ids.length
+      ? await supabase
+          .schema("recipes")
+          .from("recipe_versions")
+          .select("recipe_id, version_number, status")
+          .in("recipe_id", ids)
+          .in("status", ["published", "draft", "in_review"])
+      : { data: [], error: null };
   if (versions.error) failed("las versiones");
   const categoryLabel = new Map(categories.map((c) => [c.id, c.label]));
   return {
@@ -922,6 +941,36 @@ export async function getVariantDiff(recipeId: string): Promise<DiffRow[]> {
   }));
 }
 
+// Los errores que hoy impiden pedir la revisión de una versión (la regla es de la base: recipes.version_errors).
+// Vacío si no hay ninguno o si la sesión no trabaja la receta.
+export async function getPublishErrors(versionId: string): Promise<PublishError[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("recipes")
+    .rpc("publish_issues", { p_version_id: versionId });
+  if (error) failed("los errores de la receta");
+  if (data === null) return [];
+  const parsed = publishIssuesSchema.safeParse(data);
+  if (!parsed.success) failed("los errores de la receta");
+  return parsed.data.errors;
+}
+
+// Para el listado: de las recetas pedidas, cuántos errores tiene el borrador de cada una y cuál es el primero.
+export type RecipeIssueSummary = { errorCount: number; first: string };
+export async function getIssueSummary(
+  recipeIds: string[],
+): Promise<Map<string, RecipeIssueSummary>> {
+  if (recipeIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("recipes")
+    .rpc("issue_summary", { p_recipe_ids: recipeIds });
+  if (error) failed("los errores de las recetas");
+  return new Map(
+    data.map((r) => [r.recipe_id, { errorCount: r.error_count, first: r.first_message ?? "" }]),
+  );
+}
+
 // Recetas que usan esta como preparación (las que la sesión ve), y las variantes de una maestra.
 export type RecipeUse = { id: string; code: string; name: string; status: VersionStatus };
 export type RecipeVariant = {
@@ -1102,6 +1151,9 @@ export type KitchenCard = {
     notes: string | null;
     measure_count: number | null;
     measure_name: string | null;
+    // Lo que contiene la medida práctica ("cucharón de 120 ml"), si se cargó.
+    measure_content: number | null;
+    measure_unit: string | null;
   }[];
   steps: {
     number: number;

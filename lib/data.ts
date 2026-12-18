@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { createClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
 import { noticeLink } from "@/lib/notices";
 import { describeCooking, formatCleaning } from "@/lib/yields";
 
@@ -307,8 +308,9 @@ export async function getInbox(pending: boolean, limit = 50): Promise<InboxRow[]
   return parsed.success ? parsed.data : failed("las solicitudes");
 }
 
-// Avisos sin leer de la sesión (la RLS deja ver solo los propios).
-export async function getUnreadCount(): Promise<number> {
+// Avisos sin leer de la sesión (la RLS deja ver solo los propios). Si la lectura falla, null: la campana
+// muestra «—» con el motivo, nunca un 0 que parezca «sin avisos» (Métricas confiables, design.md).
+export async function getUnreadCount(): Promise<number | null> {
   const supabase = await createClient();
   const { count, error } = await supabase
     .schema("core")
@@ -316,7 +318,7 @@ export async function getUnreadCount(): Promise<number> {
     .select("id", { count: "exact", head: true })
     .is("read_at", null)
     .is("deleted_at", null);
-  if (error) return 0;
+  if (error) return null;
   return count ?? 0;
 }
 
@@ -514,17 +516,25 @@ const scopeRow = z.object({
 });
 export type ScopeRow = z.infer<typeof scopeRow>;
 
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("places").
 export async function getMyScopes(): Promise<ScopeRow[]> {
-  const supabase = await createClient();
+  "use cache: private";
+  cacheTag("places");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const { data, error } = await supabase.schema("core").rpc("my_scopes");
   if (error) return [];
   const parsed = z.array(scopeRow).safeParse(data);
   return parsed.success ? parsed.data : [];
 }
 
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("active-place") al cambiar el local.
 export async function getActiveRestaurantId(userId: string | undefined): Promise<string | null> {
+  "use cache: private";
+  cacheTag("active-place");
+  cacheLife({ stale: 60 });
   if (!userId) return null;
-  const supabase = await createClient();
+  const supabase = await createPrivateCacheClient();
   // Por función: la columna ya no se lee por la API, y cada uno ve solo el suyo (ADR-0015).
   const { data } = await supabase.schema("core").rpc("my_active_restaurant");
   return typeof data === "string" ? data : null;
@@ -548,8 +558,12 @@ export async function getRoles(): Promise<
 export type Place = { value: string; label: string };
 
 // Lugares en los que se puede asignar un rol, codificados como "scope:grupo:marca:local".
+// Guardado por persona, 60 s (ADR-0090); lo renueva updateTag("places").
 export async function getPlaces(): Promise<Place[]> {
-  const supabase = await createClient();
+  "use cache: private";
+  cacheTag("places");
+  cacheLife({ stale: 60 });
+  const supabase = await createPrivateCacheClient();
   const [groups, brands, restaurants] = await Promise.all([
     supabase.schema("org").from("groups").select("id, name").is("deleted_at", null).order("name"),
     supabase
@@ -668,6 +682,7 @@ export const TABLE_LABELS: Record<string, string> = {
   "core.test_documents": "Documento de ensayo",
   "workflow.approval_requests": "Solicitud de aprobación",
   "workflow.approval_decisions": "Decisión de aprobación",
+  "workflow.approval_comments": "Comentario de aprobación",
   "workflow.approval_workflows": "Tipo de aprobación",
   "catalog.units": "Unidad de medida",
   "catalog.unit_conversions": "Conversión de unidades",
@@ -732,6 +747,7 @@ export const TABLE_LABELS: Record<string, string> = {
   "sales.sync_settings": "Sincronización de ventas",
   "org.legal_entities": "Razón social",
   "org.legal_entity_accounts": "Caja o cuenta de una razón social",
+  "org.mail_accounts": "Correo de salida",
   "org.legal_entity_activities": "Actividad de una razón social",
   "org.legal_entity_documents": "Constancia de una razón social",
   "org.restaurant_legal_entities": "Razón social de un local",
@@ -1001,4 +1017,33 @@ export function formatDate(value: string): string {
 
 export function formatMoney(value: number, currency: string): string {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency }).format(value);
+}
+
+// Comentarios de los pedidos de aprobación (S6 de Soy, ADR-0085): solo los de los pedidos que la sesión ve (RLS).
+export type ApprovalComment = { requestId: string; author: string; body: string; at: string };
+
+export async function getApprovalComments(requestIds: string[]): Promise<ApprovalComment[]> {
+  if (requestIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .schema("workflow")
+    .from("approval_comments")
+    .select("request_id, author_id, body, created_at")
+    .in("request_id", requestIds)
+    .order("created_at");
+  if (error || !data) return [];
+  const authors = [...new Set(data.map((c) => c.author_id))];
+  const names = new Map<string, string>();
+  await Promise.all(
+    authors.map(async (id) => {
+      const res = await supabase.schema("core").rpc("display_name", { p_user_id: id });
+      names.set(id, typeof res.data === "string" ? res.data : "Alguien");
+    }),
+  );
+  return data.map((c) => ({
+    requestId: c.request_id,
+    author: names.get(c.author_id) ?? "Alguien",
+    body: c.body,
+    at: c.created_at,
+  }));
 }

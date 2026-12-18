@@ -50,7 +50,7 @@ export default function AlarmasPage({ searchParams }: PageProps<"/precios-y-cart
       <Suspense fallback={null}>
         <AlertTabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Alerts searchParams={searchParams} />
       </Suspense>
     </AppShell>

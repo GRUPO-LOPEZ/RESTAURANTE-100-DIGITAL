@@ -52,7 +52,7 @@ insert into ids select 'vuelta', (pg_temp.q(pg_temp.u(411), format(
        'follow_brand', true)), 'Norte vuelve a la carta de la marca') -> 'request_ids' ->> 0$s$,
   pg_temp.u(2002), pg_temp.u(202))))::uuid;
 select ok(pg_temp.k('vuelta') is not null, 'el Gerente propone que su local vuelva al precio de la marca');
-select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Ok') ->> 'result'$s$,
+select is(pg_temp.q(pg_temp.u(412), format($s$select workflow.decide_approval(%L, 'approved', 'Todo en orden') ->> 'result'$s$,
                                            pg_temp.k('vuelta'))),
           'approved', 'Dirección lo aprueba');
 select is(pg_temp.m(402, 2002, 'list_value', 202) || '/' || pg_temp.m(402, 2002, 'price_level', 202),

@@ -38,6 +38,11 @@ export function isStatusFilter(value: unknown): value is StatusFilter {
 // Alícuotas de IVA (P5, Soy: también 2,5 % y 5 %).
 export const VAT_RATES = [0, 2.5, 5, 10.5, 21, 27] as const;
 
+// «10,5 %», «21 %».
+export function formatVat(rate: number): string {
+  return `${rate.toLocaleString("es-AR")} %`;
+}
+
 export const FOUND_IN_LABELS: Record<string, string> = {
   price_list: "Lista de precios",
   invoice: "Factura",
@@ -163,6 +168,21 @@ export function perUseLabel(
   if (price === null || price === undefined || !Number.isFinite(price) || !unit) return "—";
   const digits = price >= 100 ? 0 : 2;
   return `$ ${price.toLocaleString("es-AR", { minimumFractionDigits: digits, maximumFractionDigits: digits })} por ${unit}`;
+}
+
+// El aumento promedio de una lista (C3): promedio simple de los artículos con referencia. Sin ninguno, vacío.
+export function averagePct(values: (number | null)[]): { pct: number | null; count: number } {
+  const ok = values.filter((v): v is number => v !== null && Number.isFinite(v));
+  if (ok.length === 0) return { pct: null, count: 0 };
+  return {
+    pct: Math.round((ok.reduce((a, b) => a + b, 0) / ok.length) * 100) / 100,
+    count: ok.length,
+  };
+}
+
+// El % de un aumento para leer: «+10 %», «−3,5 %», «Igual»; sin referencia, «—» (nunca 0 %).
+export function trendLabel(pct: number | null): string {
+  return pct === null ? "—" : changeLabel(pct);
 }
 
 // Los controles de un renglón (los mismos que calcula la base: purchasing.price_line_check).

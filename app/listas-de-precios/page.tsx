@@ -38,7 +38,7 @@ export default function ListasDePreciosPage({ searchParams }: PageProps<"/listas
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="list" />}>
         <Lists searchParams={searchParams} />
       </Suspense>
     </AppShell>

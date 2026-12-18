@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { List } from "lucide-react";
 
 import { AppShell, Loading } from "@/components/app-shell";
+import { PanelTabs } from "@/components/panel-tabs";
 import { InviteModal } from "@/components/invite-modal";
 import { LoginsByDayChart } from "@/components/logins-by-day-chart";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,10 @@ export default function UsuariosPage({ searchParams }: PageProps<"/usuarios">) {
         </Suspense>
       }
     >
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={null}>
+        <PanelTabs current="usuarios" />
+      </Suspense>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Dashboard searchParams={searchParams} />
       </Suspense>
     </AppShell>

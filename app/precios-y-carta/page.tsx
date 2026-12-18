@@ -61,7 +61,7 @@ export default function InicioCartaPage({ searchParams }: PageProps<"/precios-y-
       <Suspense fallback={null}>
         <HomeTabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading kind="panel" />}>
         <Home searchParams={searchParams} />
       </Suspense>
     </AppShell>
