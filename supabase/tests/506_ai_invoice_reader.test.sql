@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 
-select plan(43);
+select plan(46);
 
 -- Corre una consulta como una persona de la aplicación, o como la función de servidor, y devuelve el resultado como
 -- texto, o «ERROR <código>» si falla. Siempre vuelve a postgres.
@@ -163,6 +163,14 @@ select ok(exists (select 1 from audit.audit_events where table_name = 'agent_run
 select is(pg_temp.q(pg_temp.u(408), 'select count(*)::text from ai.agent_proposals'), 'ERROR 42501', 'las propuestas no se leen directo');
 select is(pg_temp.q(pg_temp.u(401), 'select count(*)::text from ai.daily_usage'), 'ERROR 42501', 'el contador del tope no se lee desde la app');
 select is(pg_temp.q(pg_temp.u(401), 'update ai.daily_usage set uses = 0'), 'ERROR 42501', 'ni se reinicia desde la app');
+
+-- 43 a 45. La ficha lee qué leyó la IA: solo quien la pidió; sin lectura, nada.
+select is(pg_temp.q(pg_temp.u(408), format('select purchasing.ai_invoice_reading(%L)::text', pg_temp.inv()))::jsonb ->> 'status',
+  'confirmed', 'quien pidió la lectura ve su estado y qué había que revisar');
+select is(pg_temp.q(pg_temp.u(401), format('select purchasing.ai_invoice_reading(%L)::text', pg_temp.inv()))::jsonb ->> 'result',
+  'none', 'otra persona no ve la lectura ajena');
+select is(pg_temp.q(pg_temp.u(408), format('select purchasing.ai_invoice_reading(%L)::text', gen_random_uuid()))::jsonb ->> 'result',
+  'none', 'una factura sin lectura no devuelve nada');
 
 select * from finish();
 rollback;

@@ -10447,6 +10447,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      ai_invoice_reading: { Args: { p_invoice_id: string }; Returns: Json };
       ai_link_invoice: { Args: { p_invoice_id: string; p_proposal_id: string }; Returns: Json };
       ai_start_invoice_reading: { Args: { p_restaurant_id: string }; Returns: Json };
       allocate_payment: {

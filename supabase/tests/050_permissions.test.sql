@@ -94,7 +94,7 @@ select is(
         'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.set_restaurant_mail_account', 'org.update_area',
         'org.update_brand', 'org.update_group', 'org.update_legal_entity', 'org.update_restaurant',
         'purchasing.accept_price_list', 'purchasing.add_credit_debit_note', 'purchasing.add_invoice_attachment', 'purchasing.add_payment_attachment',
-        'purchasing.add_price_list_attachment', 'purchasing.add_receipt_attachment', 'purchasing.ai_confirm_invoice', 'purchasing.ai_link_invoice', 'purchasing.ai_start_invoice_reading', 'purchasing.apply_payment_credit', 'purchasing.approve_invoice',
+        'purchasing.add_price_list_attachment', 'purchasing.add_receipt_attachment', 'purchasing.ai_confirm_invoice', 'purchasing.ai_invoice_reading', 'purchasing.ai_link_invoice', 'purchasing.ai_start_invoice_reading', 'purchasing.apply_payment_credit', 'purchasing.approve_invoice',
         'purchasing.can_read_own_document',
         'purchasing.can_upload_document', 'purchasing.cancel_invoice', 'purchasing.cancel_order', 'purchasing.cash_to_confirm', 'purchasing.close_receipt', 'purchasing.confirm_cash_payment', 'purchasing.correct_price_list',
         'purchasing.create_invoice', 'purchasing.create_price_list',

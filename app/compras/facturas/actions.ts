@@ -123,6 +123,7 @@ const saveSchema = z.object({
   header: z.record(z.string(), cell),
   lines: z.array(z.record(z.string(), cell)).max(600).nullable(),
   taxes: z.array(z.record(z.string(), cell)).max(50).nullable(),
+  changedFields: z.array(z.string().max(40)).max(40).default([]),
 });
 
 export async function saveInvoiceAction(payload: z.input<typeof saveSchema>): Promise<ActionState> {
@@ -141,6 +142,28 @@ export async function saveInvoiceAction(payload: z.input<typeof saveSchema>): Pr
   });
   const state = toActionState(data, error);
   if (state.status !== "ok") return state;
+  // Si la factura salió de una lectura con IA, al guardar queda confirmada y anotados los campos que la persona tocó (la
+  // ficha manda lo que cambió). Sirve para medir cuánto acierta la lectura; si no se puede anotar, el guardado vale igual.
+  const reading = z
+    .object({
+      result: z.string(),
+      proposal_id: z.string().optional(),
+      status: z.string().optional(),
+    })
+    .safeParse(
+      (await supabase.schema("purchasing").rpc("ai_invoice_reading", { p_invoice_id: p.invoiceId }))
+        .data,
+    );
+  if (
+    reading.success &&
+    reading.data.result === "ok" &&
+    reading.data.status === "draft_created" &&
+    reading.data.proposal_id
+  )
+    await supabase.schema("purchasing").rpc("ai_confirm_invoice", {
+      p_proposal_id: reading.data.proposal_id,
+      p_corrected_fields: p.changedFields,
+    });
   revalidate(p.invoiceId);
   const news = z.object({ new_unmapped: z.number() }).safeParse(data);
   const unmapped = news.success ? news.data.new_unmapped : 0;

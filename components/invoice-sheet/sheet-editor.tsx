@@ -133,6 +133,7 @@ export function InvoiceSheetProvider({
       return;
     }
     const built = invoicePayload(saved, draft);
+    const changes = invoiceChanges(saved, draft);
     if (!built.ok) {
       setState({ status: "bad", message: built.message });
       return;
@@ -143,6 +144,12 @@ export function InvoiceSheetProvider({
         invoiceId,
         reason: reason.trim(),
         ...built.payload,
+        // Qué tocó la persona (para medir cuánto acierta la lectura con IA).
+        changedFields: [
+          ...changes.header,
+          ...(changes.lines.length > 0 || changes.removedLines > 0 ? ["lines"] : []),
+          ...(changes.taxes.length > 0 ? ["taxes"] : []),
+        ],
       });
       setState(result.status === "ok" ? {} : result);
       if (result.status === "ok") {
