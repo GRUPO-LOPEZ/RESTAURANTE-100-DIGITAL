@@ -28,6 +28,7 @@ async function photo(page: Page) {
 }
 
 test.describe("en la computadora", () => {
+  test.skip(({ isMobile }) => isMobile, "Solo en la computadora.");
   test("Compras lee una factura con la IA de mentira, la revisa, la crea y la ficha lo dice", async ({
     page,
   }) => {

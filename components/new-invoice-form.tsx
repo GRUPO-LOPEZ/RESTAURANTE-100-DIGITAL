@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { createInvoiceAction } from "@/app/compras/facturas/actions";
 import { readInvoiceAction, type LecturaState } from "@/app/compras/facturas/lector";
@@ -46,6 +46,17 @@ export function NewInvoiceForm({
 }) {
   const form = useServerForm({ schema: "invoiceNew", action: createInvoiceAction });
   const fileInput = useRef<HTMLInputElement>(null);
+  // Lo que viaja en campos ocultos va en estado de React: un input oculto con defaultValue vuelve a su valor en cada
+  // render y pisaría lo que cargó la lectura. La fecha se sincroniza con el formulario, que la valida.
+  const [hidden, setHidden] = useState({
+    proposalId: "",
+    authCode: "",
+    issuedOn: todayInArgentina(),
+  });
+  const { setValue } = form.methods;
+  useEffect(() => {
+    setValue("issued_on", hidden.issuedOn);
+  }, [hidden.issuedOn, setValue]);
   const [photoNote, setPhotoNote] = useState("");
   // Si la foto no sirve, el botón vuelve a «Subir foto o PDF»: que no muestre un archivo que no va a viajar.
   const [uploadKey, setUploadKey] = useState(0);
@@ -76,8 +87,7 @@ export function NewInvoiceForm({
     setPhotoNote("");
     // Otra foto, otra lectura: la anterior ya no corresponde.
     setLectura({ status: "idle" });
-    form.methods.setValue("proposalId", "");
-    form.methods.setValue("authorization_code", "");
+    setHidden((h) => ({ ...h, proposalId: "", authCode: "" }));
     const input = fileInput.current;
     if (!input) return;
     const box = new DataTransfer();
@@ -112,7 +122,11 @@ export function NewInvoiceForm({
       const p = r.propuesta;
       const set = (name: string, value: string) =>
         form.methods.setValue(name, value, { shouldDirty: true, shouldValidate: true });
-      set("proposalId", r.proposalId ?? "");
+      setHidden((h) => ({
+        proposalId: r.proposalId ?? "",
+        authCode: p.cae ?? "",
+        issuedOn: p.fecha || h.issuedOn,
+      }));
       const supplier = p.cuit
         ? suppliers.find((s) => s.taxId && normalizeCuit(s.taxId) === p.cuit)
         : null;
@@ -121,8 +135,6 @@ export function NewInvoiceForm({
         set("class_pick", p.letra === "A" ? "invoice_a" : "invoice_b");
       if (p.punto_venta) set("point_of_sale", String(p.punto_venta).padStart(5, "0"));
       if (p.numero) set("number", String(p.numero).padStart(8, "0"));
-      if (p.fecha) set("issued_on", p.fecha);
-      if (p.cae) set("authorization_code", p.cae);
     });
   }
 
@@ -142,14 +154,9 @@ export function NewInvoiceForm({
   return (
     <ServerForm form={form} className="flex flex-col gap-4">
       <input type="hidden" name="restaurantId" value={place.id} />
-      <input type="hidden" defaultValue="" {...form.methods.register("proposalId")} />
-      <input type="hidden" defaultValue="" {...form.methods.register("authorization_code")} />
-      {/* Registrados: el formulario valida solo lo que conoce. */}
-      <input
-        type="hidden"
-        defaultValue={todayInArgentina()}
-        {...form.methods.register("issued_on")}
-      />
+      <input type="hidden" name="proposalId" value={hidden.proposalId} readOnly />
+      <input type="hidden" name="authorization_code" value={hidden.authCode} readOnly />
+      <input type="hidden" name="issued_on" value={hidden.issuedOn} readOnly />
       <FormSelect id="fc-nueva-proveedor" name="supplierId" label="Proveedor" required>
         <option value="">Elegí el proveedor</option>
         {sorted.map((s) => {
