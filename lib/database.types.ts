@@ -10426,6 +10426,29 @@ export type Database = {
         };
         Returns: Json;
       };
+      ai_confirm_invoice: {
+        Args: { p_corrected_fields: Json; p_proposal_id: string };
+        Returns: Json;
+      };
+      ai_finish_invoice_reading: {
+        Args: {
+          p_actor_id: string;
+          p_cost_usd: number;
+          p_duration_ms: number;
+          p_error: string;
+          p_file_count: number;
+          p_input_tokens: number;
+          p_model: string;
+          p_output_tokens: number;
+          p_proposal: Json;
+          p_review: Json;
+          p_run_id: string;
+          p_status: string;
+        };
+        Returns: Json;
+      };
+      ai_link_invoice: { Args: { p_invoice_id: string; p_proposal_id: string }; Returns: Json };
+      ai_start_invoice_reading: { Args: { p_restaurant_id: string }; Returns: Json };
       allocate_payment: {
         Args: { p_amount: number; p_invoice_id: string; p_payment_id: string };
         Returns: undefined;

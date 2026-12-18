@@ -50,7 +50,10 @@ create function pg_temp.audit_exempt() returns text[] language sql as $$
     'org.provinces', 'org.time_zones',
     -- Ventas del POS: copia de lo que dice el POS, con su propia traza de pedidos (ADR de ventas).
     'sales.pos_fiscal_docs', 'sales.pos_products', 'sales.pos_raw_payloads', 'sales.pos_request_log',
-    'sales.pos_shifts', 'sales.pos_sync_requests', 'sales.pos_ticket_lines', 'sales.pos_tickets', 'sales.sync_clocks'
+    'sales.pos_shifts', 'sales.pos_sync_requests', 'sales.pos_ticket_lines', 'sales.pos_tickets', 'sales.sync_clocks',
+    -- Contador técnico del tope diario de lecturas de la IA (ADR-0087): sin acceso desde la app; cada lectura queda en
+    -- ai.agent_runs, que sí se audita.
+    'ai.daily_usage'
   ]
 $$;
 

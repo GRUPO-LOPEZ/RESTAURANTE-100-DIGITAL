@@ -100,8 +100,8 @@ select ok((select bool_and(core.valid_cuit(tax_id)) from catalog.suppliers where
 -- ---------------------------------------------------------------------------
 -- Permisos
 -- ---------------------------------------------------------------------------
-select ok((select count(*) = 17 from core.permissions where module = 'purchasing' and deleted_at is null),
-          '17 permisos de compras (3 de proveedores, 2 de listas de precios, 4 de órdenes de compra, recibir, 3 de facturas, 3 de pagos y el tablero)');
+select ok((select count(*) = 18 from core.permissions where module = 'purchasing' and deleted_at is null),
+          '18 permisos de compras (3 de proveedores, 2 de listas de precios, 4 de órdenes de compra, recibir, 3 de facturas, leer facturas con IA, 3 de pagos y el tablero)');
 select ok((select is_sensitive from core.permissions where code = 'purchasing.manage_suppliers')
           and (select is_sensitive from core.permissions where code = 'purchasing.view_payment_terms'),
           'administrar y ver el pago son sensibles');
@@ -110,7 +110,7 @@ select is((select array_agg(p.code order by p.code) from core.role_permissions r
             where r.code = 'superadmin' and p.module = 'purchasing' and rp.deleted_at is null),
           array['purchasing.approve_invoices', 'purchasing.approve_orders', 'purchasing.create_orders',
                 'purchasing.manage_invoices', 'purchasing.manage_price_lists',
-                'purchasing.manage_suppliers', 'purchasing.pay', 'purchasing.pay_observed', 'purchasing.receive', 'purchasing.record_order_news',
+                'purchasing.manage_suppliers', 'purchasing.pay', 'purchasing.pay_observed', 'purchasing.read_invoice_with_ai', 'purchasing.receive', 'purchasing.record_order_news',
                 'purchasing.view_dashboard', 'purchasing.view_invoices', 'purchasing.view_orders', 'purchasing.view_payments',
                 'purchasing.view_price_lists', 'purchasing.view_suppliers'],
           'el superadmin tiene los de Compras, a quien puede suspender (G2)');
@@ -135,7 +135,7 @@ select is((select array_agg(r.code || '=' || p.code order by r.code, p.code)
                 'head_chef=purchasing.create_orders', 'head_chef=purchasing.receive', 'head_chef=purchasing.view_orders',
                 'head_chef=purchasing.view_suppliers', 'purchasing=purchasing.approve_invoices', 'purchasing=purchasing.approve_orders',
                 'purchasing=purchasing.create_orders', 'purchasing=purchasing.manage_invoices', 'purchasing=purchasing.manage_price_lists',
-                'purchasing=purchasing.manage_suppliers', 'purchasing=purchasing.pay', 'purchasing=purchasing.receive',
+                'purchasing=purchasing.manage_suppliers', 'purchasing=purchasing.pay', 'purchasing=purchasing.read_invoice_with_ai', 'purchasing=purchasing.receive',
                 'purchasing=purchasing.record_order_news', 'purchasing=purchasing.view_dashboard', 'purchasing=purchasing.view_invoices',
                 'purchasing=purchasing.view_orders', 'purchasing=purchasing.view_payments', 'purchasing=purchasing.view_price_lists',
                 'purchasing=purchasing.view_suppliers', 'restaurant_manager=purchasing.create_orders', 'restaurant_manager=purchasing.receive',
@@ -143,7 +143,7 @@ select is((select array_agg(r.code || '=' || p.code order by r.code, p.code)
                 'restaurant_manager=purchasing.view_orders', 'restaurant_manager=purchasing.view_payments', 'restaurant_manager=purchasing.view_price_lists',
                 'restaurant_manager=purchasing.view_suppliers', 'superadmin=purchasing.approve_invoices', 'superadmin=purchasing.approve_orders',
                 'superadmin=purchasing.create_orders', 'superadmin=purchasing.manage_invoices', 'superadmin=purchasing.manage_price_lists',
-                'superadmin=purchasing.manage_suppliers', 'superadmin=purchasing.pay', 'superadmin=purchasing.pay_observed', 'superadmin=purchasing.receive',
+                'superadmin=purchasing.manage_suppliers', 'superadmin=purchasing.pay', 'superadmin=purchasing.pay_observed', 'superadmin=purchasing.read_invoice_with_ai', 'superadmin=purchasing.receive',
                 'superadmin=purchasing.record_order_news', 'superadmin=purchasing.view_dashboard', 'superadmin=purchasing.view_invoices',
                 'superadmin=purchasing.view_orders', 'superadmin=purchasing.view_payments', 'superadmin=purchasing.view_price_lists',
                 'superadmin=purchasing.view_suppliers'],
