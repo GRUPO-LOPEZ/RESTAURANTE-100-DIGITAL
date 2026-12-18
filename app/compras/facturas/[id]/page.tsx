@@ -150,7 +150,7 @@ async function Meta({ params }: { params: PageProps<"/compras/facturas/[id]">["p
         </Badge>
       ) : null}
       {reading && !reading.confirmed && reading.review.length > 0 ? (
-        <InfoTip label="lo que hay que revisar de la lectura">
+        <InfoTip label="lo que hay que revisar de la lectura" className="desk:size-8">
           <ul className="flex flex-col gap-1">
             {reading.review.map((r) => (
               <li key={`${r.campo}-${r.motivo}`}>{r.motivo}</li>

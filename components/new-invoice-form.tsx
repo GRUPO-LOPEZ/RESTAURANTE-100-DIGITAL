@@ -74,6 +74,10 @@ export function NewInvoiceForm({
   // La foto se achica en el navegador y viaja con el formulario (la acción la sube después de crear la factura).
   async function choose(file: File | null) {
     setPhotoNote("");
+    // Otra foto, otra lectura: la anterior ya no corresponde.
+    setLectura({ status: "idle" });
+    form.methods.setValue("proposalId", "");
+    form.methods.setValue("authorization_code", "");
     const input = fileInput.current;
     if (!input) return;
     const box = new DataTransfer();
@@ -121,6 +125,16 @@ export function NewInvoiceForm({
       if (p.cae) set("authorization_code", p.cae);
     });
   }
+
+  // Lo que la persona tiene que mirar: lo que marcó la lectura y lo que no se pudo completar solo.
+  const avisos =
+    lectura.status === "ok"
+      ? [
+          ...lectura.revisar.map((r) => r.motivo),
+          ...(supplierId ? [] : ["No encontramos el proveedor: elegilo vos."]),
+          ...(String(form.methods.watch("number") ?? "") ? [] : ["Falta el número."]),
+        ]
+      : [];
 
   const received = (o: InvoiceableOrder) =>
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
@@ -254,24 +268,33 @@ export function NewInvoiceForm({
         {photoNote ? <Notice status="bad">{photoNote}</Notice> : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={readWithAi} disabled={reading}>
-            {reading ? "Leyendo… puede tardar hasta un minuto" : "Leer con la IA"}
+            {reading ? "Leyendo…" : "Leer con la IA"}
           </Button>
           <span className="text-sm text-ink-muted">
-            Opcional: completa los datos de la foto. Los revisás antes de crear.
+            {reading
+              ? "Puede tardar hasta un minuto."
+              : "Opcional: completa los datos de la foto. Los revisás antes de crear."}
           </span>
         </div>
-        {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
-        {lectura.status === "ok" ? (
-          <Notice status={lectura.revisar.length > 0 ? "warn" : "ok"}>
-            {lectura.revisar.length > 0
-              ? `La leyó la IA. Revisá antes de crear: ${lectura.revisar.map((r) => r.motivo).join(" ")}`
-              : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
-          </Notice>
-        ) : null}
+        <div aria-live="polite">
+          {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
+          {lectura.status === "ok" ? (
+            <Notice status={avisos.length > 0 ? "warn" : "ok"}>
+              {avisos.length > 0
+                ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
+                : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
+            </Notice>
+          ) : null}
+        </div>
       </div>
-      <p className="text-sm text-ink-muted">
-        La fecha arranca en hoy. La fecha del papel, el CAE y los totales se completan en la ficha.
-      </p>
+      {lectura.status === "ok" ? (
+        <p className="text-sm text-ink-muted">Los totales se completan en la ficha.</p>
+      ) : (
+        <p className="text-sm text-ink-muted">
+          La fecha arranca en hoy. La fecha del papel, el CAE y los totales se completan en la
+          ficha.
+        </p>
+      )}
       <FormNotice state={form.state} />
       <Button type="submit" disabled={form.pending} className="w-full sm:w-auto sm:self-end">
         {form.pending ? "Creando…" : "Crear y abrir la factura"}
