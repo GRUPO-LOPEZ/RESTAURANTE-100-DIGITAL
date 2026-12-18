@@ -25,6 +25,7 @@
       "imprimir-varias-recetas.spec.ts",
       "iva-claro.spec.ts",
       "layout.spec.ts",
+      "lector-de-facturas.spec.ts",
       "listas-de-precios.spec.ts",
       "materias-primas.spec.ts",
       "orden-de-compra-imprimir.spec.ts",

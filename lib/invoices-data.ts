@@ -467,3 +467,30 @@ export async function getPriceOrigins(priceRecordIds: string[]): Promise<Map<str
     ]),
   );
 }
+
+// Lo que leyó la IA de esta factura (ADR-0087): solo lo ve quien pidió la lectura. Sin lectura, null. La lista «revisar»
+// son los controles con cuentas de la función (qué no se leyó o no cierra), no una opinión de la IA.
+const aiReadingSchema = z.object({
+  result: z.string(),
+  status: z.enum(["proposed", "draft_created", "confirmed"]).optional(),
+  review: z
+    .array(z.object({ campo: z.string(), motivo: z.string() }))
+    .nullable()
+    .optional(),
+});
+
+export type InvoiceAiReading = {
+  confirmed: boolean;
+  review: { campo: string; motivo: string }[];
+};
+
+export async function getInvoiceAiReading(invoiceId: string): Promise<InvoiceAiReading | null> {
+  const db = await createClient();
+  const { data, error } = await db
+    .schema("purchasing")
+    .rpc("ai_invoice_reading", { p_invoice_id: invoiceId });
+  if (error) return null;
+  const parsed = aiReadingSchema.safeParse(data);
+  if (!parsed.success || parsed.data.result !== "ok") return null;
+  return { confirmed: parsed.data.status === "confirmed", review: parsed.data.review ?? [] };
+}

@@ -44,7 +44,7 @@ import {
   type CheckRow,
   type InvoiceCheckKind,
 } from "@/lib/invoices";
-import { getInvoiceDetail, type InvoiceDetail } from "@/lib/invoices-data";
+import { getInvoiceAiReading, getInvoiceDetail, type InvoiceDetail } from "@/lib/invoices-data";
 import { METHOD_LABELS } from "@/lib/payments";
 import { getInvoicePayments, type InvoicePayments } from "@/lib/payments-data";
 import { formatMoney } from "@/lib/money";
@@ -133,12 +133,31 @@ async function Meta({ params }: { params: PageProps<"/compras/facturas/[id]">["p
   const inv = await load(params);
   if (!inv) return null;
   const state = INVOICE_STATUS[inv.status];
+  const reading = await getInvoiceAiReading(inv.id);
   return (
     <>
       <span className="text-sm text-ink-muted tabular-nums">
         {[inv.supplierName, inv.restaurantName, shortDate(inv.issuedOn)].join(" · ")}
       </span>
       <Badge status={state.status}>{state.label}</Badge>
+      {reading ? (
+        <Badge status={reading.confirmed || reading.review.length === 0 ? "info" : "warn"}>
+          {reading.confirmed
+            ? "La leyó la IA · revisada"
+            : reading.review.length > 0
+              ? `La leyó la IA · quedan ${reading.review.length} por revisar`
+              : "La leyó la IA"}
+        </Badge>
+      ) : null}
+      {reading && !reading.confirmed && reading.review.length > 0 ? (
+        <InfoTip label="lo que hay que revisar de la lectura" className="desk:size-8">
+          <ul className="flex flex-col gap-1">
+            {reading.review.map((r) => (
+              <li key={`${r.campo}-${r.motivo}`}>{r.motivo}</li>
+            ))}
+          </ul>
+        </InfoTip>
+      ) : null}
     </>
   );
 }
