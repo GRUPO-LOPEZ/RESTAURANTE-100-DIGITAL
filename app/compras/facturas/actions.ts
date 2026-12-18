@@ -85,6 +85,14 @@ export async function createInvoiceAction(
   if (state.status !== "ok") return state;
   const created = z.object({ invoice_id: z.string() }).safeParse(data);
   if (!created.success) return { status: "bad", message: "No pudimos cargar la factura." };
+  // Si el alta salió de una lectura con IA, se une la propuesta a la factura (solo quien la pidió puede). Si no se puede,
+  // la factura igual queda cargada: la persona ya revisó los datos en el formulario.
+  const proposal = uuid.safeParse(formData.get("proposalId"));
+  if (proposal.success)
+    await supabase.schema("purchasing").rpc("ai_link_invoice", {
+      p_proposal_id: proposal.data,
+      p_invoice_id: created.data.invoice_id,
+    });
   // La foto del alta, si vino. La factura ya está creada: si la foto no se pudo guardar, se avisa en la ficha.
   const entry = formData.get("file");
   let notice = "creada";
