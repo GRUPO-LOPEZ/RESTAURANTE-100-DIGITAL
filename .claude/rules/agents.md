@@ -19,3 +19,5 @@
 | Dirección  | Todo reporting                   | Resumen ejecutivo para Soy               |
 
 **Los agentes se construyen recién en la Fase 5**, cuando los datos que leen ya son confiables. Antes de eso no se crea código de agentes.
+
+**Única excepción (ADR-0087):** el lector de facturas se adelanta como prueba. Lee la foto o el PDF y propone los datos; la persona confirma. Escribe solo en `ai`, su clave vive en la función de servidor y cada corrida queda en `ai.agent_runs`.

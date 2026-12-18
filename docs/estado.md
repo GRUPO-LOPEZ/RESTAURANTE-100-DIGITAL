@@ -60,7 +60,7 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 - **Siguen:**
   - M9. M10 (importar el recetario con precios, ADR-0098) está hecho en la rama `feat/importar-precios-del-recetario` y falta ver el PR; queda pendiente «enseñarle las columnas» con los Excel de Ragú y Padella;
   - C2 a C7 y PC1 a PC3;
-  - C1, facturas con IA: el ADR-0087 (rama `docs/ia-facturas-adr`) espera la charla con Imanol.
+  - C1, facturas con IA: ADR-0087 aceptada; el código va en tres PR (base, función, pantalla).
 - **Después de publicar,** Soy repite e05 y e08 en staging (prueba 3 de la regla 1).
 
 ## Bloqueado o esperando a alguien
@@ -69,7 +69,7 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 - **TapTapChef (A6):** la clave y `SYNC_SECRET` están cargadas en producción. Falta Vault (`sales_sync_secret`, `sales_sync_url`) cuando se publique.
 - **Correo por local (P5):** al publicar, Soy carga el correo principal. Después se borran los secretos `SMTP_*` y se publica `mail-check`.
 - **Correo de salida en staging (contraseña de aplicación de Gmail):** lo resuelve **Joaco con Soy**, no Soy solo. Hasta que se cargue (SMTP y Vault de ADR-0072), los pedidos de lista quedan «en cola» en staging.
-- **Facturas con IA (C1, P4, punto 6 de M3):** la charla con **Imanol** tiene que hacerse **el lunes**. Soy quiere saber qué modelo, cuánto sale por factura y adónde viajan los datos. **No se escribe código de esto hasta esa charla** (ADR-0087, rama `docs/ia-facturas-adr`).
+- **Facturas con IA (C1):** Imanol contestó y mandó el paquete. **ADR-0087 aceptada el 2026-12-18**: Sonnet 5.5 (unos US$0,02 por factura), datos a EE. UU., prueba con facturas inventadas. Orden: base (`ai.agent_runs`, `ai.agent_proposals`, tope diario), función `leer-factura`, pantalla en el alta. **Faltan de otras personas:** Soy abre la cuenta de la API con límite mensual; Joaco carga la clave en los secretos de staging; Soy consulta con su contador si pueden ir facturas reales. ARCA queda afuera hasta que Imanol pase lo suyo.
 
 ## Respuestas de Soy (2026-12-14)
 

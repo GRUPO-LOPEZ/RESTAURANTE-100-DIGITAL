@@ -1,81 +1,77 @@
-# ADR-0087: Lectura con IA de facturas, remitos y constancias de ARCA (prueba adelantada del agente de facturas)
+# ADR-0087: Lectura con IA de facturas (prueba adelantada del agente de facturas)
 
-- **Fecha:** 2026-12-09
-- **Estado:** propuesto. Falta la charla con Imanol (modelo, costo por documento y adónde viajan los datos) y la aprobación de Joaco. **No se escribe código antes.**
+- **Fecha:** 2026-12-09. Aceptada el 2026-12-18 (Joaco), con lo que contestó Imanol y con el paquete que mandó.
+- **Estado:** aceptada. El código se escribe con este ADR, en este orden: base, función de servidor, pantalla.
 - **Pedido:** C1 y P4 de `docs/prompts/2026-12-08-revision-staging-soy.md`.
+- **Alcance de ahora:** **solo facturas de proveedores.** Los remitos de Recepción y la constancia de ARCA (P4) quedan para después, cuando las facturas midan bien.
 
 ## Contexto
 
 - `.claude/rules/agents.md` deja los agentes para la Fase 5, cuando los datos que leen ya son confiables.
 - Soy pide adelantar uno, **solo como prueba**: subir una factura en foto o PDF y que una IA complete los datos.
-  - Lo mismo para los remitos de Recepción.
-  - Lo mismo para la constancia de ARCA de una razón social o de un proveedor (P4, primera etapa).
-- **Lo que hay hoy:**
-  - la lectura de PDF de facturas y listas (A2 y A3, `pdfjs-dist`) solo saca el texto de los PDF que lo tienen;
-  - con una foto o un PDF escaneado no lee nada;
-  - el esquema `ai` existe, pero solo con `ai.integration_permissions` (estructura, sin uso).
-- **La segunda etapa del P4** es validar con el padrón de ARCA que el CUIT esté activo. Necesita el certificado digital de ARCA. Se decide aparte, también con Imanol.
+- **Lo que hay hoy:** la lectura de PDF de facturas y listas (A2 y A3, `pdfjs-dist`) solo saca el texto de los PDF que lo tienen. Con una foto o un PDF escaneado no lee nada. El esquema `ai` existe, pero solo con `ai.integration_permissions` (estructura, sin uso).
+- **Imanol** entregó un paquete con la función de servidor, el formato fijo de lo que se lee, los controles con cuentas (sin IA), el validador de CUIT y un tope diario, con pruebas propias. Está en una carpeta aparte, fuera del repositorio. De ahí sale la copia adaptada.
 
 ## Opciones
 
-1. **Esperar a la Fase 5.** Es lo más seguro, pero Soy lo quiere probar ahora.
-2. **Un OCR** (reconocimiento de texto) con reglas por proveedor. Es frágil con formatos nuevos, y Soy pidió explícitamente un modelo de IA, no un OCR.
-3. **Un modelo de IA que lee la imagen o el PDF y devuelve los datos estructurados** (recomendada), con las reglas de los agentes intactas: la IA propone y la persona decide.
+1. **Esperar a la Fase 5.** Lo más seguro, pero Soy lo quiere probar ahora.
+2. **Un OCR con reglas por proveedor.** Es frágil con formatos nuevos y Soy pidió un modelo de IA.
+3. **Un modelo de IA que lee la imagen o el PDF y devuelve los datos con un formato fijo** (elegida), con las reglas de los agentes intactas: la IA propone y la persona decide.
 
-## Decisión propuesta: opción 3
+## Decisión: opción 3
 
 ### Cómo funciona
 
-1. Se sube la foto o el PDF con el botón propio («Subir foto o PDF»). El archivo va a Storage, en un depósito privado.
-2. **Una función de servidor** (Edge Function) manda el archivo al modelo. La clave del modelo vive solo ahí: nunca llega al navegador ni al repositorio.
-3. **El modelo devuelve datos con un formato fijo:** emisor, CUIT, tipo y número, fecha, renglones, alícuotas y totales. Cada dato viene con su nivel de confianza.
-4. **Pantalla partida (C2):** la foto a la izquierda y lo que leyó a la derecha.
-   - Cada dato dudoso dice «Revisar», con palabra.
-   - El sistema controla solo lo que se puede verificar: el dígito del CUIT y que los renglones sumen el total.
-5. **Nada se guarda hasta que la persona confirma.**
-   - Lo leído es una **propuesta** en `ai.agent_proposals`, con el valor leído, el corregido y la fuente (el archivo).
-   - Confirmar crea la factura por el camino de siempre, con su motivo y su auditoría.
-   - Siempre se puede corregir, aprobar o cargar todo a mano.
+1. En «+ Nueva factura» (el alta, no la factura abierta) se sube la foto o el PDF con el botón propio «Subir foto o PDF». Una foto hasta 7 MB, hasta 10 archivos y 15 MB en total. Varias fotos son las páginas de una misma factura, en orden.
+2. **Una función de servidor** (Edge Function `leer-factura`, con la verificación de sesión prendida) manda el archivo al modelo. La clave vive solo ahí: nunca llega al navegador, al repositorio ni a los registros.
+3. **El modelo devuelve datos con un formato fijo:** emisor, CUIT, tipo y número, fechas, renglones, alícuotas y totales, más una lista de dudas.
+4. **El sistema controla lo que se puede verificar con cuentas, sin IA:** dígito del CUIT, fecha futura, vencimiento anterior a la emisión y que los renglones sumen el total. De ahí sale la lista «Revisar».
+5. **Nada oficial se guarda hasta que la persona confirma.**
+   - La lectura crea un **borrador** de factura y una **propuesta** en `ai.agent_proposals`.
+   - El archivo va al depósito privado `purchasing-documents` recién al crear el borrador, nunca antes.
+   - La factura abierta (pantalla partida) muestra la foto a la izquierda y los datos a la derecha, con el chip «La leyó la IA» y «Revisar» en cada dato dudoso.
+   - Al guardar se recalculan los totales en el servidor y la base rechaza la factura repetida (CUIT, tipo, letra, punto de venta y número).
+   - Siempre se puede corregir o cargar todo a mano. Si la lectura falla, se sigue a mano.
+
+### Qué modelo y cuánto cuesta (dato de Imanol)
+
+- **Claude Sonnet 5.5** (`claude-sonnet-5-5`): unos US$0,02 por factura. 500 al mes son unos 10 USD y 1.000 son unos 20 USD.
+- **Claude Haiku 5.5** (`claude-haiku-5-5`) cuesta unas 20 veces menos, pero una vez confundió el vencimiento del pago con el del CAE. Se cambia con la variable `LECTOR_MODELO`, sin tocar código, solo si la medición lo permite.
+- Antes de prender en producción: **20 a 30 facturas** medidas con el comando `medir` y repetidas con Haiku. Se anota acá el acierto, el costo y el tiempo.
+
+### Adónde viajan los datos
+
+- Al servicio de la API de Anthropic, en **EE. UU.**. Con `LECTOR_REGION=us` se procesa solo en EE. UU. (cuesta un 10 % más).
+- Por defecto, Anthropic no entrena con lo que llega por la API y lo borra a los 30 días, salvo obligación legal.
+- **Facturas reales:** que el CUIT y los importes salgan del país lo tienen que consultar Soy y su contador o abogado. **Hasta entonces, la prueba es con facturas inventadas** (regla 1 de Soy, ADR-0081). Nunca van facturas reales a GitHub ni a staging.
+
+### La cuenta y la clave
+
+- La cuenta de la API (platform.claude.com) es **de Soy, a su nombre y con su tarjeta**, con pago por uso y **un límite de gasto mensual puesto**.
+- La clave es una por ambiente (staging y producción distintas) y vive en los secretos de la función. **Nunca por el chat, el repositorio ni un archivo del repositorio.** Solo una persona la carga.
+- Hay un **tope diario** de lecturas (200 por defecto, `LECTOR_TOPE_DIARIO`), que cuenta la base. Si se pasa, el lector responde que llegó al tope y se carga a mano.
 
 ### Reglas de los agentes que se mantienen
 
-- **Cuenta técnica propia** en `core.service_accounts`, con permisos mínimos.
-- **Cada corrida queda en `ai.agent_runs`:** modelo y versión, quién la pidió, archivo, resultado, duración, tokens, costo y errores.
-- **Escribe solo en `ai`.** Nunca en `audit`, `core` ni `purchasing`: lo oficial lo escribe la persona al confirmar.
+- **Cuenta técnica propia** del agente, con permisos mínimos.
+- **Cada corrida queda en `ai.agent_runs`:** modelo, quién la pidió, local, resultado, duración, tokens, costo y error corto. **Nunca el contenido de la factura.**
+- **El agente escribe solo en `ai`.** Nunca en `audit`, `core` ni `purchasing`: lo oficial lo escribe la persona al confirmar, por el camino de siempre, con su motivo y su auditoría.
+- **Un permiso nuevo**, `purchasing.read_invoice_with_ai`, lo tienen los mismos roles que cargan facturas. La base lo valida, no la pantalla.
 
 ### Aprender y medir
 
-- **Cada corrección queda como ejemplo de ese proveedor.** Con eso, las próximas lecturas de ese proveedor llevan ejemplos.
-- **Porcentaje de acierto por proveedor y por dato:** se calcula comparando lo leído con lo confirmado.
-- **Revisar menos** se habla recién con, por ejemplo, 95 % de acierto en 20 facturas seguidas.
-- **Modelo:** se arranca con uno capaz y se pasa a uno más barato cuando los números lo permitan. Lo deciden Joaco e Imanol con la medición.
+- Cada propuesta guarda qué campos corrigió la persona (`corrected_fields`). Con eso se calcula el **acierto por proveedor y por dato**.
+- «Revisar menos» se habla recién con, por ejemplo, 95 % de acierto en 20 facturas seguidas.
 
-### Datos reales
+## Lo que queda afuera
 
-- La prueba arranca con **facturas inventadas** (regla 1 de Soy, ADR-0081).
-- Las reales van **solo** a un depósito privado de producción, cuando el sistema se cierre con la revisión de seguridad completa.
-- **Nunca** van a GitHub ni a staging.
-
-## A confirmar con Imanol (con copia a Soy)
-
-1. **Modelo:** cuál recomienda (el que usa en Pollo Cocido) y si lee fotos y PDF escaneados directamente.
-2. **Costo:** cuánto sale por factura típica (una o dos páginas) y por constancia de ARCA.
-3. **Adónde viajan los datos:**
-   - en qué región se procesan;
-   - si el proveedor del modelo guarda los archivos o los usa para entrenar;
-   - qué acuerdo de datos hay.
-4. **Cuenta y clave:**
-   - a nombre de quién va la cuenta del modelo (todas las cuentas van a nombre de Soy);
-   - con qué límite de gasto mensual;
-   - en qué secretos de Supabase vive la clave (desarrollo, staging y producción, separadas).
-5. **ARCA, segunda etapa:**
-   - el certificado digital para consultar el padrón: quién lo tramita;
-   - dónde se guarda (Vault);
-   - qué servicio web de ARCA conviene usar.
+- **ARCA** (leer la constancia, validar el CUIT en el padrón, `ws_sr_constancia_inscripcion` y `WSCDC`): Imanol lo pasa cuando lo tenga. **No se desarrolla por cuenta propia.** El validador de CUIT del paquete solo mira el dígito verificador.
+- **Remitos y constancias:** después de medir las facturas.
 
 ## Consecuencias
 
 - `.claude/rules/agents.md` suma una excepción: el agente de facturas se adelanta como prueba, con este ADR. Los demás agentes siguen en la Fase 5.
-- **Base:** se crean `ai.agent_runs` y `ai.agent_proposals`, con RLS, auditoría y pgTAP, antes de cualquier pantalla.
-- **Costo nuevo por documento:** se mide desde el primer día (`ai.agent_runs`) y se muestra en el panel de control.
-- **Stack:** el modelo es una tecnología nueva. Este ADR es su justificación por escrito y necesita la aprobación de Joaco.
+- **Base:** se crean `ai.agent_runs`, `ai.agent_proposals` y el contador del tope diario, con RLS, auditoría y pgTAP, antes de cualquier pantalla.
+- **Costo nuevo por documento:** se mide desde el primer día en `ai.agent_runs`.
+- **Stack:** el modelo (el SDK `@anthropic-ai/sdk`, versión fija) es una tecnología nueva. Este ADR es su justificación por escrito y la aprobación de Joaco.
+- **Las pruebas automáticas nunca llaman a la API de verdad:** usan un modelo de mentira. La medición con el modelo real la corre una persona con su clave.
