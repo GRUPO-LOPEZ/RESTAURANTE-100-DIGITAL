@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { createInvoiceAction } from "@/app/compras/facturas/actions";
+import { readInvoiceAction, type LecturaState } from "@/app/compras/facturas/lector";
 import { FormNotice } from "@/components/form-notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/invoices";
 import type { InvoiceableOrder } from "@/lib/invoices-data";
 import { prepareUpload, uploadMessage } from "@/lib/photos";
+import { normalizeCuit } from "@/lib/suppliers";
 
 // Alta corta de una factura (ADR-0058; criterios 3 y 11 de Soy, ADR-0070): un modal sin scroll con el proveedor, el
 // comprobante (los tres de siempre como botones y «Otro»), el punto de venta y el número, y la foto si está a mano. La
@@ -47,6 +49,8 @@ export function NewInvoiceForm({
   const [photoNote, setPhotoNote] = useState("");
   // Si la foto no sirve, el botón vuelve a «Subir foto o PDF»: que no muestre un archivo que no va a viajar.
   const [uploadKey, setUploadKey] = useState(0);
+  const [reading, startReading] = useTransition();
+  const [lectura, setLectura] = useState<LecturaState>({ status: "idle" });
   const supplierId = String(form.methods.watch("supplierId") ?? "");
   const pick = String(form.methods.watch("class_pick") ?? "invoice_a");
   const other = String(form.methods.watch("other_class") ?? "invoice_c");
@@ -86,12 +90,46 @@ export function NewInvoiceForm({
     input.files = box.files;
   }
 
+  // «Leer con la IA» (ADR-0087): manda la foto a la función de servidor y precarga lo que leyó. Se ve y se corrige: la
+  // persona crea la factura recién cuando lo revisó.
+  function readWithAi() {
+    const file = fileInput.current?.files?.[0];
+    if (!file || !place) {
+      setLectura({ status: "bad", message: "Subí primero la foto o el PDF." });
+      return;
+    }
+    const data = new FormData();
+    data.set("restaurantId", place.id);
+    data.set("file", file);
+    startReading(async () => {
+      const r = await readInvoiceAction(data);
+      setLectura(r);
+      if (r.status !== "ok") return;
+      const p = r.propuesta;
+      const set = (name: string, value: string) =>
+        form.methods.setValue(name, value, { shouldDirty: true, shouldValidate: true });
+      set("proposalId", r.proposalId ?? "");
+      const supplier = p.cuit
+        ? suppliers.find((s) => s.taxId && normalizeCuit(s.taxId) === p.cuit)
+        : null;
+      if (supplier) set("supplierId", supplier.id);
+      if (p.letra === "A" || p.letra === "B")
+        set("class_pick", p.letra === "A" ? "invoice_a" : "invoice_b");
+      if (p.punto_venta) set("point_of_sale", String(p.punto_venta).padStart(5, "0"));
+      if (p.numero) set("number", String(p.numero).padStart(8, "0"));
+      if (p.fecha) set("issued_on", p.fecha);
+      if (p.cae) set("authorization_code", p.cae);
+    });
+  }
+
   const received = (o: InvoiceableOrder) =>
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
 
   return (
     <ServerForm form={form} className="flex flex-col gap-4">
       <input type="hidden" name="restaurantId" value={place.id} />
+      <input type="hidden" defaultValue="" {...form.methods.register("proposalId")} />
+      <input type="hidden" defaultValue="" {...form.methods.register("authorization_code")} />
       {/* Registrados: el formulario valida solo lo que conoce. */}
       <input
         type="hidden"
@@ -214,6 +252,22 @@ export function NewInvoiceForm({
           className="hidden"
         />
         {photoNote ? <Notice status="bad">{photoNote}</Notice> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={readWithAi} disabled={reading}>
+            {reading ? "Leyendo… puede tardar hasta un minuto" : "Leer con la IA"}
+          </Button>
+          <span className="text-sm text-ink-muted">
+            Opcional: completa los datos de la foto. Los revisás antes de crear.
+          </span>
+        </div>
+        {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
+        {lectura.status === "ok" ? (
+          <Notice status={lectura.revisar.length > 0 ? "warn" : "ok"}>
+            {lectura.revisar.length > 0
+              ? `La leyó la IA. Revisá antes de crear: ${lectura.revisar.map((r) => r.motivo).join(" ")}`
+              : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
+          </Notice>
+        ) : null}
       </div>
       <p className="text-sm text-ink-muted">
         La fecha arranca en hoy. La fecha del papel, el CAE y los totales se completan en la ficha.
