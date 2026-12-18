@@ -49,7 +49,8 @@
 
 - La cuenta de la API (platform.claude.com) es **de Soy, a su nombre y con su tarjeta**, con pago por uso y **un límite de gasto mensual puesto**.
 - La clave es una por ambiente (staging y producción distintas) y vive en los secretos de la función. **Nunca por el chat, el repositorio ni un archivo del repositorio.** Solo una persona la carga.
-- Hay un **tope diario** de lecturas (200 por defecto, `LECTOR_TOPE_DIARIO`), que cuenta la base. Si se pasa, el lector responde que llegó al tope y se carga a mano.
+- Hay un **tope diario** de lecturas, **fijo en la base** (no se cambia con una variable): 40 por persona y 200 en total por día (hora de Argentina), y como máximo 2 lecturas en curso por persona. Lo cuenta la base, bajo candado, con la sesión de quien lee. Si se pasa, el lector responde que llegó al tope y se carga a mano. Cambiarlo requiere una migración.
+- **Quién cierra la lectura:** solo la función de servidor, con la clave de servidor (`ai_finish_invoice_reading`, ejecutable solo por `service_role`). La propuesta guarda quién la pidió en `requested_by`, porque `created_by` queda nulo bajo la clave de servidor. Unir la propuesta a la factura y confirmarla solo puede hacerlo esa misma persona.
 
 ### Reglas de los agentes que se mantienen
 
