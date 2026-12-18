@@ -259,7 +259,7 @@ export function NewInvoiceForm({
         <Field
           id="fc-nueva-foto"
           label="Foto o PDF de la factura"
-          hint="Opcional: si no, subila en la ficha."
+          hint={canRead ? undefined : "Opcional: si no, subila en la ficha."}
         >
           <FileUpload
             key={uploadKey}
@@ -301,9 +301,7 @@ export function NewInvoiceForm({
           </>
         ) : null}
       </div>
-      {lectura.status === "ok" ? (
-        <p className="text-sm text-ink-muted">Los totales se completan en la ficha.</p>
-      ) : (
+      {lectura.status === "ok" ? null : (
         <p className="text-sm text-ink-muted">
           La fecha arranca en hoy. La fecha del papel, el CAE y los totales se completan en la
           ficha.
