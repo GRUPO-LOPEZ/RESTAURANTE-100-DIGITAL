@@ -431,6 +431,10 @@ verify_jwt = false
 [functions.sync-sales]
 verify_jwt = false
 
+# Lector de facturas con IA (ADR-0087): con la sesión de la persona; el permiso y el tope los decide la base.
+[functions.leer-factura]
+verify_jwt = true
+
 [experimental]
 # Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
 s3_host = "env(S3_HOST)"
