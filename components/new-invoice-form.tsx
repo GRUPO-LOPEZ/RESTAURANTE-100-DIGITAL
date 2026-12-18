@@ -39,10 +39,13 @@ export function NewInvoiceForm({
   place,
   orders,
   suppliers,
+  readWithAi: canRead = false,
 }: {
   place: { id: string; name: string } | null;
   orders: InvoiceableOrder[];
   suppliers: { id: string; name: string; taxId: string | null }[];
+  // Quien no puede leer con IA en este local no ve el botón (la base lo controla igual).
+  readWithAi?: boolean;
 }) {
   const form = useServerForm({ schema: "invoiceNew", action: createInvoiceAction });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -273,26 +276,30 @@ export function NewInvoiceForm({
           className="hidden"
         />
         {photoNote ? <Notice status="bad">{photoNote}</Notice> : null}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" onClick={readWithAi} disabled={reading}>
-            {reading ? "Leyendo…" : "Leer con la IA"}
-          </Button>
-          <span className="text-sm text-ink-muted">
-            {reading
-              ? "Puede tardar hasta un minuto."
-              : "Opcional: completa los datos de la foto. Los revisás antes de crear."}
-          </span>
-        </div>
-        <div aria-live="polite">
-          {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
-          {lectura.status === "ok" ? (
-            <Notice status={avisos.length > 0 ? "warn" : "ok"}>
-              {avisos.length > 0
-                ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
-                : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
-            </Notice>
-          ) : null}
-        </div>
+        {canRead ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" onClick={readWithAi} disabled={reading}>
+                {reading ? "Leyendo…" : "Leer con la IA"}
+              </Button>
+              <span className="text-sm text-ink-muted">
+                {reading
+                  ? "Puede tardar hasta un minuto."
+                  : "Opcional: completa los datos de la foto. Los revisás antes de crear."}
+              </span>
+            </div>
+            <div aria-live="polite">
+              {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
+              {lectura.status === "ok" ? (
+                <Notice status={avisos.length > 0 ? "warn" : "ok"}>
+                  {avisos.length > 0
+                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
+                    : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
+                </Notice>
+              ) : null}
+            </div>
+          </>
+        ) : null}
       </div>
       {lectura.status === "ok" ? (
         <p className="text-sm text-ink-muted">Los totales se completan en la ficha.</p>

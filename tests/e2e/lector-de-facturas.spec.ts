@@ -62,6 +62,28 @@ test.describe("en la computadora", () => {
     await expect(dialog.getByLabel("Número", { exact: true })).toHaveValue("00001234");
     await axe(page);
 
+    // Con la lectura hecha y su aviso, el modal sigue sin scroll en las cuatro pantallas (criterio 4 de Soy).
+    for (const [width, height] of [
+      [1440, 900],
+      [1600, 900],
+      [1715, 843],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const overflow = await dialog.evaluate((el) => {
+        const scroller = [el, ...Array.from(el.querySelectorAll<HTMLElement>("*"))].find(
+          (n) =>
+            n.scrollHeight > n.clientHeight + 1 &&
+            /(auto|scroll)/.test(getComputedStyle(n).overflowY),
+        );
+        return scroller
+          ? scroller.tagName + " " + scroller.scrollHeight + ">" + scroller.clientHeight
+          : "";
+      });
+      expect(overflow, `modal con scroll en ${width}×${height}`).toBe("");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     await dialog.getByLabel("Número", { exact: true }).fill(number);
     await dialog.getByRole("button", { name: "Crear y abrir la factura" }).click();
 
