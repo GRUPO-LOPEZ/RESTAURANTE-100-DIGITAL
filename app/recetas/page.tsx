@@ -177,17 +177,14 @@ async function Recipes({ searchParams }: { searchParams: PageProps<"/recetas">["
   const { rows } = listed;
   const total = firstList && !rubro && countFromTabs ? (counts[tabIndex] ?? 0) : listed.total;
   const costPlace = menus.costs ? costResolved.place : null;
-  const costs: Record<string, RecipeCost> | null = costPlace
-    ? Object.fromEntries(
-        await getCostsByRecipe(
-          costPlace.id,
-          rows.map((r) => r.id),
-        ),
-      )
-    : null;
-
-  // Los errores que impiden publicar el borrador de cada receta de esta página (solo las que la sesión trabaja).
-  const issues = await getIssueSummary(rows.map((r) => r.id));
+  // Los costos y los errores que impiden publicar (de las recetas de esta página, y solo las que la sesión trabaja) se
+  // piden a la vez: en serie, la pantalla esperaba dos veces (tope de 1 s, tests/e2e/velocidad.spec.ts).
+  const ids = rows.map((r) => r.id);
+  const [costRows, issues] = await Promise.all([
+    costPlace ? getCostsByRecipe(costPlace.id, ids) : null,
+    getIssueSummary(ids),
+  ]);
+  const costs: Record<string, RecipeCost> | null = costRows ? Object.fromEntries(costRows) : null;
   const remove = (key: string) => listHref(PATH, params, { [key]: undefined, pagina: undefined });
   const active = [
     filter.search ? { label: `Buscar: «${filter.search}»`, removeHref: remove("q") } : null,
