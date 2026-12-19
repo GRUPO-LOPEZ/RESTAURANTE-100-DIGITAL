@@ -39,10 +39,13 @@ export function NewInvoiceForm({
   place,
   orders,
   suppliers,
+  readWithAi: canRead = false,
 }: {
   place: { id: string; name: string } | null;
   orders: InvoiceableOrder[];
   suppliers: { id: string; name: string; taxId: string | null }[];
+  // Quien no puede leer con IA en este local no ve el botón (la base lo controla igual).
+  readWithAi?: boolean;
 }) {
   const form = useServerForm({ schema: "invoiceNew", action: createInvoiceAction });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -253,17 +256,24 @@ export function NewInvoiceForm({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Field
-          id="fc-nueva-foto"
-          label="Foto o PDF de la factura"
-          hint="Opcional: si no, subila en la ficha."
-        >
-          <FileUpload
-            key={uploadKey}
-            accept="image/*,application/pdf"
-            onFile={(f) => void choose(f)}
-          />
-        </Field>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field
+            id="fc-nueva-foto"
+            label="Foto o PDF de la factura"
+            hint={canRead ? undefined : "Opcional: si no, subila en la ficha."}
+          >
+            <FileUpload
+              key={uploadKey}
+              accept="image/*,application/pdf"
+              onFile={(f) => void choose(f)}
+            />
+          </Field>
+          {canRead ? (
+            <Button type="button" variant="outline" onClick={readWithAi} disabled={reading}>
+              {reading ? "Leyendo…" : "Leer con la IA"}
+            </Button>
+          ) : null}
+        </div>
         <input
           ref={fileInput}
           type="file"
@@ -273,30 +283,25 @@ export function NewInvoiceForm({
           className="hidden"
         />
         {photoNote ? <Notice status="bad">{photoNote}</Notice> : null}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" onClick={readWithAi} disabled={reading}>
-            {reading ? "Leyendo…" : "Leer con la IA"}
-          </Button>
-          <span className="text-sm text-ink-muted">
-            {reading
-              ? "Puede tardar hasta un minuto."
-              : "Opcional: completa los datos de la foto. Los revisás antes de crear."}
-          </span>
-        </div>
-        <div aria-live="polite">
-          {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
-          {lectura.status === "ok" ? (
-            <Notice status={avisos.length > 0 ? "warn" : "ok"}>
-              {avisos.length > 0
-                ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
-                : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
-            </Notice>
-          ) : null}
-        </div>
+        {canRead ? (
+          <>
+            <div aria-live="polite">
+              {reading ? (
+                <p className="text-sm text-ink-muted">Leyendo… puede tardar hasta un minuto.</p>
+              ) : null}
+              {lectura.status === "bad" ? <Notice status="bad">{lectura.message}</Notice> : null}
+              {lectura.status === "ok" ? (
+                <Notice status={avisos.length > 0 ? "warn" : "ok"}>
+                  {avisos.length > 0
+                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
+                    : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
+                </Notice>
+              ) : null}
+            </div>
+          </>
+        ) : null}
       </div>
-      {lectura.status === "ok" ? (
-        <p className="text-sm text-ink-muted">Los totales se completan en la ficha.</p>
-      ) : (
+      {lectura.status === "ok" ? null : (
         <p className="text-sm text-ink-muted">
           La fecha arranca en hoy. La fecha del papel, el CAE y los totales se completan en la
           ficha.

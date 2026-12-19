@@ -479,6 +479,16 @@ const aiReadingSchema = z.object({
     .optional(),
 });
 
+// ¿Puede leer facturas con IA en este local? Solo muestra u oculta el botón: el permiso lo vuelve a controlar la base.
+export async function canReadInvoicesWithAi(restaurantId: string): Promise<boolean> {
+  const db = await createClient();
+  const { data, error } = await db.schema("core").rpc("has_permission", {
+    p_permission: "purchasing.read_invoice_with_ai",
+    p_restaurant_id: restaurantId,
+  });
+  return !error && data === true;
+}
+
 export type InvoiceAiReading = {
   confirmed: boolean;
   review: { campo: string; motivo: string }[];

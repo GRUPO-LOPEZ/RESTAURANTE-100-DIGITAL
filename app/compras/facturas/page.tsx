@@ -46,6 +46,7 @@ import {
   getInvoiceDetail,
   getInvoiceSummary,
   getInvoiceSuppliers,
+  canReadInvoicesWithAi,
   getInvoiceableOrders,
   getInvoices,
   type InvoiceDetail,
@@ -101,6 +102,7 @@ async function Actions({
   const [orders, suppliers] = place
     ? await Promise.all([getInvoiceableOrders(place.id), getInvoiceSuppliers()])
     : [[], []];
+  const readWithAi = place ? await canReadInvoicesWithAi(place.id) : false;
   return (
     <CreateModal
       href={place ? `/compras/facturas/nueva?local=${place.id}` : "/compras/facturas/nueva"}
@@ -112,7 +114,7 @@ async function Actions({
           : "Las facturas se cargan de a un local."
       }
     >
-      <NewInvoiceForm place={place} orders={orders} suppliers={suppliers} />
+      <NewInvoiceForm place={place} orders={orders} suppliers={suppliers} readWithAi={readWithAi} />
     </CreateModal>
   );
 }

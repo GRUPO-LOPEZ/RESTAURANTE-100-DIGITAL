@@ -7,7 +7,11 @@ import { PlacePrompt } from "@/components/place-prompt";
 import { EmptyState } from "@/components/ui/states";
 import { requireMenu } from "@/lib/auth/session";
 import { first } from "@/lib/data";
-import { getInvoiceSuppliers, getInvoiceableOrders } from "@/lib/invoices-data";
+import {
+  canReadInvoicesWithAi,
+  getInvoiceSuppliers,
+  getInvoiceableOrders,
+} from "@/lib/invoices-data";
 import { resolveOrderPlace } from "@/lib/purchase-orders-data";
 
 // Nueva factura (ADR-0058): la misma alta corta del modal del listado, como página (sin JavaScript, o abierta en otra
@@ -43,9 +47,10 @@ async function Form({
   );
   if (places.length === 0) return <EmptyState title="No tenés locales donde cargar facturas." />;
   if (!place) return <PlacePrompt title="Las facturas se cargan de a un local." places={places} />;
-  const [orders, suppliers] = await Promise.all([
+  const [orders, suppliers, readWithAi] = await Promise.all([
     getInvoiceableOrders(place.id),
     getInvoiceSuppliers(),
+    canReadInvoicesWithAi(place.id),
   ]);
   return (
     <div className="flex max-w-xl flex-col gap-4">
@@ -53,7 +58,7 @@ async function Form({
         En <span className="font-medium text-ink">{place.name}</span>. Las líneas salen de lo
         recibido en las órdenes que elijas; después la ajustás al papel en su ficha.
       </p>
-      <NewInvoiceForm place={place} orders={orders} suppliers={suppliers} />
+      <NewInvoiceForm place={place} orders={orders} suppliers={suppliers} readWithAi={readWithAi} />
     </div>
   );
 }
