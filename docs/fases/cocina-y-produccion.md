@@ -1,6 +1,6 @@
 # Módulo Cocina y Producción: decisiones y alcance adaptado
 
-> Borrador en preparación (2026-12-04). **Todavía no va a Joaco**: Joaco sigue con Precios y Carta.
+> Decisiones del 2026-12-04 al 2026-12-09. **Va a Joaco desde el 2026-12-28**, con los prompts de `docs/prompts/2026-12-09-cocina-y-produccion.md`.
 > El documento original de Soy está en [cocina-y-produccion-original.md](cocina-y-produccion-original.md). Este archivo lo adapta al sistema real: Next.js + Supabase, nombres en inglés por esquema, roles y tablas que ya existen, criterios de pantalla de Soy y ADR-0036.
 
 ## Decisiones de Soy
@@ -36,6 +36,7 @@
 - **M7, sin conexión:** cartel rojo «Sin conexión» en la pantalla de cocina. Planilla de papel de respaldo impresa desde el sistema (temperaturas y checklist del día). Lo anotado en papel se pasa a la tablet al volver la conexión y queda como «carga tardía».
 - **M7, regla de Soy:** **no puede haber un lote sin registros, y el lote se termina con la etiqueta.** La etiqueta definitiva del lote solo se imprime cuando el lote tiene todos sus registros obligatorios (temperatura de cocción; si se enfría, las lecturas a las 2 h y a las 6 h). Sin etiqueta, el lote no está terminado y aparece como pendiente al jefe de cocina.
 - **M8, prueba en papel:** antes de construir pantallas, una semana en RAGU Parque Leloir con el checklist crítico y la hoja de temperaturas impresos, para ver qué ítems sobran.
+  - **Se da por hecha** (Soy, 2026-12-28): no frena la construcción. Lo que deje se ajusta desde Configuración.
 
 **2026-12-09 (boceto)**
 
@@ -60,7 +61,7 @@
 
 | Original                                | En el sistema                                                                                         |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Python + FastAPI + HTMX + Google Sheets | Next.js + Supabase (esquema nuevo, por ejemplo `kitchen`), RLS y auditoría como el resto              |
+| Python + FastAPI + HTMX + Google Sheets | Next.js + Supabase (esquema `production`, que ya existe vacío), RLS y auditoría como el resto              |
 | PWA con login de nombre + PIN           | Pantalla de cocina para tablet dentro de la misma app, con usuarios reales del rol «Usuario de carga» |
 | Tablas en español                       | Tablas y columnas en inglés snake_case; todo lo visible, en español                                   |
 | Twilio WhatsApp                         | Avisos del sistema y mail; WhatsApp más adelante                                                      |

@@ -5,9 +5,10 @@ _Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tie
 ## Dónde estamos
 
 - **Fases 1 a 3 cerradas** (identidad, catálogo, recetario, costos, compras, facturas y pagos). **Fase 4 «Precios y Carta»:** Prompts 0 a 7 fusionados; el 8 (simulador, decisiones y objetivos) no empezó.
-- Hay dos listas de trabajo, cada una con su archivo de prompts:
+- Hay tres listas de trabajo, cada una con su archivo de prompts:
   1. **Revisión de staging de Soy** (`docs/prompts/2026-12-08-revision-staging-soy.md`), en PRs chicos.
   2. **Mejoras del sistema** (`docs/prompts/2026-12-09-mejoras-del-sistema.md`, en la rama `docs/prompts-mejoras-sistema`). Soy aprobó las 16 el 2026-12-09.
+  3. **Módulo Cocina y Producción** (`docs/prompts/2026-12-09-cocina-y-produccion.md`, rama `docs/cocina-y-produccion`, Soy lo manda el 2026-12-28). 5 prompts en orden (0 → 4); el 0 es solo documentos y no frena lo abierto. La semana en papel se da por hecha.
 - `main` está protegida con un ruleset: pide PR, pruebas en verde y aprobación.
 
 ## Mejoras del sistema

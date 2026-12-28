@@ -1,8 +1,16 @@
 # Módulo «Cocina y Producción»: seguridad en cocina primero (pedido de Soy, 2026-12-03)
 
-> **Borrador guardado. Todavía no va a Joaco** (decisión de Soy: primero termina Precios y Carta).
+> **Va a Joaco** (Soy, 2026-12-28). Actualizado contra `main` del 2026-12-19 (último merge, #196). No frena lo que está abierto (lector de facturas, Prompt 8 de Precios y Carta): el Prompt 0 es solo documentos.
 
 Cinco prompts, en orden, **un PR cada uno**. Cubren la **etapa C1 (base)** y la **etapa C2 (seguridad en cocina)**. El plan de producción con pronóstico, las mermas reales y la auditoría de porciones se escriben después, cuando estén las ventas de TapTapChef.
+
+## Lo que cambió desde el borrador del 2026-12-09
+
+- **La semana en papel (M8) se da por hecha** (decisión de Soy, 2026-12-28: «presuponelo»). No se espera ninguna foto ni resultado para construir. Las plantillas de checklist y la hoja de temperaturas salen **tal cual** de `docs/prompts/2026-12-09-planillas-papel-cocina/planillas.html`. Si el piloto en papel deja cambios, se ajustan después desde Configuración (las plantillas son editables, con versión y motivo), sin migración nueva.
+- **Esquema:** ya existe `production` («Producción: planes y lotes de producción», `supabase/migrations/20261020143230_init_schemas.sql:33`), creado vacío para este módulo. Se usa ese y **no** se crea `kitchen`. Los permisos van con el prefijo `production.` (los confirma el plan).
+- **Recetas de Joaco que se usan:** skill `nuevo-modulo` (método de 6 pasos), `nueva-tabla` (cada tabla), `nueva-pantalla` (lista de control antes del PR de pantallas, Prompt 3) y `salida-a-produccion` (los puntos que este módulo suma a `docs/salida-a-produccion.md`).
+- **Lo que hoy es obligatorio en cada PR:** las 6 comprobaciones de CI en verde, incluidos los controles de seguridad (ADR-0094); el control de migraciones en orden (ADR-0092: el número tiene que ser mayor que el último de `main`); cada spec nuevo anotado en `tests/e2e/tandas.json`; y las pantallas nuevas sumadas a `tests/e2e/velocidad.spec.ts` (tope de 1 s).
+- **Próximos números libres** (al 2026-12-28): migración mayor que `20270127120000`, pgTAP desde 507, ADR desde 0099 (el 0096 lo tiene la rama `docs/taptapchef-en-staging`). Revisarlos al abrir cada PR: pueden haber avanzado.
 
 Antes del Prompt 0 hay que leer enteros:
 
@@ -39,7 +47,7 @@ Están completas en `docs/fases/cocina-y-produccion.md`. En corto:
   - se usa la **planilla de papel del día**, impresa desde el sistema;
   - lo anotado en papel se pasa después y queda como **«carga tardía»**.
 - **Regla de Soy (M7): no puede haber un lote sin registros, y el lote se termina con la etiqueta.** La etiqueta definitiva solo se imprime cuando el lote tiene todos sus registros obligatorios. Sin etiqueta, el lote figura como pendiente para el jefe de cocina.
-- **M8, una semana en papel antes de construir pantallas:** checklist crítico y hoja de temperaturas impresos, en RAGU Parque Leloir. Lo que se aprenda ajusta las plantillas del Prompt 2.
+- **M8, una semana en papel antes de construir pantallas:** checklist crítico y hoja de temperaturas impresos, en RAGU Parque Leloir. **Se da por hecha (Soy, 2026-12-28)**: no frena ningún prompt. Lo que deje se ajusta después desde Configuración.
 - **Lote correlativo** (2026-12-09): número automático por local que no cambia nunca, `L-000124` (criterio 10, `catalog.code_series`).
 - **M10, vida útil en la subreceta:** dato nuevo en la receta (horas). El vencimiento de la etiqueta sale de ahí. Una subreceta sin vida útil no puede imprimir etiqueta: lo dice y pide que la cargue quien edita recetas.
 - **M11, la tablet se cierra sola a los 15 minutos sin uso** y vuelve a «¿Quién está cargando?».
@@ -48,10 +56,10 @@ Están completas en `docs/fases/cocina-y-produccion.md`. En corto:
 
 ## Lo que ya existe y se reutiliza (no se duplica nada)
 
-- **Partidas y sectores** = `catalog.kitchen_stations` y `catalog.kitchen_sectors` (listas del catálogo, del grupo). Falta la **habilitación por local**, que se agrega con una tabla de relación; no se crean partidas por local.
+- **Partidas y sectores** = `catalog.kitchen_stations` y `catalog.kitchen_sectors` (`supabase/migrations/20261214120000_catalog_lists.sql`, listas del catálogo, del grupo). Falta la **habilitación por local**, que se agrega con una tabla de relación; no se crean partidas por local.
 - **Roles** = `cook` (Cocinera), `head_chef` (Jefe de Cocina) y `executive_chef` (Chef) ya existen. Se suman los dos nuevos.
 - **Recetas y subrecetas** = `recipes`. El punto de control de un paso (`recipes.recipe_steps.control_point`) dice qué temperatura se toma: la pantalla de temperatura ofrece las preparaciones de la partida que tienen punto de control.
-- **Códigos** = `catalog.code_series` (ADR-0041) para el número de lote.
+- **Códigos** = `catalog.code_series` (ADR-0041, `supabase/migrations/20261127120000_auto_codes.sql`) para el número de lote. **Ojo:** hoy el contador es por grupo y prefijo (`unique (group_id, prefix)`), y el lote es correlativo **por local**. El plan decide cómo (un prefijo por local o una columna de local en el contador); lo que se ve es `L-000124`.
 - **Avisos** = `core.notifications` (tipos nuevos del enum) y mail por la cola de mensajes que ya existe (ADR-0072).
 - **Tareas programadas** = `pg_cron`, como en Compras y Precios y Carta.
 - **Hora del local** = `org.time_zones`.
@@ -59,7 +67,7 @@ Están completas en `docs/fases/cocina-y-produccion.md`. En corto:
 
 ## Nombres
 
-Esquema nuevo **`kitchen`**, nombres en inglés, plural y con las columnas de control de `database.md`. Propuesta (la confirma o corrige el plan):
+Esquema **`production`** (ya existe, vacío), nombres en inglés, plural y con las columnas de control de `database.md`. Propuesta (la confirma o corrige el plan):
 
 - `restaurant_stations` (partidas habilitadas por local);
 - `restaurant_shifts` (turnos del local, con cruce de medianoche);
@@ -89,12 +97,12 @@ Además:
 
 Permisos nuevos (el plan cierra la lista y la matriz):
 
-- `kitchen.view`
-- `kitchen.record` (cargar)
-- `kitchen.resolve_alerts`
-- `kitchen.manage_templates`
-- `kitchen.manage_settings`
-- `kitchen.print_labels`
+- `production.view`
+- `production.record` (cargar)
+- `production.resolve_alerts`
+- `production.manage_templates`
+- `production.manage_settings`
+- `production.print_labels`
 
 ## Preguntas que el plan tiene que responder
 
@@ -112,18 +120,33 @@ Permisos nuevos (el plan cierra la lista y la matriz):
 
 ## Orden
 
+| Prompt | Qué                                                     | Rama                         | Toca la base  |
+| ------ | ------------------------------------------------------- | ---------------------------- | ------------- |
+| 0      | Plan del módulo y ADR                                   | `docs/cocina-plan`           | No            |
+| 1      | Roles, partidas por local, turnos, umbrales, PIN        | `feat/cocina-base`           | Sí            |
+| 2      | Checklists, temperaturas, lotes, enfriado, alertas      | `feat/cocina-seguridad-base` | Sí            |
+| 3      | Pantallas de la tablet, del celular y de la computadora | `feat/cocina-pantallas`      | No (o mínima) |
+| 4      | Prueba para Soy en staging                              | `chore/cocina-staging`       | Solo datos    |
+
 ### Prompt 0: plan del módulo (solo documentos)
+
+**Rama:** `docs/cocina-plan`. **Skill:** `nuevo-modulo`, pasos 1 y 2.
 
 En modo plan:
 
 - leer los tres documentos de arriba y explorar lo que ya existe;
-- escribir `docs/fases/cocina-plan.md` y un ADR con el alcance de C1 y C2;
+- escribir `docs/fases/cocina-plan.md` y un ADR (desde el 0099) con el alcance de C1 y C2;
 - incluir las tablas, los permisos y la matriz por rol, las pantallas, las pruebas y los riesgos;
-- responder las preguntas 1 a 4 con una recomendación cada una.
+- responder las preguntas 1 a 4 con una recomendación cada una;
+- decir qué suma este módulo a `docs/salida-a-produccion.md` (skill `salida-a-produccion`): por ejemplo, la validación del bromatólogo de las temperaturas «a validar», el registro de las tablets del local y la impresora.
+
+**Riesgos:** las preguntas 2 y 3 traen tecnología nueva (push e impresora). Cada una va en su ADR y la aprueba Joaco; si no se resuelven, el módulo sigue con la campana y la impresión del navegador.
 
 Joaco aprueba antes del Prompt 1. **No se escribe código.**
 
 ### Prompt 1: base (etapa C1)
+
+**Rama:** `feat/cocina-base`. **Skill:** `nueva-tabla` en cada tabla.
 
 - **Roles y permisos:** «Usuario de carga» y «Auditor de procesos», los permisos de `kitchen` y la matriz.
 - **Partidas habilitadas por local:** toggles en la ficha del local del Panel de control. Se cargan todas las partidas del Anexo 2: fría, caliente, parrilla, pastas, pastelería, plonge y depósito.
@@ -133,11 +156,17 @@ Joaco aprueba antes del Prompt 1. **No se escribe código.**
 - **Serie de códigos de lote por local.**
 - **Ingreso con PIN y cierre a los 15 minutos,** según lo que apruebe el plan.
 - **Pruebas:** pgTAP de RLS por rol (incluido que un Usuario de carga no vea otro local ni costos), de auditoría y del PIN.
+- **Riesgos:**
+  - el PIN es el punto más delicado de seguridad: nunca se guarda en texto, se bloquea tras varios intentos y la sesión que abre no puede salir del local ni de la partida. Lo revisa el subagente `security-auditor` antes del PR;
+  - los dos roles nuevos tocan la matriz de permisos y `core.my_menu_permissions` (la pgTAP 463 controla que las listas coincidan);
+  - un rol nuevo en staging obliga a volver a correr `test-superadmin.sql`, como pasó con el lector de facturas.
 
 ### Prompt 2: seguridad en cocina, la base (etapa C2)
 
+**Rama:** `feat/cocina-seguridad-base`. **Skill:** `nueva-tabla`.
+
 - **Checklists:**
-  - plantillas con los ítems del Anexo 2 cargados, y los críticos prendidos para el piloto (M6), ajustados con lo que dejó la semana en papel (M8);
+  - plantillas con los ítems del Anexo 2 cargados, y los críticos prendidos para el piloto (M6), los mismos de `docs/prompts/2026-12-09-planillas-papel-cocina/planillas.html` (M8 se da por hecha);
   - una corrida (apertura o cierre) por partida y turno;
   - **no se cierra** con un crítico en «Mal» sin acción correctiva, ni con un «N/A» sin motivo.
 - **Temperaturas:**
@@ -169,8 +198,13 @@ Joaco aprueba antes del Prompt 1. **No se escribe código.**
   - «N/A» sin motivo → rechazado;
   - `update` o `delete` en un registro → error;
   - la hora no la manda el usuario.
+- **Riesgos:**
+  - las tareas de `pg_cron` del turno noche cruzan la medianoche: probar los bordes (01:59, 02:00 y 03:00) y los del mes, como pide `nueva-pantalla` para las pruebas con fecha;
+  - las tablas solo de inserción crecen rápido (una lectura cada pocas horas por partida y local): índices por local y fecha desde el principio, y `explain analyze` del pendiente del día por debajo de 300 ms.
 
 ### Prompt 3: pantallas de la tablet y del jefe de cocina
+
+**Rama:** `feat/cocina-pantallas`. **Skill:** `nueva-pantalla` antes de abrir el PR (con la tablet como quinta medida).
 
 - **Las 6 pantallas del boceto, tal cual:**
   1. inicio de la partida;
@@ -184,9 +218,16 @@ Joaco aprueba antes del Prompt 1. **No se escribe código.**
 - **Planilla de papel del día,** imprimible desde el sistema: checklist crítico y hoja de temperaturas por partida, con la versión de la plantilla (criterio 14).
 - **Celular del jefe de cocina y del chef:** alertas abiertas, lotes sin etiqueta y checklists incompletos, con «Resolver».
 - **Computadora:** pestaña Configuración (umbrales y plantillas) e historial de registros por local, partida y fecha. Pantallas de tipo B y C de `design.md`.
-- **Pruebas:** Playwright con axe en la tablet (1280 × 800), en el celular y en la computadora (las 4 medidas), con un rol que carga y otro que solo lee.
+- **Pruebas:** Playwright con axe en la tablet (1280 × 800), en el celular y en la computadora (las 4 medidas de `DESK_SIZES`, `tests/e2e/helpers.ts:281`, y `noPageScroll`), con un rol que carga y otro que solo lee. Los specs nuevos van en `tests/e2e/tandas.json` y las pantallas principales en `tests/e2e/velocidad.spec.ts` (menos de 1 s).
+- **Carga:** cada pantalla con su `<Loading kind="…" />` (la Vitest `skeleton` avisa si falta).
+- **Capturas:** en `docs/capturas/cocina/`, con los nombres de `nueva-pantalla`, más `<pantalla>-tablet-<rol>.png`.
+- **Riesgos:**
+  - `design.md` hoy describe la carga en cocina como «Celular (a futuro)»; la decisión 4 la pone en tablet. El PR actualiza esa fila de `design.md` (y nombra la excepción a ADR-0036);
+  - las manos ocupadas: los botones de 56 a 64 px no pueden quedar más chicos en ninguna medida.
 
 ### Prompt 4: prueba para Soy en staging
+
+**Rama:** `chore/cocina-staging`.
 
 Cumple la regla de las tres pruebas por módulo (Soy, 2026-12-08):
 
@@ -197,3 +238,9 @@ Cumple la regla de las tres pruebas por módulo (Soy, 2026-12-08):
    - una semana de registros, que incluya un crítico, un enfriado fuera de tiempo y un lote sin etiqueta;
    - la guía de recorrido para Soy;
    - las capturas en `docs/capturas/cocina/`.
+
+## Al terminar cada prompt
+
+- La definición de terminado de `CLAUDE.md`, con las revisiones de `db-reviewer` y `security-auditor` (Prompts 1 y 2) y de `ui-reviewer` (Prompt 3).
+- `docs/estado.md` actualizado, en la sección «Cocina y Producción».
+- Un resumen en simple para Soy: qué se nota en la pantalla (o, si es base, qué ya queda protegido).
