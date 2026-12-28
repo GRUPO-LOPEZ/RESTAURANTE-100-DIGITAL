@@ -17,6 +17,7 @@ El documento original de Soy propone otra tecnología (Python, Google Sheets, in
 4. **Número de lote:** correlativo por local, con `catalog.code_series` y el prefijo `LOTE-<código del local>-`.
 5. **Checklists:** el general de cocina es uno por turno y el de partida, uno por partida y turno.
 6. **Vida útil y tipo de alimento** van en la versión de la receta.
+7. **El Gerente tiene todo lo de cocina del Jefe de Cocina y el Director de Marca, todo lo del Chef** (decisión de Joaco, 2026-12-28): nadie puede dar un rol con permisos que no tiene, y sin eso no podían dar de alta ni de baja a su equipo. La regla de seguridad no cambia.
 
 ## Opciones descartadas
 

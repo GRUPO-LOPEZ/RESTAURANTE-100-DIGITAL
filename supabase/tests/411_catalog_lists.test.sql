@@ -90,14 +90,14 @@ select matches(pg_temp.q(pg_temp.u(408), 'delete from catalog.practical_measures
 -- Otro grupo no se ve.
 insert into org.groups (id, name) values (pg_temp.u(60001), 'Otro grupo');
 select catalog.install_default_lists(pg_temp.u(60001));
-select is((select count(*)::int from catalog.kitchen_stations where group_id = pg_temp.u(60001)), 3, 'el otro grupo tiene sus partidas');
-select is(pg_temp.q(pg_temp.u(401), 'select count(*)::text from catalog.kitchen_stations'), '3', 'y nadie de este grupo las ve');
+select is((select count(*)::int from catalog.kitchen_stations where group_id = pg_temp.u(60001)), 8, 'el otro grupo tiene sus partidas');
+select is(pg_temp.q(pg_temp.u(401), 'select count(*)::text from catalog.kitchen_stations'), '8', 'y nadie de este grupo las ve');
 
 -- Con qué nacen: lo que nombró Soy.
 select is((select array_agg(name order by name collate "C") from catalog.kitchen_sectors where group_id = pg_temp.u(1)),
   array['Cocina caliente', 'Cocina fría', 'Pastelería'], 'sectores');
 select is((select array_agg(name order by name collate "C") from catalog.kitchen_stations where group_id = pg_temp.u(1)),
-  array['Parrilla', 'Pastas', 'Salsas'], 'partidas');
+  array['Caliente', 'Depósito', 'Fría', 'Parrilla', 'Pastas', 'Pastelería', 'Plonge', 'Salsas'], 'partidas');
 select is((select array_agg(name || ' ' || trim_scale(capacity) || ' ' || capacity_label order by name) from catalog.kitchen_equipment
             where group_id = pg_temp.u(1)), array['Horno combi 10 bandejas GN 1/1', 'Pastera 6 canastos'], 'equipos, con su capacidad');
 select is((select array_agg(m.name || ' ' || trim_scale(m.content) || ' ' || u.code order by m.name collate "C")

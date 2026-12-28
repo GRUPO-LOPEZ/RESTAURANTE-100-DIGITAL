@@ -53,7 +53,10 @@ create function pg_temp.audit_exempt() returns text[] language sql as $$
     'sales.pos_shifts', 'sales.pos_sync_requests', 'sales.pos_ticket_lines', 'sales.pos_tickets', 'sales.sync_clocks',
     -- Contador técnico del tope diario de lecturas de la IA (ADR-0087): sin acceso desde la app; cada lectura queda en
     -- ai.agent_runs, que sí se audita.
-    'ai.daily_usage'
+    'ai.daily_usage',
+    -- Cocina: la sesión de la tablet es un dato técnico (la apertura queda en el registro de seguridad, ADR-0101) y los
+    -- valores de referencia de temperaturas solo cambian por migración (ADR-0100).
+    'production.device_sessions', 'production.safety_defaults'
   ]
 $$;
 

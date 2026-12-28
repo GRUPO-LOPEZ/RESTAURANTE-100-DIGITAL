@@ -12,7 +12,7 @@ port = 54321
 # endpoints. `public` and `graphql_public` schemas are included by default.
 # Grupo LF (ADR-0005): core, org, workflow y catalog (ADR-0020), con RLS y has_permission.
 # audit nunca se expone. Staging lo hereda de acá y lo sube `config push`.
-schemas = ["public", "graphql_public", "core", "org", "workflow", "catalog", "recipes", "imports", "costing", "purchasing", "inventory", "menu", "sales"]
+schemas = ["public", "graphql_public", "core", "org", "workflow", "catalog", "recipes", "imports", "costing", "purchasing", "inventory", "menu", "sales", "production"]
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
@@ -433,6 +433,14 @@ verify_jwt = false
 
 # Lector de facturas con IA (ADR-0087): con la sesión de la persona; el permiso y el tope los decide la base.
 [functions.leer-factura]
+verify_jwt = true
+
+# La tablet de cocina (ADR-0101): se identifica con su llave, no con una sesión.
+[functions.kitchen]
+verify_jwt = false
+
+# Elegir el PIN de cocina, con la sesión de la persona.
+[functions.kitchen-pin]
 verify_jwt = true
 
 [experimental]
