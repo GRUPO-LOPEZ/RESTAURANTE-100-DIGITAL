@@ -61,7 +61,7 @@
 
 | Original                                | En el sistema                                                                                         |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Python + FastAPI + HTMX + Google Sheets | Next.js + Supabase (esquema `production`, que ya existe vacío), RLS y auditoría como el resto              |
+| Python + FastAPI + HTMX + Google Sheets | Next.js + Supabase (esquema `production`, que ya existe vacío), RLS y auditoría como el resto         |
 | PWA con login de nombre + PIN           | Pantalla de cocina para tablet dentro de la misma app, con usuarios reales del rol «Usuario de carga» |
 | Tablas en español                       | Tablas y columnas en inglés snake_case; todo lo visible, en español                                   |
 | Twilio WhatsApp                         | Avisos del sistema y mail; WhatsApp más adelante                                                      |

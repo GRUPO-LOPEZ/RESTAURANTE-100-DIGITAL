@@ -1,238 +1,1203 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planillas de cocina en papel</title>
-<style>
-/* VOICE: planilla de control sanitario, clara y seca; se escribe a mano con las manos ocupadas.
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Planillas de cocina en papel</title>
+    <style>
+      /* VOICE: planilla de control sanitario, clara y seca; se escribe a mano con las manos ocupadas.
    IDEA: el formulario impreso de una cocina profesional: renglones altos, casillas grandes.
    PICTURE: las tablas son la planilla misma.
    COLOUR and TYPE: negro sobre blanco, gris para guías; Inter.
    LAYOUT: A4, una planilla por hoja; enfriados en hoja apaisada. */
-@page { size: A4 portrait; margin: 12mm 11mm 12mm 11mm; }
-@page ancha { size: A4 landscape; margin: 11mm 11mm; }
-* { box-sizing: border-box; }
-body { margin: 0; font: 10.5pt/1.35 Inter, "Segoe UI", Arial, sans-serif; color: #111; background: #fff; }
-.hoja { page-break-after: always; break-after: page; }
-.hoja:last-child { page-break-after: auto; break-after: auto; }
-.ancha { page: ancha; }
-h1 { font-size: 16pt; margin: 0 0 1mm; line-height: 1.15; }
-.sub { font-size: 9.5pt; color: #333; margin: 0 0 3mm; }
-.cab { display: grid; grid-template-columns: 1.3fr 1fr 1.2fr 1.4fr; gap: 2mm 4mm; border: 1.2pt solid #111; padding: 2.5mm 3mm; margin-bottom: 3mm; font-size: 10pt; }
-.cab span { white-space: nowrap; }
-.linea { display: inline-block; border-bottom: 0.8pt solid #111; min-width: 24mm; height: 1em; vertical-align: bottom; }
-.caja { display: inline-block; width: 3.6mm; height: 3.6mm; border: 0.9pt solid #111; vertical-align: -0.5mm; margin-right: 1mm; }
-table { width: 100%; border-collapse: collapse; }
-th, td { border: 0.8pt solid #111; padding: 1.2mm 1.6mm; vertical-align: middle; }
-th { background: #e9e9e9; font-size: 8.5pt; font-weight: 600; text-align: left; line-height: 1.2; }
-td { height: 9.5mm; }
-.c { text-align: center; }
-.n { width: 6mm; text-align: center; font-weight: 600; }
-.chk { width: 11mm; text-align: center; }
-.val { width: 15mm; }
-.acc { width: 40mm; }
-.ini { width: 13mm; }
-.sobra { width: 12mm; text-align: center; }
-.req { font-size: 8pt; color: #333; }
-.bloque { margin-top: 3.5mm; }
-.bloque h2 { font-size: 11.5pt; margin: 0 0 1.5mm; display: flex; justify-content: space-between; }
-.bloque h2 span { font-weight: 400; font-size: 9.5pt; }
-.ref { border: 1.2pt solid #111; padding: 2mm 3mm; margin-bottom: 3mm; font-size: 9.5pt; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1mm 4mm; }
-.ref b { font-weight: 600; }
-.ref .t { grid-column: 1 / -1; font-weight: 600; }
-.pie { margin-top: 3mm; font-size: 8pt; color: #333; display: flex; justify-content: space-between; gap: 6mm; }
-.aviso { border: 1.2pt solid #111; padding: 2mm 3mm; margin-bottom: 3mm; font-size: 9.5pt; }
-.aviso b { font-weight: 700; }
-.preg td { height: 24mm; vertical-align: top; }
-.preg td:first-child { width: 62mm; font-weight: 600; }
-ol.pasos { margin: 0 0 3mm; padding-left: 5mm; font-size: 10pt; }
-ol.pasos li { margin-bottom: 1mm; }
-.enf td { height: 13mm; }
-.enf th { font-size: 8pt; }
-.mini { font-size: 7.5pt; color: #333; display: block; }
-@media screen { body { background: #ddd; } .hoja { background: #fff; width: 210mm; min-height: 297mm; margin: 8mm auto; padding: 12mm 11mm; } .ancha { width: 297mm; min-height: 210mm; } }
-</style>
-</head>
-<body>
+      @page {
+        size: A4 portrait;
+        margin: 12mm 11mm 12mm 11mm;
+      }
+      @page ancha {
+        size: A4 landscape;
+        margin: 11mm 11mm;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          10.5pt/1.35 Inter,
+          "Segoe UI",
+          Arial,
+          sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      .hoja {
+        page-break-after: always;
+        break-after: page;
+      }
+      .hoja:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .ancha {
+        page: ancha;
+      }
+      h1 {
+        font-size: 16pt;
+        margin: 0 0 1mm;
+        line-height: 1.15;
+      }
+      .sub {
+        font-size: 9.5pt;
+        color: #333;
+        margin: 0 0 3mm;
+      }
+      .cab {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1.2fr 1.4fr;
+        gap: 2mm 4mm;
+        border: 1.2pt solid #111;
+        padding: 2.5mm 3mm;
+        margin-bottom: 3mm;
+        font-size: 10pt;
+      }
+      .cab span {
+        white-space: nowrap;
+      }
+      .linea {
+        display: inline-block;
+        border-bottom: 0.8pt solid #111;
+        min-width: 24mm;
+        height: 1em;
+        vertical-align: bottom;
+      }
+      .caja {
+        display: inline-block;
+        width: 3.6mm;
+        height: 3.6mm;
+        border: 0.9pt solid #111;
+        vertical-align: -0.5mm;
+        margin-right: 1mm;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 0.8pt solid #111;
+        padding: 1.2mm 1.6mm;
+        vertical-align: middle;
+      }
+      th {
+        background: #e9e9e9;
+        font-size: 8.5pt;
+        font-weight: 600;
+        text-align: left;
+        line-height: 1.2;
+      }
+      td {
+        height: 9.5mm;
+      }
+      .c {
+        text-align: center;
+      }
+      .n {
+        width: 6mm;
+        text-align: center;
+        font-weight: 600;
+      }
+      .chk {
+        width: 11mm;
+        text-align: center;
+      }
+      .val {
+        width: 15mm;
+      }
+      .acc {
+        width: 40mm;
+      }
+      .ini {
+        width: 13mm;
+      }
+      .sobra {
+        width: 12mm;
+        text-align: center;
+      }
+      .req {
+        font-size: 8pt;
+        color: #333;
+      }
+      .bloque {
+        margin-top: 3.5mm;
+      }
+      .bloque h2 {
+        font-size: 11.5pt;
+        margin: 0 0 1.5mm;
+        display: flex;
+        justify-content: space-between;
+      }
+      .bloque h2 span {
+        font-weight: 400;
+        font-size: 9.5pt;
+      }
+      .ref {
+        border: 1.2pt solid #111;
+        padding: 2mm 3mm;
+        margin-bottom: 3mm;
+        font-size: 9.5pt;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1mm 4mm;
+      }
+      .ref b {
+        font-weight: 600;
+      }
+      .ref .t {
+        grid-column: 1 / -1;
+        font-weight: 600;
+      }
+      .pie {
+        margin-top: 3mm;
+        font-size: 8pt;
+        color: #333;
+        display: flex;
+        justify-content: space-between;
+        gap: 6mm;
+      }
+      .aviso {
+        border: 1.2pt solid #111;
+        padding: 2mm 3mm;
+        margin-bottom: 3mm;
+        font-size: 9.5pt;
+      }
+      .aviso b {
+        font-weight: 700;
+      }
+      .preg td {
+        height: 24mm;
+        vertical-align: top;
+      }
+      .preg td:first-child {
+        width: 62mm;
+        font-weight: 600;
+      }
+      ol.pasos {
+        margin: 0 0 3mm;
+        padding-left: 5mm;
+        font-size: 10pt;
+      }
+      ol.pasos li {
+        margin-bottom: 1mm;
+      }
+      .enf td {
+        height: 13mm;
+      }
+      .enf th {
+        font-size: 8pt;
+      }
+      .mini {
+        font-size: 7.5pt;
+        color: #333;
+        display: block;
+      }
+      @media screen {
+        body {
+          background: #ddd;
+        }
+        .hoja {
+          background: #fff;
+          width: 210mm;
+          min-height: 297mm;
+          margin: 8mm auto;
+          padding: 12mm 11mm;
+        }
+        .ancha {
+          width: 297mm;
+          min-height: 210mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1. Instrucciones -->
+    <section class="hoja">
+      <h1>Semana de prueba en papel · Cocina</h1>
+      <p class="sub">RAGU Parque Leloir · antes de pasar a la tablet</p>
+      <div class="cab">
+        <span>Semana del <span class="linea"></span></span
+        ><span>al <span class="linea"></span></span
+        ><span>Jefe de cocina <span class="linea" style="min-width: 30mm"></span></span
+        ><span>Chef <span class="linea" style="min-width: 34mm"></span></span>
+      </div>
+      <div class="aviso">
+        <b>Para qué sirve esta semana:</b> probar en papel lo que después se va a cargar en la
+        tablet, y ver qué ítems sobran, cuáles faltan y cuánto tiempo lleva. Lo que anoten acá
+        cambia la versión final.
+      </div>
+      <ol class="pasos">
+        <li>
+          <b>Checklist de apertura general</b> (hoja 2): lo completa el jefe de cocina antes de cada
+          servicio. Mediodía, antes de las 11:45; noche, antes de las 18:45.
+        </li>
+        <li>
+          <b>Checklist de apertura por partida</b> (hoja 3): cada partida completa
+          <b>solo su recuadro</b>, en cada turno.
+        </li>
+        <li>
+          <b>Checklist de cierre</b> (hoja 4): al terminar cada turno. La noche cierra hasta las
+          03:00.
+        </li>
+        <li>
+          <b>Temperaturas</b> (hoja 5): cada vez que se mide una cocción, el baño María, una
+          heladera o un recalentado. Si el valor no está bien, hay que anotar <b>qué se hizo</b>.
+        </li>
+        <li>
+          <b>Enfriados</b> (hoja 6): todo lo que se cocina y se enfría para guardar. Cada lote lleva
+          un <b>número correlativo</b>: el primero de la semana es L-000001, el siguiente L-000002,
+          y así, sin saltear. Un lote termina <b>etiquetado</b> o <b>descartado con motivo</b>:
+          nunca queda a medias.
+        </li>
+        <li>
+          <b>Al final de la semana</b> (hoja 7): el chef y el jefe de cocina anotan qué sobra, qué
+          falta y qué costó.
+        </li>
+      </ol>
+      <div class="aviso">
+        <b>Reglas:</b> se anota en el momento, con la hora real. Si algo está «Mal» o fuera de
+        rango, la casilla «qué hiciste» no puede quedar vacía. Nada se borra ni se tacha: si hay un
+        error, se escribe la corrección al lado con las iniciales. En la columna «¿Sobra?» marquen
+        los ítems que les parecen innecesarios.
+      </div>
+      <div class="aviso">
+        <b>Cuántas copias imprimir por día:</b> hoja 2: 2 (una por turno) · hoja 3: 2 · hoja 4: 2 ·
+        hoja 5: 2 o más · hoja 6: 1 o más. Las hojas 1 y 7, una sola para toda la semana.
+      </div>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span>Temperaturas de referencia a validar por el bromatólogo</span>
+      </div>
+    </section>
 
-<!-- 1. Instrucciones -->
-<section class="hoja">
-  <h1>Semana de prueba en papel · Cocina</h1>
-  <p class="sub">RAGU Parque Leloir · antes de pasar a la tablet</p>
-  <div class="cab"><span>Semana del <span class="linea"></span></span><span>al <span class="linea"></span></span><span>Jefe de cocina <span class="linea" style="min-width:30mm"></span></span><span>Chef <span class="linea" style="min-width:34mm"></span></span></div>
-  <div class="aviso"><b>Para qué sirve esta semana:</b> probar en papel lo que después se va a cargar en la tablet, y ver qué ítems sobran, cuáles faltan y cuánto tiempo lleva. Lo que anoten acá cambia la versión final.</div>
-  <ol class="pasos">
-    <li><b>Checklist de apertura general</b> (hoja 2): lo completa el jefe de cocina antes de cada servicio. Mediodía, antes de las 11:45; noche, antes de las 18:45.</li>
-    <li><b>Checklist de apertura por partida</b> (hoja 3): cada partida completa <b>solo su recuadro</b>, en cada turno.</li>
-    <li><b>Checklist de cierre</b> (hoja 4): al terminar cada turno. La noche cierra hasta las 03:00.</li>
-    <li><b>Temperaturas</b> (hoja 5): cada vez que se mide una cocción, el baño María, una heladera o un recalentado. Si el valor no está bien, hay que anotar <b>qué se hizo</b>.</li>
-    <li><b>Enfriados</b> (hoja 6): todo lo que se cocina y se enfría para guardar. Cada lote lleva un <b>número correlativo</b>: el primero de la semana es L-000001, el siguiente L-000002, y así, sin saltear. Un lote termina <b>etiquetado</b> o <b>descartado con motivo</b>: nunca queda a medias.</li>
-    <li><b>Al final de la semana</b> (hoja 7): el chef y el jefe de cocina anotan qué sobra, qué falta y qué costó.</li>
-  </ol>
-  <div class="aviso"><b>Reglas:</b> se anota en el momento, con la hora real. Si algo está «Mal» o fuera de rango, la casilla «qué hiciste» no puede quedar vacía. Nada se borra ni se tacha: si hay un error, se escribe la corrección al lado con las iniciales. En la columna «¿Sobra?» marquen los ítems que les parecen innecesarios.</div>
-  <div class="aviso"><b>Cuántas copias imprimir por día:</b> hoja 2: 2 (una por turno) · hoja 3: 2 · hoja 4: 2 · hoja 5: 2 o más · hoja 6: 1 o más. Las hojas 1 y 7, una sola para toda la semana.</div>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Temperaturas de referencia a validar por el bromatólogo</span></div>
-</section>
+    <!-- 2. Apertura general -->
+    <section class="hoja">
+      <h1>Checklist de apertura · general de cocina</h1>
+      <p class="sub">
+        Solo ítems críticos. Si un ítem está «Mal», anotá qué hiciste. Si es «N/A», el motivo.
+      </p>
+      <div class="cab">
+        <span>Fecha <span class="linea"></span></span
+        ><span
+          ><span class="caja"></span>Mediodía
+          <span class="caja" style="margin-left: 2mm"></span>Noche</span
+        ><span
+          >Hora inicio <span class="linea" style="min-width: 14mm"></span> fin
+          <span class="linea" style="min-width: 14mm"></span></span
+        ><span>Responsable <span class="linea" style="min-width: 30mm"></span></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th class="n">#</th>
+            <th>Ítem</th>
+            <th class="chk">Bien</th>
+            <th class="chk">Mal</th>
+            <th class="chk">N/A</th>
+            <th class="val">Valor</th>
+            <th class="acc">Si «Mal» o «N/A»: qué hiciste / motivo</th>
+            <th class="sobra">¿Sobra?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="n">1</td>
+            <td>
+              Personal: uniforme limpio, pelo recogido, sin joyas, uñas cortas, heridas cubiertas
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">2</td>
+            <td>Nadie trabaja con síntomas (vómitos, diarrea, fiebre); si hay, se avisa al chef</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">3</td>
+            <td>Lavamanos operativo: agua caliente, jabón y papel descartable</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">4</td>
+            <td>Gas: sin olor, llaves de paso abiertas según protocolo</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">5</td>
+            <td>Cámaras y heladeras a 5 °C o menos <span class="req">(anotar °C)</span></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">6</td>
+            <td>Freezers a −18 °C o menos <span class="req">(anotar °C)</span></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">7</td>
+            <td>
+              Termómetros de sonda limpios y verificados en agua con hielo (0 °C ± 1)
+              <span class="req">(anotar °C)</span>
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">8</td>
+            <td>Sanitizante a la concentración correcta (tirilla) en baldes y rociadores</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">9</td>
+            <td>
+              Mise en place de ayer etiquetada (producto, elaboración, vencimiento, responsable) y
+              en fecha
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">10</td>
+            <td>FIFO: sin producto vencido ni sin etiqueta</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">11</td>
+            <td>Alérgenos y sin TACC: separados, identificados y con utensilios propios</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">12</td>
+            <td>Productos de limpieza en su lugar, separados de los alimentos</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">13</td>
+            <td>Matafuegos con carga vigente y a mano; botiquín completo</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span>Firma del jefe de cocina <span class="linea" style="min-width: 40mm"></span></span>
+      </div>
+    </section>
 
-<!-- 2. Apertura general -->
-<section class="hoja">
-  <h1>Checklist de apertura · general de cocina</h1>
-  <p class="sub">Solo ítems críticos. Si un ítem está «Mal», anotá qué hiciste. Si es «N/A», el motivo.</p>
-  <div class="cab"><span>Fecha <span class="linea"></span></span><span><span class="caja"></span>Mediodía <span class="caja" style="margin-left:2mm"></span>Noche</span><span>Hora inicio <span class="linea" style="min-width:14mm"></span> fin <span class="linea" style="min-width:14mm"></span></span><span>Responsable <span class="linea" style="min-width:30mm"></span></span></div>
-  <table>
-    <thead><tr><th class="n">#</th><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Si «Mal» o «N/A»: qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead>
-    <tbody>
-      <tr><td class="n">1</td><td>Personal: uniforme limpio, pelo recogido, sin joyas, uñas cortas, heridas cubiertas</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">2</td><td>Nadie trabaja con síntomas (vómitos, diarrea, fiebre); si hay, se avisa al chef</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">3</td><td>Lavamanos operativo: agua caliente, jabón y papel descartable</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">4</td><td>Gas: sin olor, llaves de paso abiertas según protocolo</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">5</td><td>Cámaras y heladeras a 5 °C o menos <span class="req">(anotar °C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="n">6</td><td>Freezers a −18 °C o menos <span class="req">(anotar °C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="n">7</td><td>Termómetros de sonda limpios y verificados en agua con hielo (0 °C ± 1) <span class="req">(anotar °C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="n">8</td><td>Sanitizante a la concentración correcta (tirilla) en baldes y rociadores</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="n">9</td><td>Mise en place de ayer etiquetada (producto, elaboración, vencimiento, responsable) y en fecha</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">10</td><td>FIFO: sin producto vencido ni sin etiqueta</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">11</td><td>Alérgenos y sin TACC: separados, identificados y con utensilios propios</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">12</td><td>Productos de limpieza en su lugar, separados de los alimentos</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">13</td><td>Matafuegos con carga vigente y a mano; botiquín completo</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Firma del jefe de cocina <span class="linea" style="min-width:40mm"></span></span></div>
-</section>
+    <!-- 3. Apertura por partida -->
+    <section class="hoja">
+      <h1>Checklist de apertura · por partida</h1>
+      <p class="sub">
+        Cada partida completa solo su recuadro. Fecha <span class="linea"></span> &nbsp;
+        <span class="caja"></span>Mediodía <span class="caja" style="margin-left: 2mm"></span>Noche
+      </p>
+      <div class="bloque">
+        <h2>
+          Fría / ensaladas
+          <span
+            >Responsable <span class="linea" style="min-width: 32mm"></span> Hora
+            <span class="linea" style="min-width: 12mm"></span
+          ></span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ítem</th>
+              <th class="chk">Bien</th>
+              <th class="chk">Mal</th>
+              <th class="chk">N/A</th>
+              <th class="val">Valor</th>
+              <th class="acc">Qué hiciste / motivo</th>
+              <th class="sobra">¿Sobra?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Heladera de la estación a 5 °C o menos <span class="req">(°C)</span></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>Verduras lavadas y desinfectadas</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="c">—</td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bloque">
+        <h2>
+          Caliente / salteado
+          <span
+            >Responsable <span class="linea" style="min-width: 32mm"></span> Hora
+            <span class="linea" style="min-width: 12mm"></span
+          ></span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ítem</th>
+              <th class="chk">Bien</th>
+              <th class="chk">Mal</th>
+              <th class="chk">N/A</th>
+              <th class="val">Valor</th>
+              <th class="acc">Qué hiciste / motivo</th>
+              <th class="sobra">¿Sobra?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Baño María a 65 °C o más antes de cargar <span class="req">(°C)</span></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bloque">
+        <h2>
+          Parrilla
+          <span
+            >Responsable <span class="linea" style="min-width: 32mm"></span> Hora
+            <span class="linea" style="min-width: 12mm"></span
+          ></span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ítem</th>
+              <th class="chk">Bien</th>
+              <th class="chk">Mal</th>
+              <th class="chk">N/A</th>
+              <th class="val">Valor</th>
+              <th class="acc">Qué hiciste / motivo</th>
+              <th class="sobra">¿Sobra?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Matafuego a mano junto a la parrilla</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="c">—</td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bloque">
+        <h2>
+          Pastas
+          <span
+            >Responsable <span class="linea" style="min-width: 32mm"></span> Hora
+            <span class="linea" style="min-width: 12mm"></span
+          ></span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ítem</th>
+              <th class="chk">Bien</th>
+              <th class="chk">Mal</th>
+              <th class="chk">N/A</th>
+              <th class="val">Valor</th>
+              <th class="acc">Qué hiciste / motivo</th>
+              <th class="sobra">¿Sobra?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cámara de pastas frescas a 5 °C o menos <span class="req">(°C)</span></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bloque">
+        <h2>
+          Pastelería
+          <span
+            >Responsable <span class="linea" style="min-width: 32mm"></span> Hora
+            <span class="linea" style="min-width: 12mm"></span
+          ></span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Ítem</th>
+              <th class="chk">Bien</th>
+              <th class="chk">Mal</th>
+              <th class="chk">N/A</th>
+              <th class="val">Valor</th>
+              <th class="acc">Qué hiciste / motivo</th>
+              <th class="sobra">¿Sobra?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cámara de postres y lácteos a 5 °C o menos <span class="req">(°C)</span></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>Huevo pasteurizado para lo que no se cocina</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="c">—</td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span>Revisó el jefe de cocina <span class="linea" style="min-width: 36mm"></span></span>
+      </div>
+    </section>
 
-<!-- 3. Apertura por partida -->
-<section class="hoja">
-  <h1>Checklist de apertura · por partida</h1>
-  <p class="sub">Cada partida completa solo su recuadro. Fecha <span class="linea"></span> &nbsp; <span class="caja"></span>Mediodía <span class="caja" style="margin-left:2mm"></span>Noche</p>
-  <div class="bloque"><h2>Fría / ensaladas <span>Responsable <span class="linea" style="min-width:32mm"></span> Hora <span class="linea" style="min-width:12mm"></span></span></h2>
-    <table><thead><tr><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead><tbody>
-      <tr><td>Heladera de la estación a 5 °C o menos <span class="req">(°C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>Verduras lavadas y desinfectadas</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-    </tbody></table></div>
-  <div class="bloque"><h2>Caliente / salteado <span>Responsable <span class="linea" style="min-width:32mm"></span> Hora <span class="linea" style="min-width:12mm"></span></span></h2>
-    <table><thead><tr><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead><tbody>
-      <tr><td>Baño María a 65 °C o más antes de cargar <span class="req">(°C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    </tbody></table></div>
-  <div class="bloque"><h2>Parrilla <span>Responsable <span class="linea" style="min-width:32mm"></span> Hora <span class="linea" style="min-width:12mm"></span></span></h2>
-    <table><thead><tr><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead><tbody>
-      <tr><td>Matafuego a mano junto a la parrilla</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-    </tbody></table></div>
-  <div class="bloque"><h2>Pastas <span>Responsable <span class="linea" style="min-width:32mm"></span> Hora <span class="linea" style="min-width:12mm"></span></span></h2>
-    <table><thead><tr><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead><tbody>
-      <tr><td>Cámara de pastas frescas a 5 °C o menos <span class="req">(°C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    </tbody></table></div>
-  <div class="bloque"><h2>Pastelería <span>Responsable <span class="linea" style="min-width:32mm"></span> Hora <span class="linea" style="min-width:12mm"></span></span></h2>
-    <table><thead><tr><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead><tbody>
-      <tr><td>Cámara de postres y lácteos a 5 °C o menos <span class="req">(°C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>Huevo pasteurizado para lo que no se cocina</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-    </tbody></table></div>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Revisó el jefe de cocina <span class="linea" style="min-width:36mm"></span></span></div>
-</section>
+    <!-- 4. Cierre -->
+    <section class="hoja">
+      <h1>Checklist de cierre · general de cocina</h1>
+      <p class="sub">Solo ítems críticos. Al terminar el turno (la noche, hasta las 03:00).</p>
+      <div class="cab">
+        <span>Fecha <span class="linea"></span></span
+        ><span
+          ><span class="caja"></span>Mediodía
+          <span class="caja" style="margin-left: 2mm"></span>Noche</span
+        ><span
+          >Hora inicio <span class="linea" style="min-width: 14mm"></span> fin
+          <span class="linea" style="min-width: 14mm"></span></span
+        ><span>Responsable <span class="linea" style="min-width: 30mm"></span></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th class="n">#</th>
+            <th>Ítem</th>
+            <th class="chk">Bien</th>
+            <th class="chk">Mal</th>
+            <th class="chk">N/A</th>
+            <th class="val">Valor</th>
+            <th class="acc">Si «Mal» o «N/A»: qué hiciste / motivo</th>
+            <th class="sobra">¿Sobra?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="n">1</td>
+            <td>
+              Sobrantes etiquetados (fecha, hora, responsable) y guardados a 5 °C o menos, o
+              descartados
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">2</td>
+            <td>
+              Enfriados en curso: con sus lecturas anotadas en la hoja 6, o pasados a un responsable
+              con nombre
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">3</td>
+            <td>
+              Cámaras y heladeras ordenadas, tapadas, sin cajas en el piso
+              <span class="req">(anotar °C)</span>
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">4</td>
+            <td>Gas: llaves de paso cerradas</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">5</td>
+            <td>Parrilla y plancha: cenizas en recipiente metálico y brasas apagadas</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td class="n">6</td>
+            <td>Lotes del día: todos etiquetados o descartados con motivo (ninguno a medias)</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="c">—</td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="bloque">
+        <h2>Para mañana <span>faltantes, equipos con problemas, avisos al chef</span></h2>
+        <table>
+          <tbody>
+            <tr>
+              <td style="height: 34mm"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span
+          >Firma del responsable del cierre <span class="linea" style="min-width: 40mm"></span
+        ></span>
+      </div>
+    </section>
 
-<!-- 4. Cierre -->
-<section class="hoja">
-  <h1>Checklist de cierre · general de cocina</h1>
-  <p class="sub">Solo ítems críticos. Al terminar el turno (la noche, hasta las 03:00).</p>
-  <div class="cab"><span>Fecha <span class="linea"></span></span><span><span class="caja"></span>Mediodía <span class="caja" style="margin-left:2mm"></span>Noche</span><span>Hora inicio <span class="linea" style="min-width:14mm"></span> fin <span class="linea" style="min-width:14mm"></span></span><span>Responsable <span class="linea" style="min-width:30mm"></span></span></div>
-  <table>
-    <thead><tr><th class="n">#</th><th>Ítem</th><th class="chk">Bien</th><th class="chk">Mal</th><th class="chk">N/A</th><th class="val">Valor</th><th class="acc">Si «Mal» o «N/A»: qué hiciste / motivo</th><th class="sobra">¿Sobra?</th></tr></thead>
-    <tbody>
-      <tr><td class="n">1</td><td>Sobrantes etiquetados (fecha, hora, responsable) y guardados a 5 °C o menos, o descartados</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">2</td><td>Enfriados en curso: con sus lecturas anotadas en la hoja 6, o pasados a un responsable con nombre</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">3</td><td>Cámaras y heladeras ordenadas, tapadas, sin cajas en el piso <span class="req">(anotar °C)</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="n">4</td><td>Gas: llaves de paso cerradas</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">5</td><td>Parrilla y plancha: cenizas en recipiente metálico y brasas apagadas</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-      <tr><td class="n">6</td><td>Lotes del día: todos etiquetados o descartados con motivo (ninguno a medias)</td><td></td><td></td><td></td><td class="c">—</td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="bloque"><h2>Para mañana <span>faltantes, equipos con problemas, avisos al chef</span></h2>
-    <table><tbody><tr><td style="height:34mm"></td></tr></tbody></table></div>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Firma del responsable del cierre <span class="linea" style="min-width:40mm"></span></span></div>
-</section>
+    <!-- 5. Temperaturas -->
+    <section class="hoja">
+      <h1>Temperaturas</h1>
+      <p class="sub">
+        Cada medición en su renglón, con la hora real. Si no está bien, anotá qué hiciste: seguir
+        cocinando, recalentar, reenfriar, mover de equipo, descartar o avisar al chef.
+      </p>
+      <div class="ref">
+        <span class="t">Valores de referencia (a validar por el bromatólogo)</span>
+        <span>Ave, huevo, relleno: <b>74 °C o más</b></span
+        ><span>Carne picada, cerdo: <b>71 °C o más</b></span
+        ><span>Pescado: <b>63 °C o más</b></span
+        ><span>Recalentado: <b>74 °C o más</b></span> <span>Baño María: <b>65 °C o más</b></span
+        ><span>Heladera: <b>5 °C o menos</b></span
+        ><span>Freezer: <b>−18 °C o menos</b></span
+        ><span>Tipo: C cocción · M baño María · H heladera · R recalentado</span>
+      </div>
+      <div class="cab" style="grid-template-columns: 1fr 1.4fr 2fr">
+        <span>Fecha <span class="linea"></span></span
+        ><span
+          ><span class="caja"></span>Mediodía
+          <span class="caja" style="margin-left: 2mm"></span>Noche</span
+        ><span>Partida <span class="linea" style="min-width: 50mm"></span></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 13mm">Hora</th>
+            <th>Preparación o equipo</th>
+            <th style="width: 12mm" class="c">Tipo</th>
+            <th style="width: 14mm">°C</th>
+            <th style="width: 22mm">Bien / Mal</th>
+            <th class="acc">Si está mal: qué hiciste</th>
+            <th style="width: 14mm">°C después</th>
+            <th class="ini">Iniciales</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span>Si algo sale crítico, avisá al jefe de cocina en el momento.</span>
+      </div>
+    </section>
 
-<!-- 5. Temperaturas -->
-<section class="hoja">
-  <h1>Temperaturas</h1>
-  <p class="sub">Cada medición en su renglón, con la hora real. Si no está bien, anotá qué hiciste: seguir cocinando, recalentar, reenfriar, mover de equipo, descartar o avisar al chef.</p>
-  <div class="ref">
-    <span class="t">Valores de referencia (a validar por el bromatólogo)</span>
-    <span>Ave, huevo, relleno: <b>74 °C o más</b></span><span>Carne picada, cerdo: <b>71 °C o más</b></span><span>Pescado: <b>63 °C o más</b></span><span>Recalentado: <b>74 °C o más</b></span>
-    <span>Baño María: <b>65 °C o más</b></span><span>Heladera: <b>5 °C o menos</b></span><span>Freezer: <b>−18 °C o menos</b></span><span>Tipo: C cocción · M baño María · H heladera · R recalentado</span>
-  </div>
-  <div class="cab" style="grid-template-columns: 1fr 1.4fr 2fr;"><span>Fecha <span class="linea"></span></span><span><span class="caja"></span>Mediodía <span class="caja" style="margin-left:2mm"></span>Noche</span><span>Partida <span class="linea" style="min-width:50mm"></span></span></div>
-  <table>
-    <thead><tr><th style="width:13mm">Hora</th><th>Preparación o equipo</th><th style="width:12mm" class="c">Tipo</th><th style="width:14mm">°C</th><th style="width:22mm">Bien / Mal</th><th class="acc">Si está mal: qué hiciste</th><th style="width:14mm">°C después</th><th class="ini">Iniciales</th></tr></thead>
-    <tbody>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Si algo sale crítico, avisá al jefe de cocina en el momento.</span></div>
-</section>
+    <!-- 6. Enfriados (apaisada) -->
+    <section class="hoja ancha">
+      <h1>Enfriados y lotes</h1>
+      <p class="sub">
+        Número de lote correlativo, sin saltear. Inicio con 60 °C o más; a las 2 h, 21 °C o menos; a
+        las 6 h, 5 °C o menos (a validar). Sin las 3 lecturas no hay etiqueta: el lote termina
+        etiquetado o descartado con motivo.
+      </p>
+      <div class="cab" style="grid-template-columns: 1fr 1.4fr 2fr 2fr">
+        <span>Fecha <span class="linea"></span></span
+        ><span
+          ><span class="caja"></span>Mediodía
+          <span class="caja" style="margin-left: 2mm"></span>Noche</span
+        ><span>Partida <span class="linea" style="min-width: 50mm"></span></span
+        ><span>Jefe de cocina <span class="linea" style="min-width: 50mm"></span></span>
+      </div>
+      <table class="enf">
+        <thead>
+          <tr>
+            <th style="width: 21mm">Lote N°</th>
+            <th>Preparación</th>
+            <th style="width: 16mm">Cantidad</th>
+            <th style="width: 22mm">Método<span class="mini">abatidor / hielo</span></th>
+            <th style="width: 24mm">Inicio<span class="mini">hora · °C (60 o más)</span></th>
+            <th style="width: 30mm">
+              A las 2 h<span class="mini">límite · hora real · °C (21 o menos)</span>
+            </th>
+            <th style="width: 30mm">
+              A las 6 h<span class="mini">límite · hora real · °C (5 o menos)</span>
+            </th>
+            <th style="width: 36mm">Si algo está mal: qué hiciste</th>
+            <th style="width: 34mm">
+              Cierre del lote<span class="mini">☐ etiquetado · ☐ descartado (motivo)</span>
+            </th>
+            <th class="ini">Iniciales</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>L-</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span
+          >La etiqueta a mano lleva: producto, lote, elaborado, vence, quién lo hizo y «conservar a
+          5 °C o menos».</span
+        >
+      </div>
+    </section>
 
-<!-- 6. Enfriados (apaisada) -->
-<section class="hoja ancha">
-  <h1>Enfriados y lotes</h1>
-  <p class="sub">Número de lote correlativo, sin saltear. Inicio con 60 °C o más; a las 2 h, 21 °C o menos; a las 6 h, 5 °C o menos (a validar). Sin las 3 lecturas no hay etiqueta: el lote termina etiquetado o descartado con motivo.</p>
-  <div class="cab" style="grid-template-columns: 1fr 1.4fr 2fr 2fr;"><span>Fecha <span class="linea"></span></span><span><span class="caja"></span>Mediodía <span class="caja" style="margin-left:2mm"></span>Noche</span><span>Partida <span class="linea" style="min-width:50mm"></span></span><span>Jefe de cocina <span class="linea" style="min-width:50mm"></span></span></div>
-  <table class="enf">
-    <thead><tr>
-      <th style="width:21mm">Lote N°</th><th>Preparación</th><th style="width:16mm">Cantidad</th><th style="width:22mm">Método<span class="mini">abatidor / hielo</span></th>
-      <th style="width:24mm">Inicio<span class="mini">hora · °C (60 o más)</span></th>
-      <th style="width:30mm">A las 2 h<span class="mini">límite · hora real · °C (21 o menos)</span></th>
-      <th style="width:30mm">A las 6 h<span class="mini">límite · hora real · °C (5 o menos)</span></th>
-      <th style="width:36mm">Si algo está mal: qué hiciste</th>
-      <th style="width:34mm">Cierre del lote<span class="mini">☐ etiquetado · ☐ descartado (motivo)</span></th>
-      <th class="ini">Iniciales</th>
-    </tr></thead>
-    <tbody>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-      <tr><td>L-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="caja"></span>Etiq. <span class="caja"></span>Desc.</td><td></td></tr>
-    </tbody>
-  </table>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>La etiqueta a mano lleva: producto, lote, elaborado, vence, quién lo hizo y «conservar a 5 °C o menos».</span></div>
-</section>
-
-<!-- 7. Fin de semana -->
-<section class="hoja">
-  <h1>Al final de la semana · qué aprendimos</h1>
-  <p class="sub">Lo completan el chef y el jefe de cocina juntos. Con esto se arma la versión que va a la tablet.</p>
-  <div class="cab" style="grid-template-columns: 1fr 1fr;"><span>Chef <span class="linea" style="min-width:60mm"></span></span><span>Jefe de cocina <span class="linea" style="min-width:52mm"></span></span></div>
-  <table class="preg"><tbody>
-    <tr><td>Ítems que sobran (los marcados «¿Sobra?» y por qué)</td><td></td></tr>
-    <tr><td>Ítems que faltan y habría que sumar</td><td></td></tr>
-    <tr><td>Lo que costó anotar o se olvidaba</td><td></td></tr>
-    <tr><td>Cuánto tiempo llevó cada checklist (apertura y cierre)</td><td></td></tr>
-    <tr><td>Temperaturas o enfriados que salieron mal y qué se hizo</td><td></td></tr>
-    <tr><td>Lotes que quedaron sin etiqueta ni descarte, y por qué</td><td></td></tr>
-    <tr><td>Otras ideas para la tablet</td><td></td></tr>
-  </tbody></table>
-  <div class="pie"><span>Planillas de prueba · versión 1 · 09/12/2026</span><span>Al terminar la semana, mandar foto de todas las hojas a Luciano.</span></div>
-</section>
-
-</body>
+    <!-- 7. Fin de semana -->
+    <section class="hoja">
+      <h1>Al final de la semana · qué aprendimos</h1>
+      <p class="sub">
+        Lo completan el chef y el jefe de cocina juntos. Con esto se arma la versión que va a la
+        tablet.
+      </p>
+      <div class="cab" style="grid-template-columns: 1fr 1fr">
+        <span>Chef <span class="linea" style="min-width: 60mm"></span></span
+        ><span>Jefe de cocina <span class="linea" style="min-width: 52mm"></span></span>
+      </div>
+      <table class="preg">
+        <tbody>
+          <tr>
+            <td>Ítems que sobran (los marcados «¿Sobra?» y por qué)</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Ítems que faltan y habría que sumar</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Lo que costó anotar o se olvidaba</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Cuánto tiempo llevó cada checklist (apertura y cierre)</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Temperaturas o enfriados que salieron mal y qué se hizo</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Lotes que quedaron sin etiqueta ni descarte, y por qué</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>Otras ideas para la tablet</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pie">
+        <span>Planillas de prueba · versión 1 · 09/12/2026</span
+        ><span>Al terminar la semana, mandar foto de todas las hojas a Luciano.</span>
+      </div>
+    </section>
+  </body>
 </html>

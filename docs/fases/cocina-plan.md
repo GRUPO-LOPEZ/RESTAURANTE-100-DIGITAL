@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-28
 - **Estado:** plan aprobado por Joaco. No hay código todavía. El Prompt 1 se aprueba aparte.
 - **Pedido y alcance:** [prompts](../prompts/2026-12-09-cocina-y-produccion.md), [decisiones de Soy](cocina-y-produccion.md), [boceto](../prompts/2026-12-04-boceto-cocina/) y [planillas en papel](../prompts/2026-12-09-planillas-papel-cocina/).
-- **Decisiones:** [ADR-0099](../decisiones/0099-cocina-y-produccion.md) (módulo), [ADR-0100](../decisiones/0100-ingreso-con-pin-en-la-tablet.md) (PIN), [ADR-0101](../decisiones/0101-avisos-push-al-celular.md) (avisos) y [ADR-0102](../decisiones/0102-etiquetas-impresas-desde-el-navegador.md) (etiquetas).
+- **Decisiones:** [ADR-0100](../decisiones/0100-cocina-y-produccion.md) (módulo), [ADR-0101](../decisiones/0101-ingreso-con-pin-en-la-tablet.md) (PIN), [ADR-0102](../decisiones/0102-avisos-push-al-celular.md) (avisos) y [ADR-0103](../decisiones/0103-etiquetas-impresas-desde-el-navegador.md) (etiquetas).
 
 ## Objetivo
 
@@ -82,7 +82,7 @@ Ajustes al boceto:
 
 ## Riesgos
 
-- El PIN toca la función central de permisos. El Prompt 1 pide la revisión de `security-auditor` y correr todas las pgTAP de permisos.
+- El PIN toca `core.current_session_ok`, que usan todos los permisos. El Prompt 1 pide la revisión de `security-auditor` y correr todas las pgTAP de permisos.
 - Todo lo de la tablet pasa por una función intermedia: hay que medirlo contra el tope de 1 s.
 - Cada subreceta ya publicada necesita una versión nueva aprobada para poder imprimir su etiqueta. Hay que cargarlas antes del piloto.
 - Cada persona necesita un mail para la invitación, también quien solo carga.

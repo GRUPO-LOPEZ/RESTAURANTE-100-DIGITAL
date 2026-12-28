@@ -1,4 +1,4 @@
-# ADR-0100: ingreso con nombre y PIN en la tablet compartida
+# ADR-0101: ingreso con nombre y PIN en la tablet compartida
 
 - **Fecha:** 2026-12-28
 - **Estado:** aceptada (Joaco).
@@ -13,7 +13,7 @@ En cada partida hay una tablet o un celular del local. Cada persona tiene que fi
 - **PIN.** Cada persona lo elige en «Mi cuenta», ya ingresada con su contraseña. Nadie más lo ve; quien administra las tablets solo puede borrarlo. Se guarda con hash y un secreto del servidor: sin el secreto, una tabla filtrada no alcanza para adivinar los PIN.
 - **Límites.** 5 errores bloquean el PIN 10 minutos (no la cuenta) y hay un tope por tablet. Todo queda en el registro de seguridad.
 - **Sesión.** La abre una Edge Function nueva y la base la vence a los 15 minutos sin uso. El navegador nunca recibe un token de Supabase.
-- **Permisos.** La función llama a una única RPC, que solo puede ejecutar `service_role`, con una lista cerrada de acciones. La RPC fija a la persona en la transacción, así los permisos y la auditoría salen a su nombre. Las funciones de permisos limitan esa sesión a `production.*` en el local de la tablet. La partida la controla la RPC.
+- **Permisos.** Las funciones de permisos no cambian para las sesiones normales. El contexto de cocina se marca en la transacción y `core.current_session_ok` devuelve falso si ve esa marca, así ningún permiso general lo deja pasar. La única puerta de cocina es una RPC que solo puede ejecutar `service_role`, con una lista cerrada de acciones: valida con `core.user_has_permission_for_scope` (cuenta activa, rol vigente, local abierto), rechaza a quien tiene un rol con doble verificación y fija a la persona para que la auditoría salga a su nombre. La partida la controla la RPC.
 - **Sin PIN** los roles con doble verificación: usan su cuenta normal.
 
 ## Opciones descartadas
@@ -23,7 +23,7 @@ En cada partida hay una tablet o un celular del local. Cada persona tiene que fi
 
 ## Consecuencias y riesgos
 
-- Se toca la función central de permisos: revisión de `security-auditor` y todas las pgTAP de permisos antes de fusionar.
+- Se toca `core.current_session_ok`, que usan todos los permisos: revisión de `security-auditor` y todas las pgTAP de permisos antes de fusionar.
 - `service_role` suma una RPC. La lista exacta de lo que puede hacer se prueba en pgTAP.
 - Cada carga de la tablet pasa por la función intermedia: hay que medir el tiempo.
 - Quien tiene la tablet y conoce un PIN ajeno puede firmar como esa persona. Lo limitan el bloqueo, el cierre a los 15 minutos y que el PIN solo sirve para cargar cocina.

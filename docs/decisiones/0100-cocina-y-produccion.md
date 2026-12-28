@@ -1,4 +1,4 @@
-# ADR-0099: módulo Cocina y Producción, seguridad en cocina primero
+# ADR-0100: módulo Cocina y Producción, seguridad en cocina primero
 
 - **Fecha:** 2026-12-28
 - **Estado:** aceptada (plan aprobado por Joaco).

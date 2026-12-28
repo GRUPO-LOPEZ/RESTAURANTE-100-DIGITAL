@@ -13,7 +13,7 @@ _Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tie
 
 ## Cocina y Producción
 
-- **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0099 a 0102. Sin código.
+- **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0100 a 0103. Sin código.
 - **Sigue el Prompt 1** (`feat/cocina-base`), que Joaco aprueba aparte.
 - **Esperando a Soy, antes del Prompt 2:** qué pasa con un enfriado fuera de rango y si van los 26 ítems de las planillas.
 

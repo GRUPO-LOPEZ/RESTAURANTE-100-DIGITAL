@@ -1,4 +1,4 @@
-# ADR-0101: avisos críticos al celular con notificaciones push web
+# ADR-0102: avisos críticos al celular con notificaciones push web
 
 - **Fecha:** 2026-12-28
 - **Estado:** aceptada (Joaco). Tecnología nueva.

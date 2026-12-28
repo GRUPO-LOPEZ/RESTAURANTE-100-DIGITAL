@@ -1,4 +1,4 @@
-# ADR-0102: etiqueta del lote con impresora térmica, desde el navegador
+# ADR-0103: etiqueta del lote con impresora térmica, desde el navegador
 
 - **Fecha:** 2026-12-28
 - **Estado:** aceptada (Joaco). Equipo nuevo.
