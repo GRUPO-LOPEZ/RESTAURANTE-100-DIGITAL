@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
 import { createLegalEntityAction } from "@/app/configuracion/structure-actions";
 import { ActionForm } from "@/components/action-form";
@@ -70,6 +71,7 @@ async function Actions() {
     getOrgPermissions(),
   ]);
   if (!menus.orgManage) return null;
+
   const brands = panel.brands.filter(
     (b) =>
       b.status === "active" && (perms.groups.includes(b.groupId) || perms.brands.includes(b.id)),
@@ -132,6 +134,8 @@ async function Panel({
   searchParams: PageProps<"/configuracion">["searchParams"];
 }) {
   await requireMenu("panel");
+  // Quien solo cambia las temperaturas (el Chef) va directo a la pestaña Cocina.
+  if (!(await getMenus()).structure) redirect("/configuracion/cocina");
   const [menus, panel, perms, query] = await Promise.all([
     getMenus(),
     getStructurePanel(),

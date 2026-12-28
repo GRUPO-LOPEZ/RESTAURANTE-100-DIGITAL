@@ -15,7 +15,8 @@ create function pg_temp.anywhere() returns text[] language sql immutable as $$
     'purchasing.view_orders', 'purchasing.create_orders', 'purchasing.record_order_news', 'purchasing.approve_orders',
     'purchasing.receive', 'inventory.view', 'purchasing.view_invoices', 'purchasing.manage_invoices',
     'purchasing.approve_invoices', 'purchasing.view_payments', 'purchasing.pay', 'purchasing.view_dashboard',
-    'menu.view', 'menu.manage_items', 'menu.propose_prices', 'menu.manage_policies', 'menu.view_margins', 'sales.view']
+    'menu.view', 'menu.manage_items', 'menu.propose_prices', 'menu.manage_policies', 'menu.view_margins', 'sales.view',
+    'production.view', 'production.manage_settings']
 $$;
 create function pg_temp.group_wide() returns text[] language sql immutable as $$
   select array['catalog.manage', 'yields.approve', 'recipes.draft', 'org.manage', 'prices.configure',

@@ -326,6 +326,13 @@ export const schemas = {
       message: "La contraseña nueva tiene que ser otra.",
       path: ["password"],
     }),
+  // PIN de cocina (ADR-0101): 4 números, dos veces.
+  kitchenPin: z
+    .object({
+      pin: z.string().regex(/^[0-9]{4}$/, "El PIN son 4 números."),
+      repeat: z.string(),
+    })
+    .refine((v) => v.pin === v.repeat, { message: "Los dos PIN no coinciden.", path: ["repeat"] }),
   // El código lo arma la base (ADR-0041): viaja solo el de la vista previa, para avisar si salió otro.
   ingredient: z.object({
     category_id: choice("Elegí el rubro."),

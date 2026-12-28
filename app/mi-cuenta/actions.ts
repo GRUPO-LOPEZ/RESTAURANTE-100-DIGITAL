@@ -103,6 +103,38 @@ export async function signOutOthersAction(): Promise<ActionState> {
   return { status: "ok", message: "Cerramos tus otras sesiones." };
 }
 
+// PIN de cocina (ADR-0101). Lo guarda la función de servidor kitchen-pin, que lo transforma con su secreto: el PIN
+// no llega a la base ni queda en ningún registro.
+export async function setKitchenPinAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = schemas.kitchenPin.safeParse(formValues(formData));
+  if (!parsed.success) return invalid(parsed.error);
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return { status: "bad", message: "Tu sesión venció. Volvé a ingresar." };
+  const { url, key } = supabaseEnv();
+  const res = await fetch(`${url}/functions/v1/kitchen-pin`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      authorization: `Bearer ${data.session.access_token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ pin: parsed.data.pin }),
+    cache: "no-store",
+  }).catch(() => null);
+  const body = z.object({ message: z.string() }).safeParse(await res?.json().catch(() => null));
+  revalidatePath("/mi-cuenta");
+  if (!res?.ok)
+    return {
+      status: "bad",
+      message: body.success ? body.data.message : "No pudimos guardar el PIN. Probá de nuevo.",
+    };
+  return { status: "ok", message: "Listo: ya podés usar tu PIN en la tablet de cocina." };
+}
+
 // Cambiar de app de autenticación: se registra la nueva y, recién cuando su código es correcto,
 // se dan de baja las anteriores. Así nunca queda la cuenta sin doble verificación.
 export type FactorState = ActionState & { factorId?: string; qrCode?: string; secret?: string };

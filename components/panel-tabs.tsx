@@ -2,7 +2,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { getMenus } from "@/lib/auth/session";
 
 export type PanelTab =
-  "estructura" | "usuarios" | "roles" | "catalogo" | "precios" | "correos" | "salud";
+  "estructura" | "usuarios" | "roles" | "catalogo" | "precios" | "correos" | "salud" | "cocina";
 
 // Las solapas del Panel de control (P1 de Soy, revisión de staging): lo que se administra, arriba y a la vista, en vez
 // de la fila «También en el Panel:» del pie, que Soy no encontró. Cada solapa sale solo si la persona entra a esa
@@ -10,8 +10,11 @@ export type PanelTab =
 export async function PanelTabs({ current }: { current: PanelTab }) {
   const menus = await getMenus();
   const items = [
-    ...(menus.panel
+    ...(menus.structure
       ? [{ href: "/configuracion", label: "Estructura", current: current === "estructura" }]
+      : []),
+    ...(menus.kitchen
+      ? [{ href: "/configuracion/cocina", label: "Cocina", current: current === "cocina" }]
       : []),
     ...(menus.users
       ? [{ href: "/usuarios", label: "Usuarios", current: current === "usuarios" }]

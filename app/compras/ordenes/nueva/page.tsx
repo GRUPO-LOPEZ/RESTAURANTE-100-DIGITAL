@@ -77,7 +77,7 @@ async function Builder({
       <Notice status="warn">
         <span className="font-medium">Falta el código del local.</span> {p.name} todavía no tiene
         código, y sin código no se pueden numerar las órdenes de compra.{" "}
-        {menus.panel ? (
+        {menus.structure ? (
           <Link href="/configuracion" className="text-primary underline-offset-4 hover:underline">
             Cargalo en el Panel de control
           </Link>

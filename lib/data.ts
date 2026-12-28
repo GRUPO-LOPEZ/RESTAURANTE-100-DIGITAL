@@ -505,6 +505,18 @@ export async function getMyAccount(): Promise<MyAccount | null> {
   return parsed.success ? parsed.data : failed("tu cuenta");
 }
 
+// Si la persona usa PIN de cocina y si ya eligió uno (ADR-0101).
+const kitchenPin = z.object({ allowed: z.boolean(), has_pin: z.boolean() });
+
+export async function getMyKitchenPin(): Promise<{ allowed: boolean; hasPin: boolean }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.schema("production").rpc("my_pin");
+  if (error) failed("tu PIN de cocina");
+  const parsed = kitchenPin.safeParse(data);
+  if (!parsed.success) return failed("tu PIN de cocina");
+  return { allowed: parsed.data.allowed, hasPin: parsed.data.has_pin };
+}
+
 // Mis marcas y locales, y el local elegido en el selector.
 const scopeRow = z.object({
   brand_id: z.string(),
@@ -684,6 +696,11 @@ export const TABLE_LABELS: Record<string, string> = {
   "workflow.approval_decisions": "Decisión de aprobación",
   "workflow.approval_comments": "Comentario de aprobación",
   "workflow.approval_workflows": "Tipo de aprobación",
+  "production.restaurant_stations": "Partida de un local",
+  "production.restaurant_shifts": "Turno de cocina",
+  "production.safety_settings": "Temperatura de control",
+  "production.devices": "Tablet de cocina",
+  "production.user_pins": "PIN de cocina",
   "catalog.units": "Unidad de medida",
   "catalog.unit_conversions": "Conversión de unidades",
   "catalog.ingredient_categories": "Categoría de materias primas",
@@ -785,6 +802,7 @@ export const TABLE_LABELS: Record<string, string> = {
 // Módulos del historial (audit.module_for), con su nombre en español.
 export const MODULE_LABELS: Record<string, string> = {
   org: "Estructura",
+  production: "Cocina",
   users: "Personas",
   roles: "Roles y permisos",
   approvals: "Aprobaciones",
