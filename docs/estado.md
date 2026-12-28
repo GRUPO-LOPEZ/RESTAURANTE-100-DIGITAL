@@ -11,6 +11,12 @@ _Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tie
   3. **Módulo Cocina y Producción** (`docs/prompts/2026-12-09-cocina-y-produccion.md`, rama `docs/cocina-y-produccion`, Soy lo manda el 2026-12-28). 5 prompts en orden (0 → 4); el 0 es solo documentos y no frena lo abierto. La semana en papel se da por hecha.
 - `main` está protegida con un ruleset: pide PR, pruebas en verde y aprobación.
 
+## Cocina y Producción
+
+- **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0099 a 0102. Sin código.
+- **Sigue el Prompt 1** (`feat/cocina-base`), que Joaco aprueba aparte.
+- **Esperando a Soy, antes del Prompt 2:** qué pasa con un enfriado fuera de rango y si van los 26 ítems de las planillas.
+
 ## Mejoras del sistema
 
 Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
