@@ -189,9 +189,33 @@ export async function setPlaceOpenAction(
       p_reason: fields.data.reason,
     });
   if (error) return failed(error);
+  // El selector de arriba cambia en el momento (ADR-0099).
+  refreshPlaces();
   revalidatePath(PANEL);
   revalidatePath(`/configuracion/locales/${id.data}`);
   return { status: "ok", message: open.data === "close" ? "Local cerrado." : "Local reabierto." };
+}
+
+// Borrar un local sin datos (ADR-0099): borrado lógico. La base controla que esté vacío y quién lo pide.
+export async function deletePlaceAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const fields = schemas.reason.safeParse(formValues(formData));
+  if (!fields.success) return invalid(fields.error);
+  const id = uuid.safeParse(formData.get("placeId"));
+  if (!id.success) return { status: "bad", message: "Falta el local." };
+  const client = await createClient();
+  const { error } = await client.schema("org").rpc("set_deleted", {
+    p_table: "restaurants",
+    p_id: id.data,
+    p_deleted: true,
+    p_reason: fields.data.reason,
+  });
+  if (error) return failed(error);
+  refreshPlaces();
+  revalidatePath(PANEL);
+  redirect(PANEL);
 }
 
 // Buscar la dirección en Georef. Solo quien administra algún local (org.manage) y solo al tocar «Buscar».

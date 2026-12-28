@@ -164,6 +164,7 @@ export async function getProposalPlaces(): Promise<PricePlace[]> {
       .from("restaurants")
       .select("id, name")
       .is("deleted_at", null)
+      .eq("status", "active")
       .order("name"),
   ]);
   if (groups.error || brands.error || restaurants.error) failed("tus permisos");

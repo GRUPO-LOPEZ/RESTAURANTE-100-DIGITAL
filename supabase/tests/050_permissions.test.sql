@@ -68,7 +68,7 @@ select is(
         'core.lift_suspension', 'core.mark_notifications_read', 'core.my_account', 'core.my_active_restaurant', 'core.my_menu_permissions', 'core.my_scopes',
         'core.my_session', 'core.permission_matrix', 'core.permitted_brand_ids', 'core.permitted_group_ids',
         'core.permitted_restaurant_ids', 'core.request_reactivation',
-        'core.request_role_permission_change', 'core.revoke_role', 'core.save_user_sheet',
+        'core.request_role_permission_change', 'core.restaurant_reachable', 'core.revoke_role', 'core.save_user_sheet',
         'core.set_active_restaurant', 'core.suspend_user', 'core.system_health', 'core.unlock_user', 'core.update_my_profile',
         'core.user_detail', 'core.user_sheet_state', 'core.users_control_panel', 'core.users_dashboard', 'core.users_overview',
         'core.visible_assignment_ids', 'core.visible_brand_ids', 'core.visible_group_ids', 'core.visible_user_ids',
