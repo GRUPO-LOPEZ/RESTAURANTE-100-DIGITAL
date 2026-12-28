@@ -18,9 +18,10 @@ delete from sales.pos_ticket_lines l using sales.pos_stores s where s.id = l.sto
 delete from sales.pos_tickets t using sales.pos_stores s where s.id = t.store_id and s.store_code = 'demo-pce';
 delete from sales.pos_fiscal_docs f using sales.pos_stores s where s.id = f.store_id and s.store_code = 'demo-pce';
 delete from sales.pos_products p using sales.pos_stores s where s.id = p.store_id and s.store_code = 'demo-pce';
--- Los precios del seed rigen desde hace 20 días: se corren 5 meses. Los platos, en carta desde antes de los 3 meses.
+-- Los precios del seed rigen desde hace 20 días: se corren 5 meses. Los platos, en carta un mes antes de los 3 meses:
+-- así ya pasaron los 35 días de gracia cuando cierra el más viejo, cualquiera sea el día en que corra la prueba.
 update menu.sale_prices set valid_from = valid_from - 150;
-update menu.menu_items set listed_on = least(listed_on, (date_trunc('month', recipes.today()) - interval '3 months')::date)
+update menu.menu_items set listed_on = least(listed_on, (date_trunc('month', recipes.today()) - interval '4 months')::date)
  where brand_id = '00000000-0000-4000-8000-000000000101' and status <> 'trial';
 set local session_replication_role = origin;
 
