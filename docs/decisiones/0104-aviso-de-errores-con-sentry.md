@@ -1,7 +1,7 @@
 # ADR-0104: aviso de errores con Sentry
 
 - **Fecha:** 2026-12-28
-- **Estado:** propuesta, a aprobar por Joaco.
+- **Estado:** aceptada (Joaco, 2026-12-28).
 - **Pedido:** Prompt 5.1 de las mejoras del sistema, aprobado por Soy el 2026-12-09.
 
 ## El problema
