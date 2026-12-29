@@ -216,6 +216,9 @@ test("el Superadministrador da de alta una razón social, una marca y un local c
   await expect(
     page.getByLabel("Local activo").locator("option", { hasText: `Prueba${n} Centro` }),
   ).toHaveCount(0);
+  // El diálogo queda abierto con el aviso: se cierra para seguir.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   // Sin nada cargado, el Superadministrador lo puede borrar: deja de estar también en el Panel.
   await page.getByRole("button", { name: "Borrar el local" }).click();
   await page.locator("#local-motivo-borrar").fill("Borrado al terminar la prueba automática");
