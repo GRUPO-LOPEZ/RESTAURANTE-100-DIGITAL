@@ -88,3 +88,19 @@ export function warnClashes(
   if (direction === "max") return warn >= limit;
   return true;
 }
+
+// Tipo de alimento de una receta (mejora M10): define la temperatura mínima de cocción.
+export const FOOD_CATEGORIES = [
+  ["poultry", "Ave"],
+  ["ground_meat", "Carne picada"],
+  ["pork", "Cerdo"],
+  ["fish", "Pescado"],
+  ["egg", "Huevo"],
+  ["filling", "Relleno"],
+  ["vegetable", "Vegetal"],
+  ["other", "Otro"],
+] as const;
+export const FOOD_CATEGORY_CODES = FOOD_CATEGORIES.map(([code]) => code);
+
+export const foodCategoryLabel = (code: string) =>
+  FOOD_CATEGORIES.find(([c]) => c === code)?.[1] ?? "";

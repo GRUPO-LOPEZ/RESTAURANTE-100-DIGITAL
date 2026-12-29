@@ -6,6 +6,7 @@ import { validCuit } from "@/lib/suppliers";
 import { formatArPhone } from "@/lib/phone";
 import { newInvoiceSchema, noteSchema } from "@/lib/invoices";
 import { isMeaningfulText, MEANINGFUL_MESSAGE } from "@/lib/meaningful-text";
+import { FOOD_CATEGORY_CODES } from "@/lib/kitchen";
 
 // Esquemas de los formularios (ADR-0016): los mismos en el navegador (React Hook Form, antes de
 // enviar) y en las acciones de servidor (que validan igual, porque nunca se confía en la pantalla).
@@ -939,6 +940,16 @@ export const recipeSheetDraftSchema = z.object({
   storage_notes: sheetText(2000, "Hasta 2.000 caracteres."),
   presentation_notes: sheetText(2000, "Hasta 2.000 caracteres."),
   change_summary: sheetText(1000, "Hasta 1.000 caracteres."),
+  // Seguridad en cocina (mejora M10): sin vida útil no se imprime la etiqueta del lote.
+  shelf_life_hours: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || (/^[0-9]{1,4}$/.test(v) && Number(v) >= 1 && Number(v) <= 8760),
+      "La vida útil va en horas enteras, de 1 a 8760 (un año).",
+    )
+    .optional(),
+  food_safety_category: z.union([z.enum(FOOD_CATEGORY_CODES), z.literal("")]).optional(),
 });
 
 // Ficha única de materia prima (ADR-0043): lo que se guarda en lote. Cada bloque es opcional (solo viaja lo que
