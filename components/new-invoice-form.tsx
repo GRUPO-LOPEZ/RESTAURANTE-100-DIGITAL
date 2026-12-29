@@ -163,7 +163,7 @@ export function NewInvoiceForm({
   const read =
     lines === 0
       ? "No leyó renglones."
-      : `Al crear se carga lo leído: ${count(lines, "renglón", "renglones")}${taxes > 0 ? ` y ${count(taxes, "percepción", "percepciones")}` : ""}.`;
+      : `Se cargan: ${count(lines, "renglón", "renglones")}${taxes > 0 ? ` y ${count(taxes, "percepción", "percepciones")}` : ""}.`;
 
   const received = (o: InvoiceableOrder) =>
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
@@ -310,7 +310,7 @@ export function NewInvoiceForm({
               {lectura.status === "ok" ? (
                 <Notice status={avisos.length > 0 ? "warn" : "ok"}>
                   {avisos.length > 0
-                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más).` : ""} ${read}`
+                    ? `La leyó la IA. Revisá antes de crear: ${avisos[0]}${avisos.length > 1 ? ` (y ${avisos.length - 1} más).` : ""} ${read}`
                     : `La leyó la IA y los datos cierran. Igual revisalos antes de crear. ${read}`}
                 </Notice>
               ) : null}
