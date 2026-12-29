@@ -47,17 +47,54 @@ export function queRevisar(p: Propuesta, hoy: string): Revision[] {
 
   if (!p.total) falta("total", "el total");
   else {
-    const c = calcularFactura({
-      lineas: p.lineas,
-      no_gravado: p.no_gravado,
-      exento: p.exento,
-      percepciones: p.percepciones,
-      otros_impuestos: p.otros_impuestos,
-      total_impreso: p.total,
-    });
-    for (const motivo of c.errores) r.push({ campo: "total", motivo });
+    // El neto impreso puede venir antes o después de la bonificación general: alcanza con que cierre de una forma.
+    const cuenta = (total_impreso: number) =>
+      calcularFactura({
+        lineas: p.lineas,
+        no_gravado: p.no_gravado,
+        exento: p.exento,
+        percepciones: p.percepciones,
+        otros_impuestos: (p.otros_impuestos ?? 0) + (p.impuestos_internos ?? 0),
+        total_impreso,
+      }).errores;
+    let errores = cuenta(p.total);
+    if (errores.length && p.descuento) {
+      const antes = cuenta(p.total + p.descuento);
+      if (antes.length < errores.length) errores = antes;
+    }
+    for (const motivo of errores) r.push({ campo: "total", motivo });
   }
+  // Cada renglón, y la suma de los renglones contra el neto (A) o el total (B y C).
+  let suma = 0;
+  p.items.forEach((it, i) => {
+    const esperado = it.cantidad * it.precio_unitario * (1 - (it.bonificacion_pct ?? 0) / 100);
+    const importe = it.subtotal ?? esperado;
+    suma += importe;
+    if (Math.abs(importe - esperado) > 1)
+      r.push({
+        campo: "renglones",
+        motivo: `Renglón ${i + 1}: cantidad × precio no da su importe.`,
+      });
+  });
+  const neto =
+    p.letra === "A" || p.letra === "M"
+      ? p.lineas.reduce((s, l) => s + l.neto, 0) + (p.no_gravado ?? 0) + (p.exento ?? 0)
+      : p.total;
+  if (
+    p.items.length &&
+    neto &&
+    Math.abs(suma - (p.descuento ?? 0) - neto) > 1 &&
+    Math.abs(suma - neto) > 1
+  )
+    r.push({ campo: "renglones", motivo: "Los renglones no suman el importe de la factura." });
   // Lo que anotó el propio modelo (algo borroso, tachado, una alícuota rara).
   for (const motivo of p.avisos) r.push({ campo: "general", motivo });
-  return r;
+  // Tiene tope de tamaño en la base: las primeras 30, y se dice cuántas quedan.
+  const tope = r.slice(0, 30).map((x) => ({ campo: x.campo, motivo: x.motivo.slice(0, 200) }));
+  if (r.length > 30)
+    tope.push({
+      campo: "general",
+      motivo: `Y ${r.length - 30} avisos más: revisá contra el papel.`,
+    });
+  return tope;
 }

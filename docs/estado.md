@@ -67,7 +67,7 @@ Orden: 0 → 1 → 2 → 8 → 3 → 4; antes de producción, 5 → 6 → 7.
 - **Siguen:**
   - M9. M10 (importar el recetario con precios, ADR-0098) está hecho en la rama `feat/importar-precios-del-recetario` y falta ver el PR; queda pendiente «enseñarle las columnas» con los Excel de Ragú y Padella;
   - C2 a C7 y PC1 a PC3;
-  - C1, facturas con IA: hecho en `main` (ADR-0087, base, función y pantalla); falta probarlo con la IA de verdad.
+  - C1, facturas con IA: publicado en staging (ADR-0087). Desde el 2026-12-29 completa la factura entera: renglones, percepciones e importes, y cada falla dice su motivo (ADR-0105, rama `feat/lector-factura-entera`). Falta: probar en staging con las facturas inventadas y, en otro PR, el alta de proveedor desde un CUIT nuevo.
 - **Después de publicar,** Soy repite e05 y e08 en staging (prueba 3 de la regla 1).
 
 ## Bloqueado o esperando a alguien

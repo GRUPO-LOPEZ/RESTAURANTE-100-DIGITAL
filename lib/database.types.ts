@@ -3223,6 +3223,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      restaurant_reachable: {
+        Args: { p_permission: string; p_restaurant_id: string };
+        Returns: boolean;
+      };
       revoke_role: { Args: { p_assignment_id: string; p_reason: string }; Returns: Json };
       role_holders: { Args: { p_role_id: string }; Returns: Json };
       role_permission_codes: { Args: { p_role_id: string }; Returns: string[] };
@@ -3273,6 +3277,17 @@ export type Database = {
           p_group_id: string;
           p_restaurant_id?: string;
           p_role_codes: string[];
+          p_scope_type: Database["core"]["Enums"]["scope_type"];
+          p_user_id: string;
+        };
+        Returns: boolean;
+      };
+      user_holds_permission_for_scope: {
+        Args: {
+          p_brand_id?: string;
+          p_group_id: string;
+          p_permission: string;
+          p_restaurant_id?: string;
           p_scope_type: Database["core"]["Enums"]["scope_type"];
           p_user_id: string;
         };
@@ -8461,6 +8476,7 @@ export type Database = {
       };
       require: { Args: { p_action: string; p_allowed: boolean }; Returns: undefined };
       restaurant_code: { Args: { p_brand_code: string; p_number: number }; Returns: string };
+      restaurant_data_internal: { Args: { p_id: string }; Returns: string };
       restaurant_missing: {
         Args: {
           p_r: Omit<
@@ -10430,6 +10446,7 @@ export type Database = {
         Args: { p_corrected_fields: Json; p_proposal_id: string };
         Returns: Json;
       };
+      ai_fill_invoice: { Args: { p_invoice_id: string; p_proposal_id: string }; Returns: Json };
       ai_finish_invoice_reading: {
         Args: {
           p_actor_id: string;
