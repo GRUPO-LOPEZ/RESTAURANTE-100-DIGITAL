@@ -6,7 +6,8 @@ import { RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // La factura escaneada, grande, con zoom y girar (boceto de Soy, regla 3). Una foto firmada vence en 10 minutos: no pasa
-// por el optimizador de imágenes. Un PDF se abre en otra pestaña.
+// por el optimizador de imágenes. Un PDF se ve ahí mismo en la computadora, con el visor del
+// navegador (zoom incluido); en el celular, que no lo dibuja adentro de la página, se abre en otra pestaña.
 const ZOOMS = [75, 100, 150, 200] as const;
 
 export function InvoiceViewer({
@@ -30,15 +31,22 @@ export function InvoiceViewer({
     );
   if (pdf)
     return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="text-sm text-primary underline-offset-4 hover:underline"
-      >
-        Ver la factura (PDF)
-        <span className="sr-only"> (se abre en otra pestaña)</span>
-      </a>
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-touch items-center text-sm text-primary underline-offset-4 hover:underline desk:min-h-0"
+        >
+          Ver la factura (PDF)
+          <span className="sr-only"> (se abre en otra pestaña)</span>
+        </a>
+        <iframe
+          src={url}
+          title={alt}
+          className="hidden min-h-0 w-full flex-1 rounded-sm border border-line bg-app desk:block"
+        />
+      </div>
     );
 
   const step = (dir: 1 | -1) => {
