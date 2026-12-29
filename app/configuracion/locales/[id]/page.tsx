@@ -37,6 +37,8 @@ import {
 import { PLACE_REQUIRED, missingLabel, type RestaurantDraft } from "@/lib/org-sheet";
 import { DOCUMENT_STATUS_LABEL, documentStatus } from "@/lib/legal-entity";
 import { FocusTarget } from "@/components/focus-target";
+import { PlaceKitchenPanel } from "@/components/kitchen/place-kitchen";
+import { getPlaceKitchen } from "@/lib/kitchen-data";
 import { PlaceMailAccount } from "@/components/place-mail-account";
 
 // Ficha del local en una pantalla (Tanda 1 de Soy, ADR-0061), con el patrón de las pantallas de carga sin scroll
@@ -69,6 +71,7 @@ export default function LocalPage({
         <Suspense fallback={null}>
           <div className="flex flex-wrap items-center gap-2">
             <MonthTargetsAction params={params} />
+            <KitchenAction params={params} />
             <OpenAction params={params} />
             <DeleteAction params={params} />
           </div>
@@ -201,6 +204,26 @@ async function MonthTargetsAction({
             maxLength={500}
           />
         </ActionForm>
+      </ActionModal>
+    </div>
+  );
+}
+
+// La cocina del local (ADR-0100): partidas, turnos, tablets y PIN, en una ventana ancha sobre la ficha (las tres
+// columnas ya ocupan el alto). La ve quien arma la cocina o administra sus tablets; la base lo vuelve a controlar.
+async function KitchenAction({
+  params,
+}: {
+  params: PageProps<"/configuracion/locales/[id]">["params"];
+}) {
+  const p = await load(params);
+  if (!p || p.status !== "active") return null;
+  const kitchen = await getPlaceKitchen(p.id, p.groupId);
+  if (!kitchen) return null;
+  return (
+    <div className="hidden desk:block">
+      <ActionModal label="Cocina" icon="none" title={`Cocina de ${p.name}`} wide>
+        <PlaceKitchenPanel placeId={p.id} kitchen={kitchen} />
       </ActionModal>
     </div>
   );

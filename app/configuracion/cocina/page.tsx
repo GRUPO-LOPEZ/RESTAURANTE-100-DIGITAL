@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { AppShell, Loading } from "@/components/app-shell";
@@ -51,7 +52,19 @@ async function Settings({
     <>
       <p className="text-sm text-ink-muted">
         {place.name} · valores a validar por un bromatólogo
-        {place.canEdit ? "" : " · solo lectura"}
+        {place.canEdit ? (
+          <>
+            {" · "}
+            <Link
+              href={`/configuracion/locales/${place.id}`}
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Partidas, turnos y tablets: en la ficha del local
+            </Link>
+          </>
+        ) : (
+          " · solo lectura"
+        )}
       </p>
       <ThresholdsEditor restaurantId={place.id} thresholds={thresholds} canEdit={place.canEdit} />
     </>

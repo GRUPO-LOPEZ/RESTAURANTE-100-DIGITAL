@@ -48,3 +48,83 @@ export async function getKitchenPlaces(): Promise<
       canEdit: editable.has(s.restaurant_id),
     }));
 }
+
+// La cocina de un local: partidas, turnos, tablets y quién tiene PIN (tarjeta «Cocina» de su ficha). Nulo si la
+// persona no arma la cocina ni administra sus tablets.
+export type PlaceKitchen = {
+  canManage: boolean;
+  canDevices: boolean;
+  stations: { id: string; name: string; enabled: boolean }[];
+  shifts: { id: string; name: string; startsAt: string; endsAt: string; active: boolean }[];
+  devices: { id: string; name: string; station: string }[];
+  people: { userId: string; name: string; locked: boolean }[];
+};
+
+const accessSchema = z.object({
+  devices: z.array(z.object({ id: z.string(), name: z.string(), station: z.string() })),
+  people: z.array(z.object({ user_id: z.string(), name: z.string(), locked: z.boolean() })),
+});
+
+export async function getPlaceKitchen(
+  restaurantId: string,
+  groupId: string,
+): Promise<PlaceKitchen | null> {
+  const client = await createClient();
+  const can = async (permission: string) =>
+    (
+      await client
+        .schema("core")
+        .rpc("has_permission", { p_permission: permission, p_restaurant_id: restaurantId })
+    ).data === true;
+  const [canManage, canDevices] = await Promise.all([
+    can("production.manage_kitchen"),
+    can("production.manage_devices"),
+  ]);
+  if (!canManage && !canDevices) return null;
+  const [stations, enabled, shifts, access] = await Promise.all([
+    client
+      .schema("catalog")
+      .from("kitchen_stations")
+      .select("id, name, is_active")
+      .eq("group_id", groupId)
+      .is("deleted_at", null)
+      .order("name"),
+    client
+      .schema("production")
+      .from("restaurant_stations")
+      .select("station_id, is_enabled")
+      .eq("restaurant_id", restaurantId)
+      .is("deleted_at", null),
+    client
+      .schema("production")
+      .from("restaurant_shifts")
+      .select("id, name, starts_at, ends_at, is_active")
+      .eq("restaurant_id", restaurantId)
+      .is("deleted_at", null)
+      .order("starts_at"),
+    canDevices
+      ? client.schema("production").rpc("kitchen_access", { p_restaurant_id: restaurantId })
+      : null,
+  ]);
+  if (stations.error || enabled.error || shifts.error || access?.error)
+    throw new Error("No pudimos cargar la cocina del local.");
+  const on = new Set(enabled.data.filter((s) => s.is_enabled).map((s) => s.station_id));
+  const parsed = access ? accessSchema.parse(access.data) : { devices: [], people: [] };
+  return {
+    canManage,
+    canDevices,
+    // Una partida dada de baja en la lista solo se muestra si el local la tiene habilitada.
+    stations: stations.data
+      .filter((s) => s.is_active || on.has(s.id))
+      .map((s) => ({ id: s.id, name: s.name, enabled: on.has(s.id) })),
+    shifts: shifts.data.map((s) => ({
+      id: s.id,
+      name: s.name,
+      startsAt: s.starts_at.slice(0, 5),
+      endsAt: s.ends_at.slice(0, 5),
+      active: s.is_active,
+    })),
+    devices: parsed.devices,
+    people: parsed.people.map((p) => ({ userId: p.user_id, name: p.name, locked: p.locked })),
+  };
+}
