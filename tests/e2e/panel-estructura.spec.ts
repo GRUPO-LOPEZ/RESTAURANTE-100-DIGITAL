@@ -212,7 +212,19 @@ test("el Superadministrador da de alta una razón social, una marca y un local c
   await page.locator("#local-motivo-abrir").fill("Cierre al terminar la prueba automática");
   await page.getByRole("dialog").getByRole("button", { name: "Cerrar el local" }).click();
   await expect(page.getByText("Cerrado").first()).toBeVisible();
-  await page.goto("/configuracion");
+  // Cerrado, sale del selector de arriba (ADR-0099).
+  await expect(
+    page.getByLabel("Local activo").locator("option", { hasText: `Prueba${n} Centro` }),
+  ).toHaveCount(0);
+  // El diálogo queda abierto con el aviso: se cierra para seguir.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Sin nada cargado, el Superadministrador lo puede borrar: deja de estar también en el Panel.
+  await page.getByRole("button", { name: "Borrar el local" }).click();
+  await page.locator("#local-motivo-borrar").fill("Borrado al terminar la prueba automática");
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar el local" }).click();
+  await panelReady(page)();
+  await expect(page.getByRole("link", { name: `Prueba${n} Centro`, exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: `Editar la marca Marca de prueba ${n}` }).click();
   await pick(page.getByRole("dialog"), /^Estado/, "Inactiva");
   await page.locator("#marca-editar-motivo").fill("Cierre al terminar la prueba automática");

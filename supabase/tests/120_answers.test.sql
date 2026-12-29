@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 
 create function pg_temp.q(p_user uuid, p_sql text, p_aal text default 'aal2')
 returns text
@@ -185,9 +185,12 @@ select is(pg_temp.q(pg_temp.u(410), 'select last_seen_at::text from core.user_pr
   '2. el auditor no lee el último acceso directo de la tabla');
 select is(pg_temp.q(pg_temp.u(410), format('select first_name from core.user_profiles where id = %L', pg_temp.u(409))), 'Lucía',
   '2. pero sí el nombre');
-update core.user_profiles set last_restaurant_id = pg_temp.u(202) where id = pg_temp.u(411);
-select is(pg_temp.q(pg_temp.u(411), 'select core.my_active_restaurant()::text'), pg_temp.u(202)::text,
+update core.user_profiles set last_restaurant_id = pg_temp.u(201) where id = pg_temp.u(411);
+select is(pg_temp.q(pg_temp.u(411), 'select core.my_active_restaurant()::text'), pg_temp.u(201)::text,
   '2. el local elegido en el selector se lee con una función, solo el propio');
+-- El 202 quedó cerrado por el traspaso de arriba: ya no se devuelve como local elegido (ADR-0099).
+update core.user_profiles set last_restaurant_id = pg_temp.u(202) where id = pg_temp.u(411);
+select is(pg_temp.q(pg_temp.u(411), 'select core.my_active_restaurant()::text'), null, '2. un local cerrado no queda elegido');
 select is((select (d ->> 'last_seen_at') is null and (d ->> 'invited_by_name') is null and (d ->> 'activated_at') is null
                   and (d ->> 'can_view_admin_details')::boolean = false and d ->> 'status' = 'active'
              from pg_temp.j(pg_temp.u(410), format('select core.user_detail(%L)::text', pg_temp.u(409))) as d),

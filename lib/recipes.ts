@@ -46,7 +46,13 @@ async function getPlaces(): Promise<Places> {
   const [groups, brands, restaurants] = await Promise.all([
     supabase.schema("org").from("groups").select("id, name").order("name"),
     supabase.schema("org").from("brands").select("id, name, group_id").order("name"),
-    supabase.schema("org").from("restaurants").select("id, name, brand_id").order("name"),
+    // Un local cerrado solo se ve en el Panel (ADR-0099).
+    supabase
+      .schema("org")
+      .from("restaurants")
+      .select("id, name, brand_id")
+      .eq("status", "active")
+      .order("name"),
   ]);
   if (groups.error || brands.error || restaurants.error) failed("los locales");
   return {
