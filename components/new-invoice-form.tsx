@@ -169,7 +169,7 @@ export function NewInvoiceForm({
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
 
   return (
-    <ServerForm form={form} className="flex flex-col gap-4">
+    <ServerForm form={form} className="flex flex-col gap-3">
       <input type="hidden" name="restaurantId" value={place.id} />
       <input type="hidden" name="proposalId" value={hidden.proposalId} readOnly />
       <input type="hidden" name="authorization_code" value={hidden.authCode} readOnly />
