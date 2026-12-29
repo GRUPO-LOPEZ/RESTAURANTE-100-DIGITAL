@@ -49,6 +49,8 @@ export function NewInvoiceForm({
 }) {
   const form = useServerForm({ schema: "invoiceNew", action: createInvoiceAction });
   const fileInput = useRef<HTMLInputElement>(null);
+  // Sube con cada foto nueva: una lectura que llega tarde, de la foto anterior, se descarta.
+  const photoTurn = useRef(0);
   // Lo que viaja en campos ocultos va en estado de React: un input oculto con defaultValue vuelve a su valor en cada
   // render y pisaría lo que cargó la lectura. La fecha se sincroniza con el formulario, que la valida.
   const [hidden, setHidden] = useState({
@@ -88,6 +90,7 @@ export function NewInvoiceForm({
   // La foto se achica en el navegador y viaja con el formulario (la acción la sube después de crear la factura).
   async function choose(file: File | null) {
     setPhotoNote("");
+    photoTurn.current += 1;
     // Otra foto, otra lectura: la anterior ya no corresponde.
     setLectura({ status: "idle" });
     setHidden((h) => ({ ...h, proposalId: "", authCode: "" }));
@@ -119,7 +122,9 @@ export function NewInvoiceForm({
     data.set("restaurantId", place.id);
     data.set("file", file);
     startReading(async () => {
+      const turn = photoTurn.current;
       const r = await readInvoiceAction(data);
+      if (turn !== photoTurn.current) return;
       setLectura(r);
       if (r.status !== "ok") return;
       const p = r.propuesta;
@@ -151,11 +156,20 @@ export function NewInvoiceForm({
         ]
       : [];
 
+  // Con renglones leídos, al crear van esos y no los de la orden (ADR-0105).
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const lines = lectura.status === "ok" ? (lectura.propuesta.items?.length ?? 0) : 0;
+  const taxes = lectura.status === "ok" ? (lectura.propuesta.percepciones?.length ?? 0) : 0;
+  const read =
+    lines === 0
+      ? "No leyó renglones."
+      : `Se cargan: ${count(lines, "renglón", "renglones")}${taxes > 0 ? ` y ${count(taxes, "percepción", "percepciones")}` : ""}.`;
+
   const received = (o: InvoiceableOrder) =>
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
 
   return (
-    <ServerForm form={form} className="flex flex-col gap-4">
+    <ServerForm form={form} className="flex flex-col gap-3">
       <input type="hidden" name="restaurantId" value={place.id} />
       <input type="hidden" name="proposalId" value={hidden.proposalId} readOnly />
       <input type="hidden" name="authorization_code" value={hidden.authCode} readOnly />
@@ -178,13 +192,16 @@ export function NewInvoiceForm({
         own.length === 1 && own[0] ? (
           <p className="text-sm text-ink">
             <input type="hidden" name="orderId" value={own[0].id} />
-            Tiene la orden {received(own[0])}: las líneas salen de ahí.
+            Tiene la orden {received(own[0])}:{" "}
+            {lines > 0 ? "los renglones leídos se asocian a ella." : "las líneas salen de ahí."}
           </p>
         ) : own.length > 1 ? (
           // Con muchas órdenes, la lista se desplaza adentro y el modal no crece (criterio 4).
           <fieldset className="relative flex max-h-40 flex-col gap-1 overflow-y-auto">
             <legend className="mb-1 text-sm font-medium text-ink">
-              Órdenes recibidas: las líneas salen de las que dejes marcadas
+              {lines > 0
+                ? "Órdenes recibidas: los renglones leídos se asocian a las marcadas"
+                : "Órdenes recibidas: las líneas salen de las que dejes marcadas"}
             </legend>
             {own.map((o) => (
               <Checkbox
@@ -293,8 +310,8 @@ export function NewInvoiceForm({
               {lectura.status === "ok" ? (
                 <Notice status={avisos.length > 0 ? "warn" : "ok"}>
                   {avisos.length > 0
-                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
-                    : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
+                    ? `La leyó la IA. Revisá antes de crear: ${avisos[0]}${avisos.length > 1 ? ` (y ${avisos.length - 1} más).` : ""} ${read}`
+                    : `La leyó la IA y los datos cierran. Igual revisalos antes de crear. ${read}`}
                 </Notice>
               ) : null}
             </div>

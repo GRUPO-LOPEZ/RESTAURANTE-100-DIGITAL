@@ -286,7 +286,20 @@ async function Invoice({
   const payments =
     inv.status === "released" || inv.status === "paid" ? await getInvoicePayments(inv.id) : null;
   const editable = inv.access.can_edit;
-  const saved = NOTICES[first(query.aviso) ?? ""] ?? null;
+  const created = NOTICES[first(query.aviso) ?? ""] ?? null;
+  // La factura se creó, pero lo que leyó la IA no se pudo pasar (ADR-0105).
+  const incomplete =
+    "Factura cargada, pero no pudimos pasarle lo que leyó la IA: revisá los renglones y completá los totales a mano.";
+  const saved =
+    first(query.lectura) === "incompleta"
+      ? {
+          status: "warn" as const,
+          text:
+            first(query.aviso) === "creada-sin-foto"
+              ? `${incomplete} Tampoco se guardó la foto: subila acá.`
+              : incomplete,
+        }
+      : created;
   const photo = inv.files[0];
   // «Quedan N por revisar»: los controles de la última corrida que no pasaron. Sin controlar, no hay cuenta.
   const toReview = inv.checks.length === 0 ? null : inv.checks.filter((c) => !c.passed).length;

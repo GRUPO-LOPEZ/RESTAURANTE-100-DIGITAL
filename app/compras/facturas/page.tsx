@@ -110,7 +110,7 @@ async function Actions({
       title="Nueva factura"
       description={
         place
-          ? `En ${place.name}. Las líneas salen de lo recibido, con el precio de la lista.`
+          ? `En ${place.name}. Las líneas salen de lo recibido, o del papel si la lee la IA.`
           : "Las facturas se cargan de a un local."
       }
     >

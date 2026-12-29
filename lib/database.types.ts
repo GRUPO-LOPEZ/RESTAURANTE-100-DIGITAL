@@ -10446,6 +10446,7 @@ export type Database = {
         Args: { p_corrected_fields: Json; p_proposal_id: string };
         Returns: Json;
       };
+      ai_fill_invoice: { Args: { p_invoice_id: string; p_proposal_id: string }; Returns: Json };
       ai_finish_invoice_reading: {
         Args: {
           p_actor_id: string;

@@ -82,17 +82,26 @@ export async function createInvoiceAction(
     p_reason: "Factura cargada",
   });
   const state = toActionState(data, error);
+  // Los errores con explicación llegan de la base; el resto muestra su código, para poder rastrearlo.
+  if (error?.code && !["22023", "23505", "23514", "42501"].includes(error.code))
+    return {
+      status: "bad",
+      message: `No pudimos crear la factura (código ${error.code}). Probá de nuevo; si sigue, pasale ese código a quien administra el sistema.`,
+    };
   if (state.status !== "ok") return state;
   const created = z.object({ invoice_id: z.string() }).safeParse(data);
   if (!created.success) return { status: "bad", message: "No pudimos cargar la factura." };
   // Si el alta salió de una lectura con IA, se une la propuesta a la factura (solo quien la pidió puede). Si no se puede,
   // la factura igual queda cargada: la persona ya revisó los datos en el formulario.
   const proposal = uuid.safeParse(formData.get("proposalId"));
-  if (proposal.success)
-    await supabase.schema("purchasing").rpc("ai_link_invoice", {
-      p_proposal_id: proposal.data,
-      p_invoice_id: created.data.invoice_id,
-    });
+  // Con la propuesta unida, lo leído completa la factura: renglones, percepciones e importes (ADR-0105).
+  let fillFailed = false;
+  if (proposal.success) {
+    const ids = { p_proposal_id: proposal.data, p_invoice_id: created.data.invoice_id };
+    await supabase.schema("purchasing").rpc("ai_link_invoice", ids);
+    const filled = await supabase.schema("purchasing").rpc("ai_fill_invoice", ids);
+    fillFailed = toActionState(filled.data, filled.error).status !== "ok";
+  }
   // La foto del alta, si vino. La factura ya está creada: si la foto no se pudo guardar, se avisa en la ficha.
   const entry = formData.get("file");
   let notice = "creada";
@@ -110,7 +119,8 @@ export async function createInvoiceAction(
     notice = attached?.state.status === "ok" ? "creada-con-foto" : "creada-sin-foto";
   }
   revalidate();
-  redirect(`/compras/facturas/${created.data.invoice_id}?aviso=${notice}`);
+  const incomplete = fillFailed ? "&lectura=incompleta" : "";
+  redirect(`/compras/facturas/${created.data.invoice_id}?aviso=${notice}${incomplete}`);
 }
 
 // ---------------------------------------------------------------------------

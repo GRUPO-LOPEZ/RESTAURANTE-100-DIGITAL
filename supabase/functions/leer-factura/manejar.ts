@@ -16,7 +16,34 @@ import { queRevisar, type Revision } from "./revisar.ts";
 export const MAX_FOTO = 7 * 1024 * 1024;
 export const MAX_TOTAL = 15 * 1024 * 1024;
 export const MAX_ARCHIVOS = 10;
-const A_MANO = "No se pudo leer: cargala a mano.";
+const A_MANO = "El sistema no pudo registrar la lectura: probá de nuevo o cargala a mano.";
+
+/** Qué le pasó a la lectura, en palabras. Textos fijos: nunca lo que respondió la API. */
+export function motivoDeFalla(e: unknown): string {
+  const x = e instanceof ErrorLectura ? e : null;
+  const s = x?.status;
+  const que =
+    x?.codigo === "too_long"
+      ? "La factura es demasiado larga para leerla entera."
+      : x?.codigo === "refusal"
+        ? "La IA no quiso leer ese archivo."
+        : x?.tardo
+          ? "La IA tardó demasiado en contestar. Probá de nuevo."
+          : s === 401 || s === 403
+            ? "La clave de la IA no sirve o venció: avisale a quien administra el sistema."
+            : s === 402
+              ? "La cuenta de la IA no tiene saldo: avisale a quien administra el sistema."
+              : s === 404
+                ? "El modelo de IA configurado no existe: avisale a quien administra el sistema."
+                : s === 400 || s === 413
+                  ? "La IA rechazó el pedido: puede ser el archivo o el saldo de la cuenta. Probá con otra foto; si sigue, avisale a quien administra el sistema."
+                  : s === 429
+                    ? "La cuenta de la IA llegó a su límite. Probá en unos minutos."
+                    : s !== undefined && s >= 500
+                      ? "El servicio de la IA está caído. Probá en unos minutos."
+                      : "No pudimos conectarnos con la IA. Probá de nuevo.";
+  return `${que} Si no, cargala a mano.`;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** La respuesta de purchasing.ai_start_invoice_reading. */
@@ -162,7 +189,7 @@ export async function manejarLectura(req: Request, d: Dependencias): Promise<Res
     } catch {
       console.error("lector-facturas: no se pudo cerrar la lectura");
     }
-    return json({ error: A_MANO }, 502);
+    return json({ error: motivoDeFalla(e) }, 502);
   }
 
   // Solo números: sirve para medir el costo real. Nunca el contenido de la factura.
