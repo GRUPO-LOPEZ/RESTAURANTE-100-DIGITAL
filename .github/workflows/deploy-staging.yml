@@ -158,7 +158,9 @@ jobs:
         # dispatch-messages (ADR-0072) manda los pedidos de lista: sin sus secretos (SMTP_*, DISPATCH_SECRET) no manda nada.
         # sync-sales (ADR-0077) trae las ventas: en staging solo de tiendas «archivo» (inventadas); sin TAPTAPCHEF_API_SECRET
         # (que solo existe en producción) nunca llama a la API real.
-        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages sync-sales
+        # leer-factura (ADR-0087) contesta «no está configurado» sin ANTHROPIC_API_KEY. mail-check (ADR-0086) es «Probar conexión».
+        # Toda función nueva se suma acá: lo controla tests/unit/funciones-en-staging.test.ts.
+        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages sync-sales leer-factura mail-check
 
       - name: Subir la configuración de Auth y la API
         env:
