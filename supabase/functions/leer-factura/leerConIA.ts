@@ -36,6 +36,9 @@ export class ErrorLectura extends Error {
   constructor(
     readonly codigo: CodigoError,
     mensaje: string,
+    /** El status HTTP de la API, si respondió; sirve para decirle a la persona qué pasó. */
+    readonly status?: number,
+    readonly tardo = false,
   ) {
     super(mensaje);
     this.name = "ErrorLectura";
@@ -115,6 +118,8 @@ export async function leerFacturaConIA(p: {
     throw new ErrorLectura(
       "model_error",
       `La API falló (${e instanceof Error ? e.name : "error"}${status ? ` ${status}` : ""}).`,
+      status,
+      e instanceof Error && /abort|timeout/i.test(e.name),
     );
   }
   if (r.stop_reason === "refusal")

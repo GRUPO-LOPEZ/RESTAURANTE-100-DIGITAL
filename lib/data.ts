@@ -589,6 +589,8 @@ export async function getPlaces(): Promise<Place[]> {
       .from("restaurants")
       .select("id, name, group_id, brand_id")
       .is("deleted_at", null)
+      // Un local cerrado solo se ve en el Panel (ADR-0099).
+      .eq("status", "active")
       .order("name"),
   ]);
   if (groups.error || brands.error || restaurants.error) failed("los lugares");
@@ -620,6 +622,8 @@ export async function getBrandsAndRestaurants(): Promise<{
       .from("restaurants")
       .select("id, name, brand_id")
       .is("deleted_at", null)
+      // Un local cerrado solo se ve en el Panel (ADR-0099).
+      .eq("status", "active")
       .order("name"),
   ]);
   if (groups.error || brands.error || restaurants.error) failed("las marcas y los locales");
@@ -641,14 +645,22 @@ export async function getAreas(): Promise<{ id: string; label: string }[]> {
       // Las áreas quitadas desde la ficha del local quedan inactivas: no se ofrecen (ADR-0061).
       .eq("is_active", true)
       .order("name"),
-    supabase.schema("org").from("restaurants").select("id, name").is("deleted_at", null),
+    supabase
+      .schema("org")
+      .from("restaurants")
+      .select("id, name")
+      .is("deleted_at", null)
+      .eq("status", "active"),
   ]);
   if (areas.error || restaurants.error) failed("las áreas");
   const names = new Map((restaurants.data ?? []).map((r) => [r.id, r.name]));
-  return (areas.data ?? []).map((a) => ({
-    id: a.id,
-    label: `${a.name} · ${names.get(a.restaurant_id) ?? ""}`,
-  }));
+  // Las áreas de un local cerrado no se ofrecen.
+  return (areas.data ?? [])
+    .filter((a) => names.has(a.restaurant_id))
+    .map((a) => ({
+      id: a.id,
+      label: `${a.name} · ${names.get(a.restaurant_id) ?? ""}`,
+    }));
 }
 
 const placeSchema = z

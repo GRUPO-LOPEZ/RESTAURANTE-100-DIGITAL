@@ -158,7 +158,9 @@ jobs:
         # dispatch-messages (ADR-0072) manda los pedidos de lista: sin sus secretos (SMTP_*, DISPATCH_SECRET) no manda nada.
         # sync-sales (ADR-0077) trae las ventas: en staging solo de tiendas «archivo» (inventadas); sin TAPTAPCHEF_API_SECRET
         # (que solo existe en producción) nunca llama a la API real.
-        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages sync-sales kitchen kitchen-pin
+        # leer-factura (ADR-0087) contesta «no está configurado» sin ANTHROPIC_API_KEY. mail-check (ADR-0086) es «Probar conexión».
+        # Toda función nueva se suma acá: lo controla tests/unit/funciones-en-staging.test.ts.
+        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages sync-sales leer-factura mail-check kitchen kitchen-pin
 
       - name: Subir la configuración de Auth y la API
         env:
@@ -372,7 +374,7 @@ jobs:
             echo "::error::El proyecto de Vercel no apunta a la base de staging (https://$expected.supabase.co). Tiene: ${found:-(vacía o sin cargar en Production)}. No se publica."
             exit 1
           fi
-          extra=$(grep -Ev '^(#|$|NEXT_PUBLIC_SUPABASE_URL=|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=|VERCEL=|VERCEL_[A-Z0-9_]*=|TURBO_[A-Z0-9_]*=|NX_DAEMON=)' "$vars" | cut -d= -f1 || true)
+          extra=$(grep -Ev '^(#|$|NEXT_PUBLIC_SUPABASE_URL=|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=|NEXT_PUBLIC_SENTRY_DSN=|VERCEL=|VERCEL_[A-Z0-9_]*=|TURBO_[A-Z0-9_]*=|NX_DAEMON=)' "$vars" | cut -d= -f1 || true)
           if [ -n "$extra" ]; then
             echo "::error::El proyecto de Vercel tiene variables de más (podrían ser claves de servidor): $extra. Sacalas y volvé a correr."
             exit 1

@@ -21,6 +21,8 @@ export type LecturaPropuesta = {
   fecha?: string;
   cae?: string;
   total?: number;
+  items?: unknown[];
+  percepciones?: unknown[];
 };
 export type LecturaState =
   | { status: "idle" }
@@ -44,6 +46,8 @@ const respuesta = z.object({
       fecha: z.string().optional(),
       cae: z.string().optional(),
       total: z.number().optional(),
+      items: z.array(z.unknown()).optional(),
+      percepciones: z.array(z.unknown()).optional(),
     })
     .passthrough(),
   revisar: z.array(z.object({ campo: z.string(), motivo: z.string() })),
@@ -73,13 +77,17 @@ export async function readInvoiceAction(formData: FormData): Promise<LecturaStat
     cache: "no-store",
     signal: AbortSignal.timeout(75_000),
   }).catch(() => null);
-  if (!res) return { status: "bad", message: "No pudimos leerla ahora: cargala a mano." };
+  if (!res)
+    return {
+      status: "bad",
+      message: "El lector no contestó a tiempo o no hay conexión. Probá de nuevo o cargala a mano.",
+    };
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const message =
       typeof (json as { error?: unknown } | null)?.error === "string"
         ? (json as { error: string }).error
-        : "No pudimos leerla: cargala a mano.";
+        : `El lector no está disponible (código ${res.status}). Cargala a mano y avisale a quien administra el sistema.`;
     return { status: "bad", message };
   }
   const parsed = respuesta.safeParse(json);

@@ -25,6 +25,7 @@
     "db:dictionary": "node scripts/data-dictionary.mjs && node scripts/data-dictionary.mjs catalog,recipes,imports,costing docs/modulos/02-recetario-diccionario.md && prettier --write docs/modulos/diccionario-datos.md docs/modulos/02-recetario-diccionario.md"
   },
   "dependencies": {
+    "@sentry/nextjs": "11.29.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "class-variance-authority": "^0.7.1",

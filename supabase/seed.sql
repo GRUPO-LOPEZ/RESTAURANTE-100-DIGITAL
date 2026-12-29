@@ -1340,7 +1340,7 @@ begin
          (array['Spaghetti para compartir', 'Ravioles de espinaca', 'Lasaña individual', 'Spaghetti al pesto',
                 'Ravioles con crema', 'Lasaña de verduras', 'Spaghetti a la puttanesca', 'Ravioles al fileto',
                 'Lasaña para dos', 'Spaghetti con albóndigas'])[g],
-         'active', recipes.today() - 90, (array[1.5, 1, 0.7, 1, 1, 1, 1, 1, 2, 1.2])[g]
+         'active', recipes.today() - 120, (array[1.5, 1, 0.7, 1, 1, 1, 1, 1, 2, 1.2])[g]
     from generate_series(1, 10) g;
   -- La serie de códigos sigue después de los del seed.
   insert into catalog.code_series (group_id, prefix, last_number)

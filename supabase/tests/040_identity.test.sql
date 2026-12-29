@@ -66,7 +66,7 @@ create function pg_temp.perms(p_role text) returns text[] language sql as $$
   from core.role_permissions rp
   join core.roles r on r.id = rp.role_id and r.code = p_role
   join core.permissions p on p.id = rp.permission_id
-  -- Los del recetario (Fase 2) se prueban aparte, en 140_catalog; los de Cocina, en 508.
+  -- Los del recetario (Fase 2) se prueban aparte, en 140_catalog; los de Cocina, en 509.
   where rp.deleted_at is null
     and p.module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales', 'ops', 'production')
 $$;

@@ -71,15 +71,19 @@ const STEPS: Step[] = [
 
 // Espera el contenido principal: la dirección, el título y ningún esqueleto de carga a la vista.
 // Devuelve cuánto tardó el título en verse desde `since` (lo demás es esperar a que se arme el resto).
+// Se mira cada 25 ms. No se usan las esperas de expect (toBeVisible, toHaveCount): vuelven a mirar a los 20, 70, 170,
+// 270 y 770 ms, y una pantalla lista a los 500 ms quedaba anotada en 1000. El tope no cambia; cambia la regla.
+async function until(what: string, ready: () => Promise<boolean> | boolean) {
+  await expect.poll(ready, { message: what, intervals: [25], timeout: 30_000 }).toBe(true);
+}
+
 async function shown(page: Page, step: Step, since = Date.now()): Promise<number> {
-  await expect(page).toHaveURL(step.url, { timeout: 30_000 });
-  await expect(page.locator("h1:visible").filter({ hasText: step.title }).first()).toBeVisible({
-    timeout: 30_000,
-  });
+  await until(`dirección de ${step.name}`, () => step.url.test(page.url()));
+  const title = page.locator("h1:visible").filter({ hasText: step.title }).first();
+  await until(`título de ${step.name}`, () => title.isVisible());
   const titleMs = Date.now() - since;
-  await expect(page.locator('[role="status"][aria-busy="true"]:visible')).toHaveCount(0, {
-    timeout: 30_000,
-  });
+  const skeletons = page.locator('[role="status"][aria-busy="true"]:visible');
+  await until(`contenido de ${step.name}`, async () => (await skeletons.count()) === 0);
   return titleMs;
 }
 
