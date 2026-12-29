@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useId, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, Plus, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { saveInvoiceAction } from "@/app/compras/facturas/actions";
 import { FormNotice } from "@/components/form-notice";
@@ -674,6 +674,8 @@ export function LinesSection() {
   const fiscalVat =
     isFiscal(draft.header.invoice_class as InvoiceClass) &&
     draft.header.invoice_class !== "invoice_c";
+  // Las líneas abiertas para corregir qué son: el nombre y la clase no se muestran como campos hasta que se piden.
+  const [fixing, setFixing] = useState<string[]>([]);
   function update(i: number, patch: Partial<LineDraft>) {
     setDraft((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   }
@@ -749,6 +751,25 @@ export function LinesSection() {
                     ) : (
                       <CheckMarks checks={checks} />
                     )}
+                    {editable && l.id !== null ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="hidden size-8 shrink-0 desk:inline-flex"
+                        aria-label={`Corregir la línea ${i + 1}: ${l.raw_name || "nueva"}`}
+                        aria-expanded={fixing.includes(l.key)}
+                        onClick={() =>
+                          setFixing((open) =>
+                            open.includes(l.key)
+                              ? open.filter((k) => k !== l.key)
+                              : [...open, l.key],
+                          )
+                        }
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     {editable ? (
                       <Button
                         type="button"
@@ -766,7 +787,7 @@ export function LinesSection() {
                   </div>
                 </td>
               </tr>
-              {editable && l.id === null ? (
+              {editable && (l.id === null || fixing.includes(l.key)) ? (
                 <tr className="hidden desk:table-row">
                   <td colSpan={columns} className="pt-1">
                     <div className="flex flex-col gap-2">
@@ -779,7 +800,15 @@ export function LinesSection() {
                           value={l.raw_name}
                           maxLength={200}
                           className={small}
-                          onChange={(e) => update(i, { raw_name: e.target.value })}
+                          // Otro nombre es otra cosa: se suelta el producto y la base lo vuelve a reconocer al guardar.
+                          onChange={(e) =>
+                            update(i, {
+                              raw_name: e.target.value,
+                              purchase_product_id: null,
+                              purchase_order_line_id: null,
+                              product: null,
+                            })
+                          }
                         />
                       </div>
                       <Segmented
@@ -790,7 +819,20 @@ export function LinesSection() {
                           label: LINE_CLASS_LABELS[c],
                         }))}
                         value={l.line_class}
-                        onChange={(v) => update(i, { line_class: v as InvoiceLineClass })}
+                        // Solo la mercadería lleva producto y orden, y un regalo va con 100 % de bonificación.
+                        onChange={(v) =>
+                          update(i, {
+                            line_class: v as InvoiceLineClass,
+                            ...(v === "product"
+                              ? {}
+                              : { purchase_product_id: null, purchase_order_line_id: null }),
+                            ...(v === "free_of_charge"
+                              ? { bonus1_pct: 100, unit_price: "0" }
+                              : l.line_class === "free_of_charge"
+                                ? { bonus1_pct: 0 }
+                                : {}),
+                          })
+                        }
                         compact
                         className="-m-1"
                       />
