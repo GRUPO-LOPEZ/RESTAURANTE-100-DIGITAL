@@ -49,6 +49,8 @@ export function NewInvoiceForm({
 }) {
   const form = useServerForm({ schema: "invoiceNew", action: createInvoiceAction });
   const fileInput = useRef<HTMLInputElement>(null);
+  // Sube con cada foto nueva: una lectura que llega tarde, de la foto anterior, se descarta.
+  const photoTurn = useRef(0);
   // Lo que viaja en campos ocultos va en estado de React: un input oculto con defaultValue vuelve a su valor en cada
   // render y pisaría lo que cargó la lectura. La fecha se sincroniza con el formulario, que la valida.
   const [hidden, setHidden] = useState({
@@ -88,6 +90,7 @@ export function NewInvoiceForm({
   // La foto se achica en el navegador y viaja con el formulario (la acción la sube después de crear la factura).
   async function choose(file: File | null) {
     setPhotoNote("");
+    photoTurn.current += 1;
     // Otra foto, otra lectura: la anterior ya no corresponde.
     setLectura({ status: "idle" });
     setHidden((h) => ({ ...h, proposalId: "", authCode: "" }));
@@ -119,7 +122,9 @@ export function NewInvoiceForm({
     data.set("restaurantId", place.id);
     data.set("file", file);
     startReading(async () => {
+      const turn = photoTurn.current;
       const r = await readInvoiceAction(data);
+      if (turn !== photoTurn.current) return;
       setLectura(r);
       if (r.status !== "ok") return;
       const p = r.propuesta;
@@ -150,6 +155,13 @@ export function NewInvoiceForm({
           ...(String(form.methods.watch("number") ?? "") ? [] : ["Falta el número."]),
         ]
       : [];
+
+  // Cuánto leyó del papel: al crear, los renglones leídos reemplazan a los de la orden (ADR-0105).
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const read =
+    lectura.status === "ok"
+      ? `Leyó ${count(lectura.propuesta.items?.length ?? 0, "renglón", "renglones")} y ${count(lectura.propuesta.percepciones?.length ?? 0, "percepción", "percepciones")}.`
+      : "";
 
   const received = (o: InvoiceableOrder) =>
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
@@ -293,8 +305,8 @@ export function NewInvoiceForm({
               {lectura.status === "ok" ? (
                 <Notice status={avisos.length > 0 ? "warn" : "ok"}>
                   {avisos.length > 0
-                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""}`
-                    : "La leyó la IA y los datos cierran. Igual revisalos antes de crear."}
+                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""} ${read}`
+                    : `La leyó la IA y los datos cierran. Igual revisalos antes de crear. ${read}`}
                 </Notice>
               ) : null}
             </div>
