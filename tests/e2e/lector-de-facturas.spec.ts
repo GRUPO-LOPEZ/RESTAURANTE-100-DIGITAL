@@ -87,6 +87,8 @@ test.describe("en la computadora", () => {
     await dialog.getByLabel("Número", { exact: true }).fill(number);
     await dialog.getByRole("button", { name: "Crear y abrir la factura" }).click();
 
+    // La ficha trae el renglón leído (ADR-0105): su precio sin IVA, con el nombre del papel.
+    await expect(page.getByLabel("Precio sin IVA de Harina 000")).toHaveValue("100");
     // La ficha dice que la leyó la IA y cuántos puntos quedan por revisar.
     await expect(page.getByText(/La leyó la IA · quedan \d+ por revisar/)).toBeVisible();
     await expect(

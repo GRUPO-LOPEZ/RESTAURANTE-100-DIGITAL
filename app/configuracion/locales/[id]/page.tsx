@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 
-import { setPlaceOpenAction } from "@/app/configuracion/structure-actions";
+import { deletePlaceAction, setPlaceOpenAction } from "@/app/configuracion/structure-actions";
+import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/action-form";
 import { ActionModal } from "@/components/action-modal";
 import { AppShell, Loading } from "@/components/app-shell";
@@ -69,6 +70,7 @@ export default function LocalPage({
           <div className="flex flex-wrap items-center gap-2">
             <MonthTargetsAction params={params} />
             <OpenAction params={params} />
+            <DeleteAction params={params} />
           </div>
         </Suspense>
       }
@@ -222,7 +224,7 @@ async function OpenAction({
         title={label}
         description={
           open
-            ? "No se borra nada: deja de operar (y de dar permisos) y su historia queda."
+            ? "No se borra nada, pero el local y todo lo que tiene cargado (también lo que falta pagar) dejan de verse hasta que lo reabras."
             : "Vuelve a operar. Si estaba abierto, necesita sus 7 datos obligatorios."
         }
       >
@@ -236,6 +238,48 @@ async function OpenAction({
           <input type="hidden" name="action" value={open ? "close" : "reopen"} />
           <FormTextarea
             id="local-motivo-abrir"
+            name="reason"
+            label="Motivo"
+            hint="Queda en el historial."
+            required
+            maxLength={500}
+          />
+        </ActionForm>
+      </ActionModal>
+    </div>
+  );
+}
+
+// Borrar un local creado por error: solo Superadministrador y Dirección General, y solo si no tiene nada cargado.
+async function DeleteAction({
+  params,
+}: {
+  params: PageProps<"/configuracion/locales/[id]">["params"];
+}) {
+  const p = await load(params);
+  if (!p) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .schema("core")
+    .rpc("permitted_group_ids", { p_permission: "org.transfer" });
+  if (!Array.isArray(data) || !(data as unknown[]).includes(p.groupId)) return null;
+  return (
+    <div className="hidden desk:block">
+      <ActionModal
+        label="Borrar el local"
+        icon="none"
+        title="Borrar el local"
+        description="Solo si no tiene nada cargado. Sale de todas las pantallas, también del Panel."
+      >
+        <ActionForm
+          action={deletePlaceAction}
+          schema="reason"
+          submitLabel="Borrar el local"
+          variant="destructive"
+        >
+          <input type="hidden" name="placeId" value={p.id} />
+          <FormTextarea
+            id="local-motivo-borrar"
             name="reason"
             label="Motivo"
             hint="Queda en el historial."
@@ -346,8 +390,12 @@ async function Place({
           <Metric
             compact
             label="Recetas asignadas"
-            value={p.recipes}
-            missingReason="Las ven quienes ven el recetario."
+            value={p.status === "active" ? p.recipes : null}
+            missingReason={
+              p.status === "active"
+                ? "Las ven quienes ven el recetario."
+                : "Local cerrado: reabrilo para verlas."
+            }
             emptyLabel="Sin recetas"
             status={p.recipes === null ? "none" : p.recipes > 0 ? "ok" : "none"}
             statusLabel={p.recipes && p.recipes > 0 ? "Asignadas" : "Sin recetas"}

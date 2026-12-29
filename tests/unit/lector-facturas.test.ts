@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { cuitValido } from "@/supabase/functions/leer-factura/cuit";
 import { interpretarLectura } from "@/supabase/functions/leer-factura/lector";
-import { leerFacturaConIA, type Cliente } from "@/supabase/functions/leer-factura/leerConIA";
+import {
+  ErrorLectura,
+  leerFacturaConIA,
+  type Cliente,
+} from "@/supabase/functions/leer-factura/leerConIA";
 import {
   manejarLectura,
   type Cierre,
@@ -74,8 +78,38 @@ describe("interpretar y revisar", () => {
   });
   it("factura B: sin IVA discriminado, cierra igual", () => {
     expect(
-      campos({ letra: "B", iva: [], percepciones: [], neto_gravado: 0, no_gravado: 1240 }),
+      campos({
+        letra: "B",
+        iva: [],
+        percepciones: [],
+        neto_gravado: 0,
+        no_gravado: 1240,
+        // En B el precio del renglón es el final.
+        renglones: [{ ...base.renglones[0], precio_unitario: 124, subtotal: 1240 }],
+      }),
     ).toEqual([]);
+  });
+  it("controla cada renglón y que sumen el neto", () => {
+    const [r] = base.renglones;
+    expect(campos({ renglones: [{ ...r, subtotal: 900 }] })).toEqual(["renglones", "renglones"]);
+    expect(campos({ renglones: [{ ...r, cantidad: 9, subtotal: 900 }] })).toEqual(["renglones"]);
+    expect(campos({ renglones: [{ ...r, bonificacion_pct: 10, subtotal: 900 }] })).toEqual([
+      "renglones",
+    ]);
+  });
+  it("lleva a la propuesta lo que la factura necesita", () => {
+    expect(
+      leida({
+        receptor_cuit: "30-71234567-1",
+        cae_vencimiento: "2026-12-20",
+        percepciones: [{ detalle: "IIBB", importe: 30, tipo: "iibb", jurisdiccion: "CABA" }],
+      }),
+    ).toMatchObject({
+      receptor_cuit: "30712345671",
+      cae_vencimiento: "2026-12-20",
+      percepciones: [{ tipo: "iibb", jurisdiccion: "CABA", importe: 30 }],
+      items: [{ descripcion: "Harina 000", clase: "mercaderia", subtotal: 1000 }],
+    });
   });
   it("un remito o un JSON roto dan error claro", () => {
     expect(
@@ -273,6 +307,21 @@ describe("la función de servidor", () => {
       error: "model_error",
       propuesta: null,
     });
+  });
+  it.each([
+    [401, /clave de la IA/],
+    [402, /no tiene saldo/],
+    [429, /límite/],
+    [529, /caído/],
+    [undefined, /conectarnos/],
+  ])("si la API contesta %s, dice qué pasó", async (status, texto) => {
+    const { d } = armar({
+      leer: async () => {
+        throw new ErrorLectura("model_error", "x", status);
+      },
+    });
+    const r = await manejarLectura(pedido(), d);
+    expect(((await r.json()) as { error: string }).error).toMatch(texto);
   });
   it("si no era una factura, cierra con error y avisa en palabras", async () => {
     const { d, cerrar } = armar({
