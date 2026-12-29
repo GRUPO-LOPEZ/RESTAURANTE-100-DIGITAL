@@ -156,12 +156,14 @@ export function NewInvoiceForm({
         ]
       : [];
 
-  // Cuánto leyó del papel: al crear, los renglones leídos reemplazan a los de la orden (ADR-0105).
+  // Con renglones leídos, al crear van esos y no los de la orden (ADR-0105).
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const lines = lectura.status === "ok" ? (lectura.propuesta.items?.length ?? 0) : 0;
+  const taxes = lectura.status === "ok" ? (lectura.propuesta.percepciones?.length ?? 0) : 0;
   const read =
-    lectura.status === "ok"
-      ? `Leyó ${count(lectura.propuesta.items?.length ?? 0, "renglón", "renglones")} y ${count(lectura.propuesta.percepciones?.length ?? 0, "percepción", "percepciones")}.`
-      : "";
+    lines === 0
+      ? "No leyó renglones."
+      : `Al crear se carga lo leído: ${count(lines, "renglón", "renglones")}${taxes > 0 ? ` y ${count(taxes, "percepción", "percepciones")}` : ""}.`;
 
   const received = (o: InvoiceableOrder) =>
     `${o.number}${o.partial ? " (recibida en parte)" : ""}${o.receivedOn ? ` · recibida el ${o.receivedOn.split("-").reverse().join("/")}` : ""}`;
@@ -190,13 +192,16 @@ export function NewInvoiceForm({
         own.length === 1 && own[0] ? (
           <p className="text-sm text-ink">
             <input type="hidden" name="orderId" value={own[0].id} />
-            Tiene la orden {received(own[0])}: las líneas salen de ahí.
+            Tiene la orden {received(own[0])}:{" "}
+            {lines > 0 ? "los renglones leídos se asocian a ella." : "las líneas salen de ahí."}
           </p>
         ) : own.length > 1 ? (
           // Con muchas órdenes, la lista se desplaza adentro y el modal no crece (criterio 4).
           <fieldset className="relative flex max-h-40 flex-col gap-1 overflow-y-auto">
             <legend className="mb-1 text-sm font-medium text-ink">
-              Órdenes recibidas: las líneas salen de las que dejes marcadas
+              {lines > 0
+                ? "Órdenes recibidas: los renglones leídos se asocian a las marcadas"
+                : "Órdenes recibidas: las líneas salen de las que dejes marcadas"}
             </legend>
             {own.map((o) => (
               <Checkbox
@@ -305,7 +310,7 @@ export function NewInvoiceForm({
               {lectura.status === "ok" ? (
                 <Notice status={avisos.length > 0 ? "warn" : "ok"}>
                   {avisos.length > 0
-                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más)` : ""} ${read}`
+                    ? `La leyó la IA. Revisá antes de crear: ${avisos.slice(0, 2).join(" ")}${avisos.length > 2 ? ` (y ${avisos.length - 2} más).` : ""} ${read}`
                     : `La leyó la IA y los datos cierran. Igual revisalos antes de crear. ${read}`}
                 </Notice>
               ) : null}

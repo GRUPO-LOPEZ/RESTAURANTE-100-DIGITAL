@@ -288,11 +288,16 @@ async function Invoice({
   const editable = inv.access.can_edit;
   const created = NOTICES[first(query.aviso) ?? ""] ?? null;
   // La factura se creó, pero lo que leyó la IA no se pudo pasar (ADR-0105).
+  const incomplete =
+    "Factura cargada, pero no pudimos pasarle lo que leyó la IA: revisá los renglones y completá los totales a mano.";
   const saved =
     first(query.lectura) === "incompleta"
       ? {
           status: "warn" as const,
-          text: "Factura cargada, pero no pudimos pasarle lo que leyó la IA: cargá los renglones y los totales a mano.",
+          text:
+            first(query.aviso) === "creada-sin-foto"
+              ? `${incomplete} Tampoco se guardó la foto: subila acá.`
+              : incomplete,
         }
       : created;
   const photo = inv.files[0];
