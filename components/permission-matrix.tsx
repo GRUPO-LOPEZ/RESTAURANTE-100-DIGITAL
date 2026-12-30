@@ -145,7 +145,7 @@ export function PermissionMatrix({ groupId, matrix }: { groupId: string; matrix:
                   <th
                     key={r.code}
                     scope="col"
-                    className="sticky top-0 z-20 w-20 min-w-20 border-b border-line bg-surface px-1 py-3 text-center align-bottom font-medium break-words hyphens-auto text-ink"
+                    className="sticky top-0 z-20 w-20 min-w-20 border-b border-line bg-surface px-1 py-3 text-center align-bottom font-medium break-words hyphens-auto text-ink desk:w-18 desk:min-w-18"
                   >
                     {r.name}
                     {r.is_mine ? (

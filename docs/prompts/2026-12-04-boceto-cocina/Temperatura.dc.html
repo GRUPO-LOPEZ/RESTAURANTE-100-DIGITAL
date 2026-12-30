@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Temperatura con semáforo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2f4f8f}a:hover{color:#22304a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #f7f8fa; font-family: Inter, system-ui, sans-serif; color: #1f2937; display: flex; flex-direction: column">
+
+  <header style="height: 80px; background: #22304a; color: #d6deec; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; box-sizing: border-box">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="font-size: 24px; font-weight: 700; color: #ffffff">Tomar temperatura</div>
+      <div style="font-size: 16px">Partida Caliente · María L. · la hora la pone el sistema: 12:47</div>
+    </div>
+    <a href="Main.dc.html" style="min-height: 56px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 12px; background: #eaf0fb; color: #2f4f8f; font-size: 18px; font-weight: 600; text-decoration: none">Volver</a>
+  </header>
+
+  <main style="flex-grow: 1; display: flex; gap: 20px; padding: 20px 28px; box-sizing: border-box">
+
+    <section style="width: 400px; display: flex; flex-direction: column; gap: 14px" aria-label="Qué medís">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 700">1. ¿Qué medís?</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <button type="button" aria-pressed="true" style="min-height: 60px; border-radius: 12px; border: 3px solid #4a6fb8; background: #eaf0fb; color: #2f4f8f; font: inherit; font-size: 18px; font-weight: 700">Cocción</button>
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; color: #1f2937; font: inherit; font-size: 18px">Baño María</button>
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; color: #1f2937; font: inherit; font-size: 18px">Heladera / freezer</button>
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; color: #1f2937; font: inherit; font-size: 18px">Recalentado</button>
+      </div>
+      <h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 700">2. ¿Qué preparación?</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <button type="button" aria-pressed="true" style="min-height: 64px; border-radius: 12px; border: 3px solid #4a6fb8; background: #eaf0fb; color: #1f2937; font: inherit; font-size: 18px; text-align: left; padding: 0 18px; display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">Pollo al horno</span><span style="font-size: 16px; color: #2f4f8f">ave · mínimo 74 °C</span></button>
+        <button type="button" style="min-height: 64px; border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; color: #1f2937; font: inherit; font-size: 18px; text-align: left; padding: 0 18px; display: flex; justify-content: space-between; align-items: center"><span>Albóndigas</span><span style="font-size: 16px; color: #6b7280">carne picada · 71 °C</span></button>
+        <button type="button" style="min-height: 64px; border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; color: #1f2937; font: inherit; font-size: 18px; text-align: left; padding: 0 18px; display: flex; justify-content: space-between; align-items: center"><span>Relleno de sorrentinos</span><span style="font-size: 16px; color: #6b7280">relleno · 74 °C</span></button>
+      </div>
+      <p style="margin: auto 0 0; font-size: 15px; color: #6b7280; line-height: 1.4">Se ofrecen las preparaciones de la partida que tienen punto de control en la receta. Los mínimos están «a validar» con el bromatólogo.</p>
+    </section>
+
+    <section style="flex: 1 1 0; display: flex; flex-direction: column; gap: 14px" aria-label="Resultado">
+      <div role="status" style="background: #fee2e2; border: 2px solid #f87171; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 14px; color: #991b1b">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+          <span style="font-size: 80px; font-weight: 700; line-height: 1">72 °C</span>
+        </div>
+        <span style="font-size: 22px; font-weight: 700; color: #991b1b">Crítico: debajo del mínimo (74 °C)</span>
+        <span style="font-size: 18px; color: #7f1d1d">No se sirve así. Elegí qué hacés para poder guardar.</span>
+      </div>
+      <h2 style="margin: 4px 0 0; font-size: 20px; font-weight: 700">3. ¿Qué hacés? <span style="color: #991b1b">(obligatorio)</span></h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #d1d5db; background: #ffffff; font: inherit; font-size: 18px; color: #1f2937">Sigo cocinando</button>
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #d1d5db; background: #ffffff; font: inherit; font-size: 18px; color: #1f2937">Recaliento</button>
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #d1d5db; background: #ffffff; font: inherit; font-size: 18px; color: #1f2937">Descarto</button>
+        <button type="button" style="min-height: 60px; border-radius: 12px; border: 1px solid #d1d5db; background: #ffffff; font: inherit; font-size: 18px; color: #1f2937">Aviso al jefe de cocina</button>
+      </div>
+      <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <span style="font-size: 16px; color: #4b5563; line-height: 1.4">Al guardar, el jefe de cocina y el chef reciben el aviso al instante. Lote L-000125.</span>
+        <button type="button" disabled style="flex-shrink: 0; min-height: 64px; padding: 0 32px; border-radius: 12px; border: 0; background: #e5e7eb; color: #6b7280; font: inherit; font-size: 20px; font-weight: 700">Guardar</button>
+      </div>
+    </section>
+
+    <section style="width: 300px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px" aria-label="Teclado">
+      <div style="height: 64px; border-radius: 12px; background: #f7f8fa; border: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: flex-end; padding: 0 18px; font-size: 36px; font-weight: 700">72</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex-grow: 1">
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">1</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">2</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">3</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">4</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">5</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">6</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">7</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">8</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">9</button>
+        <button type="button" aria-label="Signo menos" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 30px; font-weight: 600; color: #4b5563">−</button>
+        <button type="button" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #f7f8fa; font: inherit; font-size: 30px; font-weight: 600; color: #1f2937">0</button>
+        <button type="button" aria-label="Coma decimal" style="border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 30px; font-weight: 600; color: #4b5563">,</button>
+      </div>
+      <button type="button" style="min-height: 52px; border-radius: 12px; border: 1px solid #e5e7eb; background: #ffffff; font: inherit; font-size: 18px; color: #4b5563">Borrar</button>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -85,6 +85,10 @@ insert into seed_people values
     '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201'),
   ('00000000-0000-4000-8000-000000000411', 'gerente2@ejemplo.test',    'Nora',    'Dos Locales', 'restaurant_manager', 'restaurant',
     '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000202'),
+  -- Cocina (ADR-0100): quien solo carga y quien audita los procesos.
+  ('00000000-0000-4000-8000-000000000414', 'usuariocarga@ejemplo.test',     'Diego', 'Carga',     'data_entry',      'restaurant',
+    '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201'),
+  ('00000000-0000-4000-8000-000000000415', 'auditorprocesos@ejemplo.test', 'Paula', 'Procesos',  'process_auditor', 'group', null, null),
   -- Cuentas de prueba para Playwright (ids ...05NN): una por proyecto (celular y computadora)
   -- para las pruebas que bloquean o desactivan cuentas, así no se pisan entre sí.
   ('00000000-0000-4000-8000-000000000501', 'e2e-bloqueo-celular@ejemplo.test',     'Prueba', 'Bloqueo Celular',     'cook', 'restaurant',
@@ -1775,6 +1779,18 @@ select case when (d * 7 + n) % 9 = 0 then 'login_failed'::audit.security_event_t
               (2, '00000000-0000-4000-8000-000000000406'::uuid, 'jefecocina@ejemplo.test')) as p (k, id, email)
    on p.k = n % 3;
 reset role;
+
+-- Cocina (ADR-0100): en Demo Pastas Centro, tres partidas habilitadas y los turnos de mediodía y noche (la noche cruza
+-- la medianoche). Las temperaturas quedan en las de referencia.
+select catalog.install_kitchen_stations('00000000-0000-4000-8000-000000000001');
+insert into production.restaurant_stations (group_id, restaurant_id, station_id)
+select '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000201', s.id
+  from catalog.kitchen_stations s
+ where s.group_id = '00000000-0000-4000-8000-000000000001' and s.deleted_at is null
+   and s.name in ('Fría', 'Caliente', 'Pastas');
+insert into production.restaurant_shifts (group_id, restaurant_id, name, starts_at, ends_at) values
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000201', 'Mediodía', '12:00', '16:00'),
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000201', 'Noche', '19:00', '02:00');
 
 -- Las materias primas parecidas se calculan de noche: acá, para que se vean sin esperar.
 refresh materialized view reporting.mv_ingredient_twins;

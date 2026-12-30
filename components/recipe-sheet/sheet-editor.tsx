@@ -12,6 +12,7 @@ import {
   type QuickIngredient,
   type QuickList,
 } from "@/app/recetas/actions";
+import { FOOD_CATEGORIES, foodCategoryLabel } from "@/lib/kitchen";
 import type { ComponentFound, ComponentSearch } from "@/lib/recipe-search";
 import { FormNotice } from "@/components/form-notice";
 import { Missing } from "@/components/recipe-sheet/missing";
@@ -125,6 +126,8 @@ export type SheetVersion = {
   portionGrams: number | null;
   description: string | null;
   storageNotes: string | null;
+  shelfLifeHours: number | null;
+  foodSafetyCategory: string | null;
   presentationNotes: string | null;
   changeSummary: string | null;
 };
@@ -175,6 +178,8 @@ type Data = {
 type Draft = {
   description: string;
   storage_notes: string;
+  shelf_life_hours: string;
+  food_safety_category: string;
   presentation_notes: string;
   change_summary: string;
   portion_grams: string;
@@ -361,6 +366,8 @@ export function SheetEditor({
   const startDraft: Draft = {
     description: version.description ?? "",
     storage_notes: version.storageNotes ?? "",
+    shelf_life_hours: version.shelfLifeHours === null ? "" : String(version.shelfLifeHours),
+    food_safety_category: version.foodSafetyCategory ?? "",
     presentation_notes: version.presentationNotes ?? "",
     change_summary: version.changeSummary ?? "",
     portion_grams: comma(version.portionGrams),
@@ -1105,7 +1112,14 @@ export function SheetEditor({
     (k) => data[k] !== saved.data[k],
   ).length;
   const panelDraft = (
-    ["description", "storage_notes", "presentation_notes", "change_summary"] as const
+    [
+      "description",
+      "storage_notes",
+      "shelf_life_hours",
+      "food_safety_category",
+      "presentation_notes",
+      "change_summary",
+    ] as const
   ).filter((k) => draft[k] !== saved.draft[k]).length;
   const dataPanelChanges = panelData + panelDraft;
   // «Cocina caliente · Pastas», de consulta en la tarjeta: se eligen en «Editar datos».
@@ -1952,6 +1966,18 @@ export function SheetEditor({
                   />
                   <ReadRow label="Tiempo total" value={formatMinutes(totalMinutes)} />
                   <ReadRow label="Conservación" value={draft.storage_notes} />
+                  {dish ? null : (
+                    <>
+                      <ReadRow
+                        label="Vida útil"
+                        value={draft.shelf_life_hours ? `${draft.shelf_life_hours} h` : ""}
+                      />
+                      <ReadRow
+                        label="Tipo de alimento"
+                        value={foodCategoryLabel(draft.food_safety_category)}
+                      />
+                    </>
+                  )}
                   <ReadRow label="Descripción" value={draft.description} />
                   <ReadRow label="Presentación" value={draft.presentation_notes} />
                 </dl>
@@ -2209,8 +2235,54 @@ export function SheetEditor({
           <Field id={`${prefix}-tiempo`} label="Tiempo total" hint="Sale de los pasos.">
             <Input readOnly value={formatMinutes(totalMinutes)} />
           </Field>
+          {dish ? null : (
+            <>
+              <Field
+                id={`${prefix}-vida-util`}
+                label="Vida útil (horas)"
+                tip="Sin este dato no se imprime la etiqueta del lote."
+              >
+                <Input
+                  inputMode="numeric"
+                  readOnly={ro}
+                  maxLength={4}
+                  value={draft.shelf_life_hours}
+                  className={
+                    draft.shelf_life_hours !== saved.draft.shelf_life_hours
+                      ? "border-dashed border-primary"
+                      : undefined
+                  }
+                  onChange={(e) => setDraft({ ...draft, shelf_life_hours: e.target.value })}
+                />
+              </Field>
+              <Field
+                id={`${prefix}-tipo-alimento`}
+                label="Tipo de alimento"
+                tip="Define la temperatura mínima de cocción."
+              >
+                <Select
+                  disabled={ro}
+                  value={draft.food_safety_category}
+                  className={
+                    draft.food_safety_category !== saved.draft.food_safety_category
+                      ? "border-dashed border-primary"
+                      : undefined
+                  }
+                  onChange={(e) => setDraft({ ...draft, food_safety_category: e.target.value })}
+                >
+                  <option value="">Sin definir</option>
+                  {FOOD_CATEGORIES.map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </>
+          )}
           <AreaField
             id={`${prefix}-conservacion`}
+            half
             label="Conservación"
             placeholder="Por ejemplo: 3 días en cámara a 4 °C"
             value={draft.storage_notes}
@@ -2221,6 +2293,7 @@ export function SheetEditor({
           />
           <AreaField
             id={`${prefix}-descripcion`}
+            half
             label="Descripción"
             placeholder="Qué es y cómo se presenta"
             value={draft.description}
@@ -2231,6 +2304,7 @@ export function SheetEditor({
           />
           <AreaField
             id={`${prefix}-presentacion`}
+            half
             label="Presentación"
             value={draft.presentation_notes}
             ro={ro}
@@ -2240,6 +2314,7 @@ export function SheetEditor({
           />
           <AreaField
             id={`${prefix}-cambio`}
+            half
             label="Qué cambió en esta versión"
             value={draft.change_summary}
             ro={ro}
@@ -2531,10 +2606,16 @@ function AreaField(props: {
   max: number;
   placeholder?: string;
   changed: boolean;
+  // Media fila en la computadora (el panel «Datos generales» no se desplaza).
+  half?: boolean;
   onChange: (v: string) => void;
 }) {
   return (
-    <Field id={props.id} label={props.label} className="col-span-full desk:col-span-2">
+    <Field
+      id={props.id}
+      label={props.label}
+      className={props.half ? "col-span-full desk:col-span-1" : "col-span-full desk:col-span-2"}
+    >
       <Textarea
         readOnly={props.ro}
         maxLength={props.max}

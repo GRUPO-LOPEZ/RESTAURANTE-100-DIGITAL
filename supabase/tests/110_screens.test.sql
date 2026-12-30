@@ -149,7 +149,7 @@ select is(pg_temp.q(pg_temp.u(402), format('select string_agg(email || '' / '' |
 -- ---------------------------------------------------------------------------
 -- Roles y permisos
 -- ---------------------------------------------------------------------------
-select ok((select (p ->> 'can_manage')::boolean and jsonb_array_length(p -> 'roles') = 10 and jsonb_array_length(p -> 'grants') > 50
+select ok((select (p ->> 'can_manage')::boolean and jsonb_array_length(p -> 'roles') = 12 and jsonb_array_length(p -> 'grants') > 50
              from (select pg_temp.j(pg_temp.u(401), format('select core.permission_matrix(%L)::text', pg_temp.u(1))) as p) x),
   'el superadmin ve la matriz completa y puede pedir cambios');
 select ok((select not (p ->> 'can_manage')::boolean and p -> 'pending' = '[]'::jsonb

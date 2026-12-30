@@ -160,7 +160,7 @@ jobs:
         # (que solo existe en producción) nunca llama a la API real.
         # leer-factura (ADR-0087) contesta «no está configurado» sin ANTHROPIC_API_KEY. mail-check (ADR-0086) es «Probar conexión».
         # Toda función nueva se suma acá: lo controla tests/unit/funciones-en-staging.test.ts.
-        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages sync-sales leer-factura mail-check
+        run: npx --no-install supabase functions deploy auth-login invite-user dispatch-messages sync-sales leer-factura mail-check kitchen kitchen-pin
 
       - name: Subir la configuración de Auth y la API
         env:

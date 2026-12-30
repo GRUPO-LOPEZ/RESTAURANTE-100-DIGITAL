@@ -35,6 +35,9 @@ const UNAUDITED = new Set<string>([
   "sales.pos_tickets",
   "sales.sync_clocks",
   "org.time_zones",
+  // Cocina: la sesión de la tablet y los valores de referencia no se auditan fila por fila (ADR-0100 y 0101).
+  "production.device_sessions",
+  "production.safety_defaults",
 ]);
 
 describe("nombres de las tablas con auditoría", () => {

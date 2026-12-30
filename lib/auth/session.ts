@@ -94,6 +94,8 @@ const ANYWHERE = [
   "menu.manage_policies",
   "menu.view_margins",
   "sales.view",
+  "production.view",
+  "production.manage_settings",
 ] as const;
 // El catálogo es de todo el grupo: la base pide catalog.manage para el grupo entero, así que el
 // menú usa la misma regla (no basta tenerlo en una marca o un local).
@@ -185,6 +187,8 @@ export async function getMenus() {
     sales,
     mailAccounts,
     systemHealth,
+    kitchenView,
+    kitchenSettings,
   ] = [
     check("users.view"),
     check("users.invite"),
@@ -262,6 +266,9 @@ export async function getMenus() {
     groupWide("org.mail_accounts"),
     // Salud del sistema (Prompt 5.2, ADR-0093): la ven quienes tienen ops.view_health para todo el grupo.
     groupWide("ops.view_health"),
+    // Cocina (ADR-0100): ver sus temperaturas o cambiarlas, en algún local.
+    check("production.view"),
+    check("production.manage_settings"),
   ];
   return {
     users,
@@ -299,8 +306,10 @@ export async function getMenus() {
     pricesView,
     pricesPropose,
     pricesConfigure,
-    // El panel de control: la estructura (org.manage) o la configuración de precios.
-    panel: orgManage || pricesConfigure || mailAccounts,
+    // La estructura del grupo: org.manage, la configuración de precios o los correos.
+    structure: orgManage || pricesConfigure || mailAccounts,
+    // El panel de control: la estructura o las temperaturas de cocina (ADR-0100: el Chef entra solo a eso).
+    panel: orgManage || pricesConfigure || mailAccounts || kitchenSettings,
     mailAccounts,
     systemHealth,
     costs,
@@ -334,6 +343,7 @@ export async function getMenus() {
     menuPolicies,
     menuMargins,
     sales,
+    kitchen: kitchenView || kitchenSettings,
   };
 }
 

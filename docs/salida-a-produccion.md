@@ -90,6 +90,21 @@ Cómo se lee: `[ ]` pendiente · `[x]` hecha y verificada (con fecha y evidencia
 - [ ] **6.2 El seed y los datos demo no existen en producción** (`supabase/seed.sql`, `supabase/staging/`). **J.**
   - Verifica: en producción no existe el grupo ficticio de prueba (`select count(*) from org.groups where name = 'Grupo Demo'` da 0).
 
+## 7. Cocina y Producción (ADR-0100 a 0103)
+
+- [ ] **7.1 Temperaturas y regla del enfriado validadas por un bromatólogo.** **S.**
+  - Verifica: documento firmado y, en la base de producción, ningún umbral vigente con la marca «a validar».
+- [ ] **7.2 Tablets del local registradas y las de prueba dadas de baja** (ADR-0101). **J y S.**
+  - Verifica: la ficha del local muestra solo las tablets reales, cada una con su partida.
+- [ ] **7.3 Secreto del PIN y claves VAPID cargados en producción** (ADR-0101 y 0102), distintos de los de staging. **J.**
+  - Verifica: los nombres de los secretos existen en el ambiente y un ingreso con PIN funciona.
+- [ ] **7.4 El aviso push llega a los celulares reales** del jefe de cocina y del chef (ADR-0102). **J y S.**
+  - Verifica: una alerta de prueba llega a cada celular con la pantalla bloqueada.
+- [ ] **7.5 Etiqueta impresa y legible** después de pasar por la heladera lo que dura el lote (ADR-0103). **S.**
+  - Verifica: foto de la etiqueta al vencer.
+- [ ] **7.6 Subrecetas del piloto con vida útil y tipo de alimento** publicados. **S.**
+  - Verifica: una consulta no devuelve ninguna subreceta de las partidas habilitadas sin esos dos datos.
+
 ## Cómo se mantiene
 
 - Una decisión nueva que deja algo «para antes de producción» **se suma acá en el mismo PR**, con su forma de verificarlo.

@@ -438,6 +438,8 @@ export type RecipeVersion = {
   portionGrams: number | null;
   description: string | null;
   storageNotes: string | null;
+  shelfLifeHours: number | null;
+  foodSafetyCategory: string | null;
   presentationNotes: string | null;
   changeSummary: string | null;
   publishedAt: string | null;
@@ -526,7 +528,7 @@ export async function getRecipe(id: string): Promise<RecipeDetail | null> {
       .schema("recipes")
       .from("recipe_versions")
       .select(
-        "id, version_number, status, updated_at, yield_quantity, yield_unit_id, portions, portion_grams, description, storage_notes, presentation_notes, change_summary, published_at, approval_request_id",
+        "id, version_number, status, updated_at, yield_quantity, yield_unit_id, portions, portion_grams, description, storage_notes, presentation_notes, change_summary, published_at, approval_request_id, shelf_life_hours, food_safety_category",
       )
       .eq("recipe_id", id)
       .order("version_number", { ascending: false }),
@@ -579,6 +581,8 @@ export async function getRecipe(id: string): Promise<RecipeDetail | null> {
     portionGrams: v.portion_grams,
     description: v.description,
     storageNotes: v.storage_notes,
+    shelfLifeHours: v.shelf_life_hours,
+    foodSafetyCategory: v.food_safety_category,
     presentationNotes: v.presentation_notes,
     changeSummary: v.change_summary,
     publishedAt: v.published_at,

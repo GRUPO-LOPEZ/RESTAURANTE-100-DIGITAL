@@ -45,6 +45,13 @@ export function ActionModal({
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   function change(next: boolean) {
+    // Lo de adentro que se guarda en lote se marca con data-dirty: no se descarta sin preguntar.
+    if (
+      !next &&
+      document.querySelector('[role="dialog"] [data-dirty="true"]') &&
+      !window.confirm("Tenés cambios sin guardar. ¿Cerrar igual?")
+    )
+      return;
     setOpen(next);
     if (!next) requestAnimationFrame(() => opener.current?.focus());
   }

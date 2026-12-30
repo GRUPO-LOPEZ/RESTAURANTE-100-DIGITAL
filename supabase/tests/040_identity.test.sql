@@ -48,17 +48,17 @@ select is(
 -- ---------------------------------------------------------------------------
 -- Catálogo del Módulo Maestro
 -- ---------------------------------------------------------------------------
-select is((select count(*)::int from core.roles where deleted_at is null), 10, 'hay 10 roles');
+select is((select count(*)::int from core.roles where deleted_at is null), 12, 'hay 12 roles (con los dos de Cocina, ADR-0100)');
 -- Los del recetario (Fase 2) se fijan, uno por uno y rol por rol, en 140_catalog.
 select is((select count(*)::int from core.permissions where deleted_at is null
-             and module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales', 'ops')), 19,
+             and module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales', 'ops', 'production')), 19,
   'hay 19 permisos de la Fase 1 (los 14 de M4 más permissions.manage, security.view, org.archive y users.view_admin_details, ADR-0015, y org.mail_accounts, ADR-0086)');
 select is(
   (select array_agg(code order by level) from core.roles where requires_mfa),
   array['superadmin', 'general_management', 'brand_director', 'restaurant_manager', 'controller', 'purchasing'],
   'llevan MFA los niveles 1 a 4, Controller y Compras (carga facturas que escriben costos, ADR-0058)'
 );
-select is((select array_agg(level order by level)::int[] from core.roles), array[1,2,3,4,5,6,7,8,9,10],
+select is((select array_agg(level order by level)::int[] from core.roles), array[1,2,3,4,5,6,7,8,9,10,11,12],
   'los niveles siguen el orden del Módulo Maestro');
 
 create function pg_temp.perms(p_role text) returns text[] language sql as $$
@@ -66,9 +66,9 @@ create function pg_temp.perms(p_role text) returns text[] language sql as $$
   from core.role_permissions rp
   join core.roles r on r.id = rp.role_id and r.code = p_role
   join core.permissions p on p.id = rp.permission_id
-  -- Los del recetario (Fase 2) se prueban aparte, en 140_catalog.
+  -- Los del recetario (Fase 2) se prueban aparte, en 140_catalog; los de Cocina, en 509.
   where rp.deleted_at is null
-    and p.module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales', 'ops')
+    and p.module not in ('catalog', 'prices', 'yields', 'recipes', 'scenarios', 'imports', 'reports', 'purchasing', 'inventory', 'menu', 'sales', 'ops', 'production')
 $$;
 create function pg_temp.has(p_role text, p_perm text) returns boolean language sql as $$
   select p_perm = any (pg_temp.perms(p_role))
@@ -361,12 +361,12 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 select is(
   (select count(*)::int from core.user_profiles where email like '%@ejemplo.test' and id::text like '00000000-0000-4000-8000-0000000004%'),
-  13, 'el seed tiene 13 personas de prueba (con el Chef del grupo, ADR-0021)'
+  15, 'el seed tiene 15 personas de prueba (con el Chef del grupo, ADR-0021, y las dos de Cocina, ADR-0100)'
 );
 select is(
   (select count(distinct r.code)::int from core.user_role_assignments a join core.roles r on r.id = a.role_id
     where a.user_id::text like '00000000-0000-4000-8000-0000000004%' and a.deleted_at is null),
-  10, 'en el seed hay al menos una persona por cada uno de los 10 roles'
+  12, 'en el seed hay al menos una persona por cada uno de los 12 roles'
 );
 select is(
   (select count(*)::int from core.user_role_assignments

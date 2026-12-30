@@ -49,9 +49,18 @@ export const MENU_ACCESS: Record<keyof Menus, MenuAccess> = {
   pricesView: { screen: "Precios", permissions: ["prices.view"] },
   pricesPropose: { screen: "Proponer precios", permissions: ["prices.propose"] },
   pricesConfigure: { screen: "Configuración de precios", permissions: ["prices.configure"] },
+  structure: {
+    screen: "Estructura del grupo",
+    permissions: ["org.manage", "prices.configure", "org.mail_accounts"],
+  },
   panel: {
     screen: "Panel de control",
-    permissions: ["org.manage", "prices.configure", "org.mail_accounts"],
+    permissions: [
+      "org.manage",
+      "prices.configure",
+      "org.mail_accounts",
+      "production.manage_settings",
+    ],
   },
   mailAccounts: { screen: "Correos de salida", permissions: ["org.mail_accounts"] },
   systemHealth: { screen: "Salud del sistema", permissions: ["ops.view_health"] },
@@ -103,6 +112,7 @@ export const MENU_ACCESS: Record<keyof Menus, MenuAccess> = {
   menuPolicies: { screen: "Políticas de la carta", permissions: ["menu.manage_policies"] },
   menuMargins: { screen: "Márgenes", permissions: ["menu.view_margins"] },
   sales: { screen: "Ventas", permissions: ["sales.view"] },
+  kitchen: { screen: "Cocina", permissions: ["production.view", "production.manage_settings"] },
 };
 
 export function menuAccess(key: string | undefined): MenuAccess | null {

@@ -4,6 +4,7 @@
     [
       "alta-materia-prima.spec.ts",
       "cartas.spec.ts",
+      "cocina.spec.ts",
       "compras-criterios.spec.ts",
       "costos.spec.ts",
       "escalado.spec.ts",

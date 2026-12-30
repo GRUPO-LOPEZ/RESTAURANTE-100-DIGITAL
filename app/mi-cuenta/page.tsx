@@ -4,6 +4,7 @@ import { MonitorSmartphone, ShieldCheck } from "lucide-react";
 import {
   changePasswordAction,
   readAccountNoticesAction,
+  setKitchenPinAction,
   signOutOthersAction,
   updateMyProfileAction,
 } from "@/app/mi-cuenta/actions";
@@ -24,6 +25,7 @@ import {
   getAccountNotices,
   getMyAccount,
   getUser,
+  getMyKitchenPin,
   scopeLabel,
 } from "@/lib/data";
 
@@ -82,11 +84,12 @@ async function Account({
 }) {
   // Primero la sesión (que sea operable); después los datos de la cuenta.
   const session = await requireOperable();
-  const [account, me, query, notices] = await Promise.all([
+  const [account, me, query, notices, kitchenPin] = await Promise.all([
     getMyAccount(),
     getUser(session.user_id ?? ""),
     searchParams,
     getAccountNotices(),
+    getMyKitchenPin(),
   ]);
   const wanted = first(query.seccion);
   const section: Section = SECTIONS.find((t) => t.key === wanted)?.key ?? "datos";
@@ -294,6 +297,61 @@ async function Account({
                 : "Tu rol no la exige."}
             </p>
           )}
+        </Card>
+      ) : null}
+
+      {show("seguridad") && kitchenPin.allowed ? (
+        <Card className="flex max-w-3xl flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>PIN de cocina</CardTitle>
+              {kitchenPin.hasPin ? (
+                <Badge status="ok">Elegido</Badge>
+              ) : (
+                <Badge status="none">Sin PIN</Badge>
+              )}
+            </div>
+            <CardDescription>
+              Son 4 números para entrar en la tablet de cocina. No es tu contraseña.
+            </CardDescription>
+          </div>
+          <ActionForm
+            action={setKitchenPinAction}
+            schema="kitchenPin"
+            submitLabel={kitchenPin.hasPin ? "Cambiar el PIN" : "Guardar el PIN"}
+            pendingLabel="Guardando…"
+            className="grid gap-4 sm:grid-cols-2 sm:items-start"
+          >
+            <FormInput
+              id="pin-password"
+              label="Tu contraseña"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              className="sm:col-span-2"
+            />
+            <FormInput
+              id="pin"
+              label="PIN nuevo"
+              name="pin"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+              required
+            />
+            <FormInput
+              id="pin-repeat"
+              label="Repetí el PIN"
+              name="repeat"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+              required
+            />
+          </ActionForm>
         </Card>
       ) : null}
 

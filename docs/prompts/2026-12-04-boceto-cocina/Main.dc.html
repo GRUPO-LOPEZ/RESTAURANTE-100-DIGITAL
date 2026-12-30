@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio de la partida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2f4f8f}a:hover{color:#22304a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #f7f8fa; font-family: Inter, system-ui, sans-serif; color: #1f2937; display: flex; flex-direction: column">
+
+  <header style="height: 80px; background: #22304a; color: #d6deec; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; box-sizing: border-box">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <div style="font-size: 24px; font-weight: 700; color: #ffffff">Partida Caliente</div>
+      <div style="font-size: 16px">RAGU Parque Leloir · Mediodía 12 a 16 · jueves 4/12</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px">
+      <sc-if value="{{ online }}" hint-placeholder-val="{{ true }}">
+        <span style="display: inline-flex; align-items: center; gap: 8px; background: #dcfce7; color: #166534; font-size: 16px; font-weight: 600; padding: 8px 14px; border-radius: 999px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>
+          En línea
+        </span>
+      </sc-if>
+      <sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}">
+        <span style="display: inline-flex; align-items: center; gap: 8px; background: #fee2e2; color: #991b1b; font-size: 16px; font-weight: 600; padding: 8px 14px; border-radius: 999px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>
+          Sin conexión
+        </span>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+        <span style="font-size: 18px; font-weight: 600; color: #ffffff">Juan P.</span>
+        <span style="font-size: 14px">Usuario de carga</span>
+      </div>
+      <a href="Ingreso.dc.html" style="min-height: 56px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 12px; background: #eaf0fb; color: #2f4f8f; font-size: 18px; font-weight: 600; text-decoration: none">Cambiar de persona</a>
+    </div>
+  </header>
+
+  <sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}">
+    <div role="alert" style="background: #fee2e2; color: #991b1b; padding: 14px 28px; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #fca5a5">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r="0.6"/></svg>
+      Sin conexión: lo que toques ahora no se guarda. Anotá en la planilla de papel del día y pasalo cuando vuelva (queda como «carga tardía»).
+    </div>
+  </sc-if>
+
+  <main style="flex-grow: 1; display: flex; gap: 24px; padding: 24px 28px; box-sizing: border-box; min-height: 0">
+
+    <section style="flex: 1 1 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px" aria-label="Accesos de la partida">
+      <a href="Checklist.dc.html" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; color: #1f2937">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <span style="font-size: 24px; font-weight: 700">Checklist de apertura</span>
+          <span style="background: #fef3c7; color: #92400e; font-size: 16px; font-weight: 600; padding: 6px 12px; border-radius: 999px">Falta</span>
+        </div>
+        <div style="font-size: 56px; font-weight: 700; line-height: 1">6 <span style="font-size: 28px; color: #6b7280; font-weight: 500">de 9</span></div>
+        <div style="font-size: 18px; color: #4b5563">Hay que terminarlo antes de las 11:45</div>
+      </a>
+
+      <a href="Temperatura.dc.html" style="background: #4a6fb8; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; color: #ffffff">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>
+        <span style="font-size: 32px; font-weight: 700">Tomar temperatura</span>
+        <span style="font-size: 18px; color: #eaf0fb">Cocción, baño María, heladera o recalentado</span>
+      </a>
+
+      <a href="Enfriado.dc.html" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; color: #1f2937">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <span style="font-size: 24px; font-weight: 700">Enfriados en curso</span>
+          <span style="background: #fef3c7; color: #92400e; font-size: 16px; font-weight: 600; padding: 6px 12px; border-radius: 999px">Lectura en 38 min</span>
+        </div>
+        <div style="font-size: 56px; font-weight: 700; line-height: 1">2</div>
+        <div style="font-size: 18px; color: #4b5563">Salsa ragú: lectura de las 2 h a las 16:00</div>
+      </a>
+
+      <a href="Etiqueta.dc.html" style="background: #ffffff; border: 2px solid #fca5a5; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; color: #1f2937">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <span style="font-size: 24px; font-weight: 700">Lotes sin etiqueta</span>
+          <span style="background: #fee2e2; color: #991b1b; font-size: 16px; font-weight: 600; padding: 6px 12px; border-radius: 999px">Sin terminar</span>
+        </div>
+        <div style="font-size: 56px; font-weight: 700; line-height: 1">1</div>
+        <div style="font-size: 18px; color: #4b5563">Bolognesa: falta la lectura de las 6 h</div>
+      </a>
+    </section>
+
+    <aside style="width: 340px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box" aria-label="Pendientes del turno">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700">Pendientes del turno</h2>
+      <div style="display: flex; gap: 12px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: #fee2e2; color: #991b1b; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v8"/><circle cx="12" cy="18" r="0.8"/></svg></span>
+        <div style="font-size: 17px; line-height: 1.35"><strong>Bolognesa</strong> sin etiqueta: falta la lectura de las 6 h (venció 13:10)</div>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: #fef3c7; color: #92400e; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
+        <div style="font-size: 17px; line-height: 1.35"><strong>Salsa ragú</strong>: lectura de las 2 h a las 16:00</div>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: #fef3c7; color: #92400e; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg></span>
+        <div style="font-size: 17px; line-height: 1.35"><strong>Checklist de apertura</strong>: faltan 3 ítems</div>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: #dcfce7; color: #166534; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+        <div style="font-size: 17px; line-height: 1.35; color: #4b5563">Baño María: 68 °C a las 11:20</div>
+      </div>
+      <div style="margin-top: auto; font-size: 15px; color: #6b7280; line-height: 1.4">El jefe de cocina ve lo mismo en su celular y recibe el aviso al instante si algo sale en rojo.</div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sinConexion":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const off = this.props.sinConexion ?? false;
+    return { offline: off, online: !off };
+  }
+}
+</script>
+</body>
+</html>

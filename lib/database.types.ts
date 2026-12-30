@@ -383,7 +383,15 @@ export type Database = {
         | "mfa_enrolled"
         | "audit_exported"
         | "report_exported"
-        | "sessions_closed";
+        | "sessions_closed"
+        | "kitchen_pin_set"
+        | "kitchen_pin_cleared"
+        | "kitchen_pin_failed"
+        | "kitchen_pin_locked"
+        | "kitchen_session_opened"
+        | "kitchen_device_registered"
+        | "kitchen_device_revoked"
+        | "kitchen_device_locked";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1763,6 +1771,7 @@ export type Database = {
       };
       ingredient_used_in_recipes: { Args: { p_ingredient_id: string }; Returns: boolean };
       install_default_lists: { Args: { p_group_id: string }; Returns: undefined };
+      install_kitchen_stations: { Args: { p_group_id: string }; Returns: undefined };
       item_is_live: {
         Args: { p_id: string; p_list: Database["catalog"]["Enums"]["settings_list"] };
         Returns: boolean;
@@ -8571,6 +8580,408 @@ export type Database = {
       [_ in never]: never;
     };
   };
+  production: {
+    Tables: {
+      device_sessions: {
+        Row: {
+          device_id: string;
+          ended_at: string | null;
+          id: string;
+          last_used_at: string;
+          started_at: string;
+          token_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          device_id: string;
+          ended_at?: string | null;
+          id?: string;
+          last_used_at?: string;
+          started_at?: string;
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          device_id?: string;
+          ended_at?: string | null;
+          id?: string;
+          last_used_at?: string;
+          started_at?: string;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_sessions_device_id_fkey";
+            columns: ["device_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      devices: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          failed_count: number;
+          failed_since: string | null;
+          group_id: string;
+          id: string;
+          name: string;
+          restaurant_id: string;
+          station_id: string;
+          token_hash: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          failed_count?: number;
+          failed_since?: string | null;
+          group_id: string;
+          id?: string;
+          name: string;
+          restaurant_id: string;
+          station_id: string;
+          token_hash: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          failed_count?: number;
+          failed_since?: string | null;
+          group_id?: string;
+          id?: string;
+          name?: string;
+          restaurant_id?: string;
+          station_id?: string;
+          token_hash?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      restaurant_shifts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          ends_at: string;
+          group_id: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          restaurant_id: string;
+          starts_at: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          ends_at: string;
+          group_id: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          restaurant_id: string;
+          starts_at: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          ends_at?: string;
+          group_id?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          restaurant_id?: string;
+          starts_at?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      restaurant_stations: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          is_enabled: boolean;
+          restaurant_id: string;
+          station_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          is_enabled?: boolean;
+          restaurant_id: string;
+          station_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          is_enabled?: boolean;
+          restaurant_id?: string;
+          station_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      safety_defaults: {
+        Row: {
+          direction: Database["production"]["Enums"]["limit_direction"];
+          limit_value: number;
+          parameter: Database["production"]["Enums"]["parameter"];
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          direction: Database["production"]["Enums"]["limit_direction"];
+          limit_value: number;
+          parameter: Database["production"]["Enums"]["parameter"];
+          unit: string;
+        };
+        Update: {
+          direction?: Database["production"]["Enums"]["limit_direction"];
+          limit_value?: number;
+          parameter?: Database["production"]["Enums"]["parameter"];
+          unit?: string;
+        };
+        Relationships: [];
+      };
+      safety_settings: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          limit_value: number;
+          parameter: Database["production"]["Enums"]["parameter"];
+          pending_validation: boolean;
+          restaurant_id: string;
+          updated_at: string;
+          updated_by: string | null;
+          valid_from: string;
+          warn_value: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          limit_value: number;
+          parameter: Database["production"]["Enums"]["parameter"];
+          pending_validation?: boolean;
+          restaurant_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          valid_from?: string;
+          warn_value?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          limit_value?: number;
+          parameter?: Database["production"]["Enums"]["parameter"];
+          pending_validation?: boolean;
+          restaurant_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          valid_from?: string;
+          warn_value?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "safety_settings_parameter_fkey";
+            columns: ["parameter"];
+            isOneToOne: false;
+            referencedRelation: "safety_defaults";
+            referencedColumns: ["parameter"];
+          },
+        ];
+      };
+      user_pins: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          failed_attempts: number;
+          id: string;
+          lock_count: number;
+          locked_until: string | null;
+          pin_hash: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          failed_attempts?: number;
+          id?: string;
+          lock_count?: number;
+          locked_until?: string | null;
+          pin_hash?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          failed_attempts?: number;
+          id?: string;
+          lock_count?: number;
+          locked_until?: string | null;
+          pin_hash?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      can_record: { Args: { p_restaurant_id: string; p_user_id: string }; Returns: boolean };
+      clear_pin: {
+        Args: { p_reason: string; p_restaurant_id: string; p_user_id: string };
+        Returns: Json;
+      };
+      enter_kitchen_context: { Args: { p_user_id: string }; Returns: undefined };
+      kitchen_access: { Args: { p_restaurant_id: string }; Returns: Json };
+      kitchen_day: { Args: { p_at?: string; p_restaurant_id: string }; Returns: string };
+      kitchen_gate: {
+        Args: { p_action: string; p_args?: Json; p_device_hash: string };
+        Returns: Json;
+      };
+      my_pin: { Args: Record<PropertyKey, never>; Returns: Json };
+      pin_allowed: { Args: { p_user_id: string }; Returns: boolean };
+      register_device: {
+        Args: {
+          p_name: string;
+          p_restaurant_id: string;
+          p_station_id: string;
+          p_token_hash: string;
+        };
+        Returns: Json;
+      };
+      revoke_device: { Args: { p_device_id: string; p_reason: string }; Returns: Json };
+      save_kitchen: {
+        Args: { p_reason: string; p_restaurant_id: string; p_shifts: Json; p_stations: Json };
+        Returns: Json;
+      };
+      save_thresholds: {
+        Args: { p_changes: Json; p_reason: string; p_restaurant_id: string };
+        Returns: Json;
+      };
+      set_my_pin: { Args: { p_pin_hash: string }; Returns: Json };
+      thresholds: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          changed_at: string;
+          direction: Database["production"]["Enums"]["limit_direction"];
+          is_default: boolean;
+          limit_value: number;
+          parameter: Database["production"]["Enums"]["parameter"];
+          pending_validation: boolean;
+          unit: string;
+          warn_value: number;
+        }[];
+      };
+      thresholds_internal: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          changed_at: string;
+          direction: Database["production"]["Enums"]["limit_direction"];
+          is_default: boolean;
+          limit_value: number;
+          parameter: Database["production"]["Enums"]["parameter"];
+          pending_validation: boolean;
+          unit: string;
+          warn_value: number;
+        }[];
+      };
+    };
+    Enums: {
+      limit_direction: "min" | "max" | "exact";
+      parameter:
+        | "poultry_core"
+        | "ground_meat_core"
+        | "pork_core"
+        | "fish_core"
+        | "egg_core"
+        | "filling_core"
+        | "hot_holding"
+        | "fridge"
+        | "freezer"
+        | "reheating"
+        | "cooling_start"
+        | "cooling_stage1"
+        | "cooling_stage2"
+        | "cooling_stage1_hours"
+        | "cooling_stage2_hours"
+        | "cooling_reminder";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       [_ in never]: never;
@@ -11975,6 +12386,7 @@ export type Database = {
           deleted_at: string | null;
           deleted_by: string | null;
           description: string | null;
+          food_safety_category: Database["recipes"]["Enums"]["food_safety_category"] | null;
           group_id: string;
           id: string;
           portion_grams: number | null;
@@ -11985,6 +12397,7 @@ export type Database = {
           recipe_id: string;
           restaurant_id: string | null;
           review_requested_by: string | null;
+          shelf_life_hours: number | null;
           status: Database["core"]["Enums"]["version_status"];
           storage_notes: string | null;
           target_yield_ratio: number | null;
@@ -12005,6 +12418,7 @@ export type Database = {
           deleted_at?: string | null;
           deleted_by?: string | null;
           description?: string | null;
+          food_safety_category?: Database["recipes"]["Enums"]["food_safety_category"] | null;
           group_id: string;
           id?: string;
           portion_grams?: number | null;
@@ -12015,6 +12429,7 @@ export type Database = {
           recipe_id: string;
           restaurant_id?: string | null;
           review_requested_by?: string | null;
+          shelf_life_hours?: number | null;
           status?: Database["core"]["Enums"]["version_status"];
           storage_notes?: string | null;
           target_yield_ratio?: number | null;
@@ -12034,6 +12449,7 @@ export type Database = {
           deleted_at?: string | null;
           deleted_by?: string | null;
           description?: string | null;
+          food_safety_category?: Database["recipes"]["Enums"]["food_safety_category"] | null;
           group_id?: string;
           id?: string;
           portion_grams?: number | null;
@@ -12044,6 +12460,7 @@ export type Database = {
           recipe_id?: string;
           restaurant_id?: string | null;
           review_requested_by?: string | null;
+          shelf_life_hours?: number | null;
           status?: Database["core"]["Enums"]["version_status"];
           storage_notes?: string | null;
           target_yield_ratio?: number | null;
@@ -12403,6 +12820,7 @@ export type Database = {
           deleted_at: string | null;
           deleted_by: string | null;
           description: string | null;
+          food_safety_category: Database["recipes"]["Enums"]["food_safety_category"] | null;
           group_id: string;
           id: string;
           portion_grams: number | null;
@@ -12413,6 +12831,7 @@ export type Database = {
           recipe_id: string;
           restaurant_id: string | null;
           review_requested_by: string | null;
+          shelf_life_hours: number | null;
           status: Database["core"]["Enums"]["version_status"];
           storage_notes: string | null;
           target_yield_ratio: number | null;
@@ -12626,6 +13045,8 @@ export type Database = {
     };
     Enums: {
       category_class: "purchase" | "subrecipe" | "menu";
+      food_safety_category:
+        "poultry" | "ground_meat" | "pork" | "fish" | "egg" | "filling" | "vegetable" | "other";
       media_kind:
         | "final_product"
         | "plating"
@@ -14071,6 +14492,14 @@ export const Constants = {
         "audit_exported",
         "report_exported",
         "sessions_closed",
+        "kitchen_pin_set",
+        "kitchen_pin_cleared",
+        "kitchen_pin_failed",
+        "kitchen_pin_locked",
+        "kitchen_session_opened",
+        "kitchen_device_registered",
+        "kitchen_device_revoked",
+        "kitchen_device_locked",
       ],
     },
   },
@@ -14243,6 +14672,29 @@ export const Constants = {
       vat_condition: ["registered", "monotax", "exempt"],
     },
   },
+  production: {
+    Enums: {
+      limit_direction: ["min", "max", "exact"],
+      parameter: [
+        "poultry_core",
+        "ground_meat_core",
+        "pork_core",
+        "fish_core",
+        "egg_core",
+        "filling_core",
+        "hot_holding",
+        "fridge",
+        "freezer",
+        "reheating",
+        "cooling_start",
+        "cooling_stage1",
+        "cooling_stage2",
+        "cooling_stage1_hours",
+        "cooling_stage2_hours",
+        "cooling_reminder",
+      ],
+    },
+  },
   public: {
     Enums: {},
   },
@@ -14342,6 +14794,16 @@ export const Constants = {
   recipes: {
     Enums: {
       category_class: ["purchase", "subrecipe", "menu"],
+      food_safety_category: [
+        "poultry",
+        "ground_meat",
+        "pork",
+        "fish",
+        "egg",
+        "filling",
+        "vegetable",
+        "other",
+      ],
       media_kind: [
         "final_product",
         "plating",

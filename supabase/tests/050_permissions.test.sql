@@ -93,6 +93,9 @@ select is(
         'org.save_legal_entity_accounts', 'org.save_legal_entity_sheet', 'org.save_mail_account', 'org.save_restaurant_sheet', 'org.set_deleted',
         'org.set_month_targets', 'org.set_restaurant_legal_entity', 'org.set_restaurant_mail_account', 'org.update_area',
         'org.update_brand', 'org.update_group', 'org.update_legal_entity', 'org.update_restaurant',
+        'production.clear_pin', 'production.kitchen_access', 'production.my_pin', 'production.register_device',
+        'production.revoke_device', 'production.save_kitchen', 'production.save_thresholds', 'production.set_my_pin',
+        'production.thresholds',
         'purchasing.accept_price_list', 'purchasing.add_credit_debit_note', 'purchasing.add_invoice_attachment', 'purchasing.add_payment_attachment',
         'purchasing.add_price_list_attachment', 'purchasing.add_receipt_attachment', 'purchasing.ai_confirm_invoice', 'purchasing.ai_fill_invoice', 'purchasing.ai_invoice_reading', 'purchasing.ai_link_invoice', 'purchasing.ai_start_invoice_reading', 'purchasing.apply_payment_credit', 'purchasing.approve_invoice',
         'purchasing.can_read_own_document',
@@ -139,6 +142,7 @@ select is(
         'menu.menu_items', 'menu.menu_version_items', 'menu.menu_versions', 'menu.menus', 'menu.pricing_policies', 'menu.sale_price_costs', 'menu.sale_prices', 'menu.sales_channels', 'menu.service_periods', 'org.areas', 'org.brands',
         'org.groups', 'org.legal_entities', 'org.legal_entity_accounts', 'org.legal_entity_activities', 'org.legal_entity_documents', 'org.provinces',
         'org.restaurant_legal_entities', 'org.restaurant_month_targets', 'org.restaurants', 'org.time_zones',
+        'production.restaurant_shifts', 'production.restaurant_stations', 'production.safety_defaults', 'production.safety_settings',
         'purchasing.article_aliases', 'purchasing.attachments', 'purchasing.credit_debit_notes',
         'purchasing.invoice_checks', 'purchasing.invoice_lines', 'purchasing.invoice_orders',
         'purchasing.invoice_taxes', 'purchasing.invoices', 'purchasing.outbound_messages', 'purchasing.payment_allocations', 'purchasing.payment_orders', 'purchasing.payments',
@@ -220,7 +224,7 @@ select is(pg_temp.call(pg_temp.u(411), 'org.update_restaurant(''00000000-0000-40
 
 -- Prueba 5: dirección ve lo consolidado según permisos.
 select is(pg_temp.q(pg_temp.u(402), 'select count(*)::text from org.restaurants'), '4', '5. dirección ve todos los locales del grupo');
-select is(pg_temp.q(pg_temp.u(402), 'select count(*)::text from core.user_profiles'), '21', '5. dirección ve a todas las personas (users.view de grupo)');
+select is(pg_temp.q(pg_temp.u(402), 'select count(*)::text from core.user_profiles'), '23', '5. dirección ve a todas las personas (users.view de grupo)');
 select is(
   pg_temp.q(pg_temp.u(402), 'select (core.has_permission(''approvals.decide'', ''00000000-0000-4000-8000-000000000203'')
                                      and not core.has_permission(''org.manage'', ''00000000-0000-4000-8000-000000000203''))::text'),
@@ -301,10 +305,10 @@ select is(pg_temp.q(pg_temp.u(401), 'select count(*)::text from audit.audit_even
 -- Ver personas (users.view por alcance)
 -- ---------------------------------------------------------------------------
 select is(pg_temp.q(pg_temp.u(404), 'select string_agg(right(id::text, 3), '','' order by id) from core.user_profiles'),
-  '404,406,411,501,502,503,504,505,506,507,508', 'el gerente ve a las personas con roles en su local (y a sí mismo)');
+  '404,406,411,414,501,502,503,504,505,506,507,508', 'el gerente ve a las personas con roles en su local (y a sí mismo)');
 select is(pg_temp.q(pg_temp.u(406), 'select string_agg(right(id::text, 3), '','' order by id) from core.user_profiles'),
   '406', 'el jefe de cocina solo se ve a sí mismo');
-select is(pg_temp.q(pg_temp.u(406), 'select count(*)::text from core.roles'), '10', 'cualquier persona activa ve el catálogo de roles');
+select is(pg_temp.q(pg_temp.u(406), 'select count(*)::text from core.roles'), '12', 'cualquier persona activa ve el catálogo de roles');
 
 -- ---------------------------------------------------------------------------
 -- P13: un registro borrado no se edita; primero se restaura
@@ -343,7 +347,7 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 select is(pg_temp.q(pg_temp.u(406), 'select count(*)::text from core.user_role_assignments'), '1', 'el jefe de cocina ve solo su asignación');
 select is(pg_temp.q(pg_temp.u(404), 'select string_agg(right(user_id::text, 3), '','' order by user_id) from core.user_role_assignments where deleted_at is null'),
-  '404,406,411,501,502,503,504,505,506,507,508', 'el gerente ve las asignaciones vigentes de su local');
+  '404,406,411,414,501,502,503,504,505,506,507,508', 'el gerente ve las asignaciones vigentes de su local');
 select is(pg_temp.q(pg_temp.u(404), 'select count(*)::text from core.user_role_assignments', 'aal1'), '0', 'el gerente sin doble verificación no ve asignaciones');
 select is(pg_temp.q(pg_temp.u(406), 'select count(*)::text from core.user_memberships'), '2', 'el jefe de cocina ve solo sus membresías (el grupo y su local)');
 

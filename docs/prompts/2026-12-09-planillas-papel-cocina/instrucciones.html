@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Instrucciones semana en papel</title>
+    <style>
+      /* VOICE: instrucciones directas, para gente de cocina y para quien organiza.
+   IDEA: la hoja que se pega en la pared de la cocina.
+   PICTURE: pasos numerados grandes; el cartel con letra grande.
+   COLOUR and TYPE: negro sobre blanco; Inter.
+   LAYOUT: A4; hoja 1 para organizar, hoja 2 cartel para la pared. */
+      @page {
+        size: A4 portrait;
+        margin: 13mm 14mm;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          10.2pt/1.38 Inter,
+          "Segoe UI",
+          Arial,
+          sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      .hoja {
+        break-after: page;
+        page-break-after: always;
+      }
+      .hoja:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      h1 {
+        font-size: 18pt;
+        margin: 0 0 1mm;
+        line-height: 1.15;
+      }
+      h2 {
+        font-size: 11.5pt;
+        margin: 3mm 0 1mm;
+      }
+      .sub {
+        font-size: 10pt;
+        color: #333;
+        margin: 0 0 4mm;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10pt;
+      }
+      th,
+      td {
+        border: 0.8pt solid #111;
+        padding: 0.9mm 2mm;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #e9e9e9;
+        font-weight: 600;
+      }
+      td.n {
+        text-align: right;
+        width: 22mm;
+        white-space: nowrap;
+      }
+      ol.pasos {
+        margin: 0;
+        padding-left: 5.5mm;
+      }
+      ol.pasos li {
+        margin-bottom: 0.8mm;
+      }
+      .chk {
+        display: inline-block;
+        width: 3.8mm;
+        height: 3.8mm;
+        border: 0.9pt solid #111;
+        vertical-align: -0.6mm;
+        margin-right: 2mm;
+      }
+      .nota {
+        border: 1.2pt solid #111;
+        padding: 2.5mm 3mm;
+        margin-top: 3mm;
+        font-size: 10pt;
+      }
+      .pie {
+        margin-top: 3mm;
+        font-size: 8.5pt;
+        color: #333;
+        display: flex;
+        justify-content: space-between;
+      }
+      /* Cartel */
+      .cartel h1 {
+        font-size: 30pt;
+        margin-bottom: 2mm;
+      }
+      .cartel .sub {
+        font-size: 13pt;
+        margin-bottom: 6mm;
+      }
+      .cartel ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: r;
+      }
+      .cartel li {
+        counter-increment: r;
+        position: relative;
+        padding: 0 0 5.5mm 17mm;
+        font-size: 14.5pt;
+        line-height: 1.35;
+      }
+      .cartel li::before {
+        content: counter(r);
+        position: absolute;
+        left: 0;
+        top: -0.5mm;
+        width: 12mm;
+        height: 12mm;
+        border: 1.8pt solid #111;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 16pt;
+      }
+      .cartel li b {
+        display: block;
+        font-size: 16pt;
+      }
+      .cartel .alerta {
+        border: 2.4pt solid #111;
+        padding: 4mm 5mm;
+        font-size: 15pt;
+        font-weight: 700;
+        text-align: center;
+        margin-top: 2mm;
+      }
+      @media screen {
+        body {
+          background: #ddd;
+        }
+        .hoja {
+          background: #fff;
+          width: 210mm;
+          min-height: 297mm;
+          margin: 8mm auto;
+          padding: 13mm 14mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hoja">
+      <h1>Semana en papel: qué hacer, paso a paso</h1>
+      <p class="sub">
+        Para vos y el chef. RAGU Parque Leloir. Archivos en el Escritorio: «Planillas cocina -
+        semana en papel.pdf» y «Charla de arranque cocina.pdf».
+      </p>
+
+      <h2>1. Antes de empezar (2 o 3 días antes)</h2>
+      <ol class="pasos">
+        <li>
+          <span class="chk"></span>Elegir con el chef la semana de prueba y el día de arranque.
+        </li>
+        <li>
+          <span class="chk"></span>Darle al chef la «Charla de arranque» para que la lea antes.
+        </li>
+        <li>
+          <span class="chk"></span>Imprimir las planillas (cuadro de abajo). En la ventana de
+          Imprimir, en «Páginas», se escribe el número de hoja y en «Copias», cuántas.
+        </li>
+        <li>
+          <span class="chk"></span>Imprimir la hoja 2 de este PDF (el cartel) y pegarla en la pared
+          de la cocina, a la vista.
+        </li>
+        <li>
+          <span class="chk"></span>Dejar en la cocina: una carpeta o tablilla con las planillas del
+          día, 2 lapiceras atadas y el termómetro de sonda a mano.
+        </li>
+      </ol>
+
+      <h2>Cuánto imprimir (para 7 días con mediodía y noche)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Hoja</th>
+            <th>Qué es</th>
+            <th>Por día</th>
+            <th class="n">Semana</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Instrucciones (queda en la carpeta)</td>
+            <td>—</td>
+            <td class="n">1</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Apertura general</td>
+            <td>1 por turno</td>
+            <td class="n">14</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Apertura por partida</td>
+            <td>1 por turno</td>
+            <td class="n">14</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Cierre</td>
+            <td>1 por turno</td>
+            <td class="n">14</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Temperaturas</td>
+            <td>1 por turno (más si se llena)</td>
+            <td class="n">14 + 6 de repuesto</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Enfriados y lotes (apaisada)</td>
+            <td>1 por día</td>
+            <td class="n">7 + 3 de repuesto</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Qué aprendimos</td>
+            <td>—</td>
+            <td class="n">1</td>
+          </tr>
+          <tr>
+            <td colspan="3"><b>Total</b> (si el local cierra algún día, restar ese día)</td>
+            <td class="n"><b>74 hojas</b></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>2. El día de arranque</h2>
+      <ol class="pasos" start="6">
+        <li>
+          <span class="chk"></span>Antes del primer servicio, el chef da la charla de 10 minutos con
+          todo el equipo y anota quiénes estuvieron.
+        </li>
+        <li>
+          <span class="chk"></span>El chef completa con el equipo un lote de ejemplo en la hoja 6
+          (el primero es L-000001).
+        </li>
+      </ol>
+
+      <h2>3. Durante la semana</h2>
+      <ol class="pasos" start="8">
+        <li>
+          <span class="chk"></span>Cada turno arranca con planillas nuevas en la carpeta: las
+          prepara el jefe de cocina.
+        </li>
+        <li>
+          <span class="chk"></span>Al cerrar cada turno, el jefe de cocina revisa que no haya
+          casilleros vacíos ni lotes a medias, y guarda las hojas del día en un sobre con la fecha.
+        </li>
+        <li>
+          <span class="chk"></span>Los dos primeros días, el chef revisa las hojas al final de cada
+          turno y corrige en el momento.
+        </li>
+      </ol>
+
+      <h2>4. Al terminar la semana</h2>
+      <ol class="pasos" start="11">
+        <li>
+          <span class="chk"></span>El chef y el jefe de cocina completan juntos la hoja 7 («Qué
+          aprendimos»).
+        </li>
+        <li>
+          <span class="chk"></span>Sacar foto a todas las hojas (o escanearlas) y mandárselas a
+          Luciano.
+        </li>
+        <li>
+          <span class="chk"></span>Con esas fotos se ajustan los checklists antes de pasarlos a la
+          tablet.
+        </li>
+      </ol>
+
+      <div class="nota">
+        <b>Importante:</b> las temperaturas de referencia son «a validar por el bromatólogo». Si en
+        la semana algo sale crítico, se actúa en el momento (seguir cocinando, recalentar, reenfriar
+        o descartar) y se avisa al jefe de cocina, como siempre.
+      </div>
+      <div class="pie">
+        <span>Semana en papel · versión 1 · 09/12/2026</span><span>Hoja 1 de 2</span>
+      </div>
+    </section>
+
+    <section class="hoja cartel">
+      <h1>Semana en papel</h1>
+      <p class="sub">Así completamos las planillas esta semana</p>
+      <ol>
+        <li>
+          <b>Se anota en el momento</b>con la hora real y tus iniciales. No se completa al final del
+          turno.
+        </li>
+        <li>
+          <b>Cada uno, lo suyo</b>Apertura general y cierre: el jefe de cocina. Apertura por
+          partida: cada partida, su recuadro. Temperaturas y enfriados: el que cocina.
+        </li>
+        <li>
+          <b>Si algo está mal, anotá qué hiciste</b>Seguí cocinando, recalenté, reenfrié, descarté o
+          avisé. Un casillero vacío es peor que un «Mal».
+        </li>
+        <li>
+          <b>Lote: número que sigue al anterior</b>L-000001, L-000002… sin saltear. Medí al empezar,
+          a las 2 horas y a las 6 horas.
+        </li>
+        <li>
+          <b>Sin las 3 lecturas, no hay etiqueta</b>Un lote termina etiquetado, o descartado con
+          motivo. Nunca queda a medias.
+        </li>
+        <li>
+          <b>Nada se borra ni se tacha</b>Si te equivocás, escribí la corrección al lado con tus
+          iniciales.
+        </li>
+        <li>
+          <b>¿Algo sobra?</b>Marcalo en la columna «¿Sobra?». Esta semana sirve para mejorar las
+          planillas.
+        </li>
+      </ol>
+      <div class="alerta">Temperatura crítica → avisá al jefe de cocina EN EL MOMENTO</div>
+      <div class="pie">
+        <span>Semana en papel · versión 1 · 09/12/2026</span
+        ><span>Hoja 2 de 2 · pegar en la pared de la cocina</span>
+      </div>
+    </section>
+  </body>
+</html>
