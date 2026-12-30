@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 import { Check, FileText, X } from "lucide-react";
@@ -347,7 +348,7 @@ async function Invoice({
               />
             ) : null}
           </Tile>
-          <div className="grid gap-4 desk:min-h-0 desk:grid-rows-[minmax(0,auto)_minmax(0,1fr)]">
+          <div className="grid gap-4 desk:min-h-0 desk:grid-rows-[minmax(0,auto)_minmax(0,1fr)] desk:has-data-[expanded=true]:grid-rows-[minmax(0,1fr)] desk:[&:has([data-expanded=true])>#datos]:hidden">
             <Tile id="datos" title="Datos de la factura" scroll>
               <HeaderSection legalEntityTaxId={inv.legalEntityTaxId} />
             </Tile>
@@ -548,7 +549,10 @@ function Together({ inv, payments }: { inv: InvoiceDetail; payments: InvoicePaym
 
   return (
     <div className="flex flex-col gap-3">
-      <section aria-labelledby="fc-papel" className="flex flex-col gap-1">
+      <section
+        aria-labelledby="fc-papel"
+        className={cn("flex flex-col gap-1", inv.files.length === 1 && "desk:hidden")}
+      >
         <h3 id="fc-papel" className="text-sm font-semibold text-ink">
           El papel
         </h3>
@@ -615,22 +619,32 @@ function Together({ inv, payments }: { inv: InvoiceDetail; payments: InvoicePaym
               : "Sin controles."}
           </p>
         ) : (
-          <ul className="flex flex-col gap-1" aria-label="Resultado del último control">
-            {rows.map((r, i) => (
-              <li key={`${r.kind}-${i}`} className="flex items-start gap-2 text-sm text-ink">
-                <Badge status={r.passed ? "ok" : "bad"} className="shrink-0">
-                  {r.passed ? (
-                    <Check aria-hidden="true" className="size-4" />
-                  ) : (
-                    <X aria-hidden="true" className="size-4" />
+          <ul className="flex flex-col gap-2" aria-label="Resultado del último control">
+            {/* Primero lo que no pasa, cada cosa en su recuadro; lo que pasa, en un renglón. */}
+            {[...rows]
+              .sort((x, y) => Number(x.passed) - Number(y.passed))
+              .map((r, i) => (
+                <li
+                  key={`${r.kind}-${i}`}
+                  className={cn(
+                    "flex flex-col gap-1 text-sm text-ink",
+                    !r.passed && "rounded-sm border border-line p-3",
                   )}
-                  {r.passed ? "Pasa" : "No pasa"}
-                </Badge>
-                <span>
-                  <span className="font-medium">{r.title}.</span> {r.text}
-                </span>
-              </li>
-            ))}
+                >
+                  <span className="flex items-center gap-2">
+                    <Badge status={r.passed ? "ok" : "bad"} className="shrink-0">
+                      {r.passed ? (
+                        <Check aria-hidden="true" className="size-4" />
+                      ) : (
+                        <X aria-hidden="true" className="size-4" />
+                      )}
+                      {r.passed ? "Pasa" : "No pasa"}
+                    </Badge>
+                    <span className="font-medium">{r.title}</span>
+                  </span>
+                  {r.passed ? null : <span>{r.text}</span>}
+                </li>
+              ))}
           </ul>
         )}
         {inv.checks.length > 0 && inv.status !== "loaded" ? (

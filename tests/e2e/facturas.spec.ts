@@ -134,6 +134,8 @@ test.describe("en la computadora", () => {
       notice(page).filter({ hasText: "Factura cargada con su foto" }).first(),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /Ver la factura \(PDF\)/ })).toBeVisible();
+    // En la computadora, el PDF se ve ahí mismo, al lado de los datos que se controlan.
+    await expect(page.locator("iframe[title^='Foto de la factura']")).toBeVisible();
     const price = page.getByLabel("Precio sin IVA de Tomate perita, cajón de 10 kg");
     await expect(price).toHaveValue("937");
 
