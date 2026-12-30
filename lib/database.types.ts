@@ -8582,6 +8582,439 @@ export type Database = {
   };
   production: {
     Tables: {
+      alert_events: {
+        Row: {
+          alert_id: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          event: string;
+          group_id: string;
+          id: string;
+          note: string | null;
+          restaurant_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          event: string;
+          group_id: string;
+          id?: string;
+          note?: string | null;
+          restaurant_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          alert_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          event?: string;
+          group_id?: string;
+          id?: string;
+          note?: string | null;
+          restaurant_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alert_events_alert_id_group_id_fkey";
+            columns: ["alert_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "alerts";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      alerts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          detail: string | null;
+          group_id: string;
+          id: string;
+          item_id: string | null;
+          kind: Database["production"]["Enums"]["alert_kind"];
+          kitchen_day: string;
+          reading_id: string | null;
+          resolution: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          restaurant_id: string;
+          run_id: string | null;
+          station_id: string | null;
+          title: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          detail?: string | null;
+          group_id: string;
+          id?: string;
+          item_id?: string | null;
+          kind: Database["production"]["Enums"]["alert_kind"];
+          kitchen_day: string;
+          reading_id?: string | null;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          restaurant_id: string;
+          run_id?: string | null;
+          station_id?: string | null;
+          title: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          detail?: string | null;
+          group_id?: string;
+          id?: string;
+          item_id?: string | null;
+          kind?: Database["production"]["Enums"]["alert_kind"];
+          kitchen_day?: string;
+          reading_id?: string | null;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          restaurant_id?: string;
+          run_id?: string | null;
+          station_id?: string | null;
+          title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alerts_item_id_group_id_fkey";
+            columns: ["item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_template_items";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "alerts_reading_id_group_id_fkey";
+            columns: ["reading_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "temperature_readings";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "alerts_run_id_group_id_fkey";
+            columns: ["run_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_runs";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      checklist_answers: {
+        Row: {
+          correction_reason: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          item_id: string;
+          late_entry: boolean;
+          late_reason: string | null;
+          limit_value: number | null;
+          measured_at: string;
+          note: string | null;
+          request_id: string;
+          restaurant_id: string;
+          result: Database["production"]["Enums"]["answer_result"];
+          run_id: string;
+          state: Database["production"]["Enums"]["reading_state"] | null;
+          supersedes_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          value: number | null;
+          warn_value: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          correction_reason?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          item_id: string;
+          late_entry?: boolean;
+          late_reason?: string | null;
+          limit_value?: number | null;
+          measured_at?: string;
+          note?: string | null;
+          request_id: string;
+          restaurant_id: string;
+          result: Database["production"]["Enums"]["answer_result"];
+          run_id: string;
+          state?: Database["production"]["Enums"]["reading_state"] | null;
+          supersedes_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value?: number | null;
+          warn_value?: number | null;
+        };
+        Update: {
+          correction_reason?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          item_id?: string;
+          late_entry?: boolean;
+          late_reason?: string | null;
+          limit_value?: number | null;
+          measured_at?: string;
+          note?: string | null;
+          request_id?: string;
+          restaurant_id?: string;
+          result?: Database["production"]["Enums"]["answer_result"];
+          run_id?: string;
+          state?: Database["production"]["Enums"]["reading_state"] | null;
+          supersedes_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value?: number | null;
+          warn_value?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "checklist_answers_item_id_group_id_fkey";
+            columns: ["item_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_template_items";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "checklist_answers_run_id_group_id_fkey";
+            columns: ["run_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_runs";
+            referencedColumns: ["id", "group_id"];
+          },
+          {
+            foreignKeyName: "checklist_answers_supersedes_id_fkey";
+            columns: ["supersedes_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_answers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      checklist_runs: {
+        Row: {
+          closed_at: string | null;
+          closed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          kind: Database["production"]["Enums"]["checklist_kind"];
+          kitchen_day: string;
+          restaurant_id: string;
+          shift_id: string;
+          station_id: string | null;
+          template_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          kind: Database["production"]["Enums"]["checklist_kind"];
+          kitchen_day: string;
+          restaurant_id: string;
+          shift_id: string;
+          station_id?: string | null;
+          template_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          kind?: Database["production"]["Enums"]["checklist_kind"];
+          kitchen_day?: string;
+          restaurant_id?: string;
+          shift_id?: string;
+          station_id?: string | null;
+          template_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "checklist_runs_shift_id_fkey";
+            columns: ["shift_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurant_shifts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "checklist_runs_template_id_group_id_fkey";
+            columns: ["template_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_templates";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      checklist_template_items: {
+        Row: {
+          asks_value: boolean;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          item_key: string;
+          label: string;
+          parameter: Database["production"]["Enums"]["parameter"] | null;
+          position: number;
+          template_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          asks_value?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          item_key?: string;
+          label: string;
+          parameter?: Database["production"]["Enums"]["parameter"] | null;
+          position: number;
+          template_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          asks_value?: boolean;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          item_key?: string;
+          label?: string;
+          parameter?: Database["production"]["Enums"]["parameter"] | null;
+          position?: number;
+          template_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "checklist_template_items_parameter_fkey";
+            columns: ["parameter"];
+            isOneToOne: false;
+            referencedRelation: "safety_defaults";
+            referencedColumns: ["parameter"];
+          },
+          {
+            foreignKeyName: "checklist_template_items_template_id_group_id_fkey";
+            columns: ["template_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "checklist_templates";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      checklist_templates: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          is_current: boolean;
+          kind: Database["production"]["Enums"]["checklist_kind"];
+          station_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          is_current?: boolean;
+          kind: Database["production"]["Enums"]["checklist_kind"];
+          station_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          is_current?: boolean;
+          kind?: Database["production"]["Enums"]["checklist_kind"];
+          station_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
       device_sessions: {
         Row: {
           device_id: string;
@@ -8668,6 +9101,49 @@ export type Database = {
           restaurant_id?: string;
           station_id?: string;
           token_hash?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      restaurant_checklist_items: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          is_enabled: boolean;
+          item_key: string;
+          restaurant_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id: string;
+          id?: string;
+          is_enabled: boolean;
+          item_key: string;
+          restaurant_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          group_id?: string;
+          id?: string;
+          is_enabled?: boolean;
+          item_key?: string;
+          restaurant_id?: string;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -8847,6 +9323,99 @@ export type Database = {
           },
         ];
       };
+      temperature_readings: {
+        Row: {
+          correction_reason: string | null;
+          corrective_action: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          food_category: string | null;
+          group_id: string;
+          id: string;
+          kind: Database["production"]["Enums"]["reading_kind"];
+          kitchen_day: string;
+          late_entry: boolean;
+          late_reason: string | null;
+          limit_value: number | null;
+          measured_at: string;
+          request_id: string;
+          restaurant_id: string;
+          state: Database["production"]["Enums"]["reading_state"];
+          station_id: string;
+          subject: string;
+          supersedes_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          value: number;
+          warn_value: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          correction_reason?: string | null;
+          corrective_action?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          food_category?: string | null;
+          group_id: string;
+          id?: string;
+          kind: Database["production"]["Enums"]["reading_kind"];
+          kitchen_day: string;
+          late_entry?: boolean;
+          late_reason?: string | null;
+          limit_value?: number | null;
+          measured_at?: string;
+          request_id: string;
+          restaurant_id: string;
+          state: Database["production"]["Enums"]["reading_state"];
+          station_id: string;
+          subject: string;
+          supersedes_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value: number;
+          warn_value?: number | null;
+        };
+        Update: {
+          correction_reason?: string | null;
+          corrective_action?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          food_category?: string | null;
+          group_id?: string;
+          id?: string;
+          kind?: Database["production"]["Enums"]["reading_kind"];
+          kitchen_day?: string;
+          late_entry?: boolean;
+          late_reason?: string | null;
+          limit_value?: number | null;
+          measured_at?: string;
+          request_id?: string;
+          restaurant_id?: string;
+          state?: Database["production"]["Enums"]["reading_state"];
+          station_id?: string;
+          subject?: string;
+          supersedes_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          value?: number;
+          warn_value?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "temperature_readings_supersedes_id_fkey";
+            columns: ["supersedes_id"];
+            isOneToOne: false;
+            referencedRelation: "temperature_readings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_pins: {
         Row: {
           created_at: string;
@@ -8898,20 +9467,68 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      answer_checklist: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
+        Returns: Json;
+      };
       can_record: { Args: { p_restaurant_id: string; p_user_id: string }; Returns: boolean };
       clear_pin: {
         Args: { p_reason: string; p_restaurant_id: string; p_user_id: string };
         Returns: Json;
       };
+      close_checklist: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
+        Returns: Json;
+      };
       enter_kitchen_context: { Args: { p_user_id: string }; Returns: undefined };
+      install_checklists: { Args: { p_group_id: string }; Returns: undefined };
+      item_enabled: { Args: { p_item_key: string; p_restaurant_id: string }; Returns: boolean };
       kitchen_access: { Args: { p_restaurant_id: string }; Returns: Json };
       kitchen_day: { Args: { p_at?: string; p_restaurant_id: string }; Returns: string };
       kitchen_gate: {
         Args: { p_action: string; p_args?: Json; p_device_hash: string };
         Returns: Json;
       };
+      kitchen_record: {
+        Args: { p_action: string; p_args?: Json; p_device_hash: string; p_session_hash: string };
+        Returns: Json;
+      };
+      measured_moment: {
+        Args: { p_args: Json; p_restaurant_id: string };
+        Returns: Record<string, unknown>;
+      };
       my_pin: { Args: Record<PropertyKey, never>; Returns: Json };
+      open_alert: {
+        Args: {
+          p_day: string;
+          p_detail: string;
+          p_item_id: string;
+          p_kind: Database["production"]["Enums"]["alert_kind"];
+          p_reading_id: string;
+          p_restaurant_id: string;
+          p_run_id: string;
+          p_station_id: string;
+          p_title: string;
+        };
+        Returns: undefined;
+      };
       pin_allowed: { Args: { p_user_id: string }; Returns: boolean };
+      reading_state: {
+        Args: {
+          p_parameter: Database["production"]["Enums"]["parameter"];
+          p_restaurant_id: string;
+          p_value: number;
+        };
+        Returns: {
+          limit_value: number;
+          state: Database["production"]["Enums"]["reading_state"];
+          warn_value: number;
+        }[];
+      };
+      record_temperature: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string };
+        Returns: Json;
+      };
       register_device: {
         Args: {
           p_name: string;
@@ -8921,7 +9538,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      resolve_alert: { Args: { p_alert_id: string; p_resolution: string }; Returns: Json };
       revoke_device: { Args: { p_device_id: string; p_reason: string }; Returns: Json };
+      save_checklist_template: {
+        Args: { p_items: Json; p_reason: string; p_template_id: string };
+        Returns: Json;
+      };
       save_kitchen: {
         Args: { p_reason: string; p_restaurant_id: string; p_shifts: Json; p_stations: Json };
         Returns: Json;
@@ -8930,7 +9552,15 @@ export type Database = {
         Args: { p_changes: Json; p_reason: string; p_restaurant_id: string };
         Returns: Json;
       };
+      set_checklist_item: {
+        Args: { p_enabled: boolean; p_item_key: string; p_reason: string; p_restaurant_id: string };
+        Returns: Json;
+      };
       set_my_pin: { Args: { p_pin_hash: string }; Returns: Json };
+      start_checklist: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
+        Returns: Json;
+      };
       thresholds: {
         Args: { p_restaurant_id: string };
         Returns: {
@@ -8957,8 +9587,43 @@ export type Database = {
           warn_value: number;
         }[];
       };
+      writable_run: {
+        Args: {
+          p_restaurant_id: string;
+          p_run_id: string;
+          p_station_id: string;
+          p_user_id: string;
+        };
+        Returns: {
+          closed_at: string | null;
+          closed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          kind: Database["production"]["Enums"]["checklist_kind"];
+          kitchen_day: string;
+          restaurant_id: string;
+          shift_id: string;
+          station_id: string | null;
+          template_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "checklist_runs";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
+      alert_kind: "temperature" | "checklist_fail";
+      answer_result: "ok" | "fail" | "na";
+      checklist_kind: "opening_general" | "opening_station" | "closing";
       limit_direction: "min" | "max" | "exact";
       parameter:
         | "poultry_core"
@@ -8977,6 +9642,8 @@ export type Database = {
         | "cooling_stage1_hours"
         | "cooling_stage2_hours"
         | "cooling_reminder";
+      reading_kind: "cooking" | "hot_holding" | "fridge" | "freezer" | "reheating";
+      reading_state: "ok" | "warn" | "critical" | "no_limit";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -14674,6 +15341,9 @@ export const Constants = {
   },
   production: {
     Enums: {
+      alert_kind: ["temperature", "checklist_fail"],
+      answer_result: ["ok", "fail", "na"],
+      checklist_kind: ["opening_general", "opening_station", "closing"],
       limit_direction: ["min", "max", "exact"],
       parameter: [
         "poultry_core",
@@ -14693,6 +15363,8 @@ export const Constants = {
         "cooling_stage2_hours",
         "cooling_reminder",
       ],
+      reading_kind: ["cooking", "hot_holding", "fridge", "freezer", "reheating"],
+      reading_state: ["ok", "warn", "critical", "no_limit"],
     },
   },
   public: {
