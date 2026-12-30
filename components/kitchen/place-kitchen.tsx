@@ -302,7 +302,7 @@ export function PlaceKitchenPanel({
                   </span>
                   <ActionModal
                     label="Borrar PIN"
-                    accessibleName={`Borrar el PIN de ${p.name}`}
+                    accessibleName={`Borrar PIN de ${p.name}`}
                     title={`Borrar el PIN de ${p.name}`}
                     description="Va a tener que elegir uno nuevo en «Mi cuenta». Nadie ve ni elige el PIN de otra persona."
                     variant="link"

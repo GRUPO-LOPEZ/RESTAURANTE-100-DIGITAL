@@ -167,7 +167,6 @@ export function ThresholdsEditor({
                         <button
                           type="button"
                           aria-pressed={d.validated}
-                          aria-label={`${label}: confirmado por el bromatólogo`}
                           onClick={() => set(parameter, { validated: !d.validated })}
                           className={cn(
                             "min-h-touch rounded-sm px-2 text-xs font-medium desk:min-h-7",
@@ -176,6 +175,7 @@ export function ThresholdsEditor({
                           )}
                         >
                           {d.validated ? "Validado" : "A validar"}
+                          <span className="sr-only">: {label}</span>
                         </button>
                       ) : (
                         <Badge status={d.validated ? "ok" : "warn"}>

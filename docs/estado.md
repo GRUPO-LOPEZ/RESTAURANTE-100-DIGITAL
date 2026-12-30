@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
+_Última actualización: 2026-12-30._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
 
 ## Dónde estamos
 
@@ -13,8 +13,9 @@ _Última actualización: 2026-12-15._ Este archivo dice solo **lo vigente**. Tie
 
 ## Cocina y Producción
 
-- **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0100 a 0103. Sin código.
-- **Sigue el Prompt 1** (`feat/cocina-base`), que Joaco aprueba aparte.
+- **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0100 a 0103 (#198).
+- **Prompt 1 (`feat/cocina-base`):** base, temperaturas, cocina en la ficha del local, vida útil y PIN ([cambios](modulos/41-cocina-base-lista-de-cambios.md)). Falta revisar y abrir el PR. Sin probar en local: las funciones `kitchen` y `kitchen-pin` (el servicio de funciones está apagado).
+- **Para publicar:** cargar `PIN_PEPPER` en staging y correr de nuevo `test-superadmin.sql`.
 - **Esperando a Soy, antes del Prompt 2:** qué pasa con un enfriado fuera de rango y si van los 26 ítems de las planillas.
 
 ## Mejoras del sistema

@@ -2235,22 +2235,12 @@ export function SheetEditor({
           <Field id={`${prefix}-tiempo`} label="Tiempo total" hint="Sale de los pasos.">
             <Input readOnly value={formatMinutes(totalMinutes)} />
           </Field>
-          <AreaField
-            id={`${prefix}-conservacion`}
-            label="Conservación"
-            placeholder="Por ejemplo: 3 días en cámara a 4 °C"
-            value={draft.storage_notes}
-            ro={ro}
-            max={2000}
-            onChange={(v) => setDraft({ ...draft, storage_notes: v })}
-            changed={draft.storage_notes !== saved.draft.storage_notes}
-          />
           {dish ? null : (
             <>
               <Field
                 id={`${prefix}-vida-util`}
                 label="Vida útil (horas)"
-                hint="Sin este dato no se imprime la etiqueta del lote."
+                tip="Sin este dato no se imprime la etiqueta del lote."
               >
                 <Input
                   inputMode="numeric"
@@ -2268,7 +2258,7 @@ export function SheetEditor({
               <Field
                 id={`${prefix}-tipo-alimento`}
                 label="Tipo de alimento"
-                hint="Define la temperatura mínima de cocción."
+                tip="Define la temperatura mínima de cocción."
               >
                 <Select
                   disabled={ro}
@@ -2291,7 +2281,19 @@ export function SheetEditor({
             </>
           )}
           <AreaField
+            id={`${prefix}-conservacion`}
+            half
+            label="Conservación"
+            placeholder="Por ejemplo: 3 días en cámara a 4 °C"
+            value={draft.storage_notes}
+            ro={ro}
+            max={2000}
+            onChange={(v) => setDraft({ ...draft, storage_notes: v })}
+            changed={draft.storage_notes !== saved.draft.storage_notes}
+          />
+          <AreaField
             id={`${prefix}-descripcion`}
+            half
             label="Descripción"
             placeholder="Qué es y cómo se presenta"
             value={draft.description}
@@ -2302,6 +2304,7 @@ export function SheetEditor({
           />
           <AreaField
             id={`${prefix}-presentacion`}
+            half
             label="Presentación"
             value={draft.presentation_notes}
             ro={ro}
@@ -2311,6 +2314,7 @@ export function SheetEditor({
           />
           <AreaField
             id={`${prefix}-cambio`}
+            half
             label="Qué cambió en esta versión"
             value={draft.change_summary}
             ro={ro}
@@ -2602,10 +2606,16 @@ function AreaField(props: {
   max: number;
   placeholder?: string;
   changed: boolean;
+  // Media fila en la computadora (el panel «Datos generales» no se desplaza).
+  half?: boolean;
   onChange: (v: string) => void;
 }) {
   return (
-    <Field id={props.id} label={props.label} className="col-span-full desk:col-span-2">
+    <Field
+      id={props.id}
+      label={props.label}
+      className={props.half ? "col-span-full desk:col-span-1" : "col-span-full desk:col-span-2"}
+    >
       <Textarea
         readOnly={props.ro}
         maxLength={props.max}
