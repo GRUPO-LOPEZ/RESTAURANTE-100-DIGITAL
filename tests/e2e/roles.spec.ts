@@ -100,6 +100,8 @@ test("el tooltip del permiso se abre con el teclado y muestra la descripción y 
   await login(page, "superadmin@ejemplo.test", { mfa: true });
   await page.goto("/roles");
   const name = page.getByRole("rowheader").getByText("Ver personas", { exact: true });
+  // Primero a la vista: el desplazamiento que hace el foco cierra el tooltip.
+  await name.scrollIntoViewIfNeeded();
   await name.focus();
   const tip = page.getByRole("tooltip");
   await expect(tip).toContainText("Ver personas y sus roles dentro del alcance.");
