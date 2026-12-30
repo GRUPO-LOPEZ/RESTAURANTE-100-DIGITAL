@@ -99,7 +99,11 @@ export function ThresholdsEditor({
 
   const save = () => {
     if (count === 0) return;
-    if (errors.length > 0) return setState({ status: "bad", message: errors[0] });
+    if (errors.length > 0) {
+      setState({ status: "bad", message: errors[0] });
+      document.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+      return;
+    }
     if (!isMeaningfulText(reason)) {
       setState({ status: "bad", message: reasonMessage(reason) });
       document.getElementById("temperaturas-motivo")?.focus();
@@ -139,11 +143,19 @@ export function ThresholdsEditor({
                     aria-invalid={invalid.has(`${parameter}:${name}`) || undefined}
                     inputMode="text"
                     autoComplete="off"
-                    disabled={!canEdit}
+                    readOnly={!canEdit}
                     value={d[name]}
-                    onChange={(e) => set(parameter, { [name]: e.target.value })}
+                    // Un límite nuevo vuelve a estar «A validar»: lo confirmado era el anterior.
+                    onChange={(e) =>
+                      set(
+                        parameter,
+                        name === "limit"
+                          ? { limit: e.target.value, validated: false }
+                          : { warn: e.target.value },
+                      )
+                    }
                     className={cn(
-                      "w-16 text-right tabular-nums",
+                      "w-16 text-right tabular-nums desk:min-h-8",
                       changed(name) && "border-2 border-dashed border-ink",
                       invalid.has(`${parameter}:${name}`) && "border-2 border-bad-ink",
                     )}
@@ -152,7 +164,7 @@ export function ThresholdsEditor({
                 return (
                   <li
                     key={parameter}
-                    className="flex flex-col gap-1 border-b border-line py-2 last:border-0"
+                    className="flex flex-col gap-0.5 border-b border-line py-1 last:border-0"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-ink">{label}</span>

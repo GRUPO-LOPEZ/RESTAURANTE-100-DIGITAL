@@ -308,7 +308,7 @@ async function Account({
               {kitchenPin.hasPin ? (
                 <Badge status="ok">Elegido</Badge>
               ) : (
-                <Badge status="neutral">Sin PIN</Badge>
+                <Badge status="none">Sin PIN</Badge>
               )}
             </div>
             <CardDescription>
@@ -322,6 +322,15 @@ async function Account({
             pendingLabel="Guardando…"
             className="grid gap-4 sm:grid-cols-2 sm:items-start"
           >
+            <FormInput
+              id="pin-password"
+              label="Tu contraseña"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              className="sm:col-span-2"
+            />
             <FormInput
               id="pin"
               label="PIN nuevo"

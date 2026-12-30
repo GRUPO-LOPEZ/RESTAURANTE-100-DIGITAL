@@ -390,7 +390,8 @@ export type Database = {
         | "kitchen_pin_locked"
         | "kitchen_session_opened"
         | "kitchen_device_registered"
-        | "kitchen_device_revoked";
+        | "kitchen_device_revoked"
+        | "kitchen_device_locked";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -8854,6 +8855,7 @@ export type Database = {
           deleted_by: string | null;
           failed_attempts: number;
           id: string;
+          lock_count: number;
           locked_until: string | null;
           pin_hash: string | null;
           updated_at: string;
@@ -8868,6 +8870,7 @@ export type Database = {
           deleted_by?: string | null;
           failed_attempts?: number;
           id?: string;
+          lock_count?: number;
           locked_until?: string | null;
           pin_hash?: string | null;
           updated_at?: string;
@@ -8881,6 +8884,7 @@ export type Database = {
           deleted_by?: string | null;
           failed_attempts?: number;
           id?: string;
+          lock_count?: number;
           locked_until?: string | null;
           pin_hash?: string | null;
           updated_at?: string;
@@ -14495,6 +14499,7 @@ export const Constants = {
         "kitchen_session_opened",
         "kitchen_device_registered",
         "kitchen_device_revoked",
+        "kitchen_device_locked",
       ],
     },
   },

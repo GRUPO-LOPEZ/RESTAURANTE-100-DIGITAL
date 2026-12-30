@@ -28,3 +28,10 @@ En cada partida hay una tablet o un celular del local. Cada persona tiene que fi
 - Cada carga de la tablet pasa por la función intermedia: hay que medir el tiempo.
 - Quien tiene la tablet y conoce un PIN ajeno puede firmar como esa persona. Lo limitan el bloqueo, el cierre a los 15 minutos y que el PIN solo sirve para cargar cocina.
 - El secreto del PIN se carga en los secretos de cada ambiente. Si se cambia, todos eligen el PIN de nuevo.
+
+## Ajustes tras la revisión del Prompt 1 (2026-12-30)
+
+- El bloqueo crece si se repite sin un ingreso bien hecho: 10 minutos, 1 hora y después 24 horas.
+- Un PIN mal puesto no queda a nombre de la persona elegida: todavía no se sabe quién tocó la tablet.
+- El freno por tablet (20 errores) deja un evento en el registro de seguridad.
+- Elegir o cambiar el PIN pide la contraseña actual.

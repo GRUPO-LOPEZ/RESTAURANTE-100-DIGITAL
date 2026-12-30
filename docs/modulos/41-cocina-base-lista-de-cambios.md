@@ -38,3 +38,11 @@ Esquema `production`: `restaurant_stations`, `restaurant_shifts`, `safety_defaul
 ## Queda abierto
 
 - El Jefe de Cocina puede administrar tablets, pero no entra a la ficha del local: lo hará desde la tablet (Prompt 3).
+
+## Ajustes de la revisión
+
+- **PIN:** pide la contraseña para elegirlo; el bloqueo crece (10 minutos, 1 hora, 24 horas).
+- **Temperaturas:** cambiar un límite lo vuelve a dejar «A validar».
+- **Aprobar una receta:** si cambió la vida útil o el tipo de alimento, quien aprueba ve el antes y el después.
+- **Día de cocina:** el corte no pasa del comienzo del turno siguiente.
+- **Menú:** quien ve la cocina sin entrar al Panel (Jefe de Cocina, Auditor de procesos) tiene el enlace «Temperaturas».

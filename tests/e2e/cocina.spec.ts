@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESK_SIZES, login, noInnerScroll, noPageScroll } from "./helpers";
+import { DESK_SIZES, login, menuLink, noInnerScroll, noPageScroll } from "./helpers";
 
 const PLACE = "00000000-0000-4000-8000-000000000201";
 const SAUCE = "00000000-0000-4000-8000-000000001101";
@@ -127,7 +127,18 @@ test("una subreceta tiene vida útil y tipo de alimento en sus datos", async ({
 test("quien carga en la cocina ve su PIN en Mi cuenta", async ({ page, isMobile }) => {
   await login(page, "cocinero@ejemplo.test");
   await page.goto("/mi-cuenta?seccion=seguridad");
-  await expect(page.getByText("PIN de cocina", { exact: true })).toBeVisible();
+  await page.getByText("PIN de cocina", { exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByLabel(/^Tu contraseña/)).toBeVisible();
   await axe(page);
   await shot(page, `pin-${isMobile ? "celular" : "computadora"}-cocinero`);
+});
+
+test("el Jefe de cocina llega a las temperaturas desde el menú", async ({ page, isMobile }) => {
+  test.skip(isMobile, "En el celular el menú está plegado; se prueba en la computadora.");
+  await login(page, "jefecocina@ejemplo.test");
+  await (await menuLink(page, "Temperaturas")).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "¿Con qué temperaturas se controla?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
 });

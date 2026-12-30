@@ -330,6 +330,7 @@ export const schemas = {
   // PIN de cocina (ADR-0101): 4 números, dos veces.
   kitchenPin: z
     .object({
+      password: z.string().min(1, "Escribí tu contraseña."),
       pin: z.string().regex(/^[0-9]{4}$/, "El PIN son 4 números."),
       repeat: z.string(),
     })

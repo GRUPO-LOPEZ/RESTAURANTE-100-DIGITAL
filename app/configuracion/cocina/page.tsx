@@ -57,7 +57,7 @@ async function Settings({
             {" · "}
             <Link
               href={`/configuracion/locales/${place.id}`}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="hidden font-medium text-primary underline-offset-4 hover:underline desk:inline"
             >
               Partidas, turnos y tablets: en la ficha del local
             </Link>

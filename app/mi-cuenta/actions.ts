@@ -122,7 +122,7 @@ export async function setKitchenPinAction(
       authorization: `Bearer ${data.session.access_token}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify({ pin: parsed.data.pin }),
+    body: JSON.stringify({ pin: parsed.data.pin, password: parsed.data.password }),
     cache: "no-store",
   }).catch(() => null);
   const body = z.object({ message: z.string() }).safeParse(await res?.json().catch(() => null));

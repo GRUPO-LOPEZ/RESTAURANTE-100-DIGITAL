@@ -63,6 +63,8 @@ export type NavMenus = {
   roles: boolean;
   audit: boolean;
   panel: boolean;
+  // Quien ve la cocina sin entrar al Panel de control (Jefe de Cocina, Auditor de procesos) llega por su propio enlace.
+  kitchen?: boolean;
 };
 
 // Los grupos del prompt de rediseño, en su orden. Un grupo sin ítems no se muestra.
@@ -74,6 +76,9 @@ export function navGroups(menus: NavMenus, unread: number | null): NavGroup[] {
         { href: "/", label: "Inicio", icon: "home" },
         ...(menus.panel
           ? [{ href: "/configuracion", label: "Panel de control", icon: "panel" as const }]
+          : []),
+        ...(!menus.panel && menus.kitchen
+          ? [{ href: "/configuracion/cocina", label: "Temperaturas", icon: "panel" as const }]
           : []),
       ],
     },

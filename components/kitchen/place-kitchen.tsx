@@ -21,6 +21,7 @@ import type { ActionState } from "@/lib/auth/results";
 import type { PlaceKitchen } from "@/lib/kitchen-data";
 import { isMeaningfulText, reasonMessage } from "@/lib/meaningful-text";
 import { cn } from "@/lib/utils";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 // La cocina de un local, desde su ficha (ADR-0100 y 0101): partidas con un toque, turnos en una planilla corta y, al
 // lado, las tablets registradas y quién tiene PIN. Partidas y turnos se guardan juntos, con motivo; dar de baja una
@@ -72,6 +73,17 @@ export function PlaceKitchenPanel({
     );
   });
   const count = stationChanges.length + shiftChanges.length;
+  useUnsavedWarning(count > 0);
+  const discard = () => {
+    setOn(new Set(kitchen.stations.filter((s) => s.enabled).map((s) => s.id)));
+    setShifts(toShifts(kitchen.shifts));
+    setState({});
+  };
+  // «1600» o «16» se entienden como las 16:00: el teclado numérico no tiene «:».
+  const asHour = (text: string) => {
+    const m = /^(\d{1,2}):?(\d{2})?$/.exec(text.trim());
+    return m ? `${m[1]!.padStart(2, "0")}:${m[2] ?? "00"}` : text;
+  };
 
   const edit = (shiftKey: string, patch: Partial<Shift>) =>
     setShifts((all) => all.map((s) => (s.key === shiftKey ? { ...s, ...patch } : s)));
@@ -106,7 +118,10 @@ export function PlaceKitchenPanel({
   };
 
   return (
-    <div className="grid gap-6 desk:grid-cols-[3fr_2fr]">
+    <div
+      className="grid gap-6 desk:grid-cols-[3fr_2fr]"
+      data-dirty={count > 0 ? "true" : undefined}
+    >
       <div className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2" disabled={!kitchen.canManage}>
           <legend className="mb-2 text-sm font-medium text-ink">Partidas del local</legend>
@@ -164,6 +179,7 @@ export function PlaceKitchenPanel({
                     maxLength={5}
                     value={s.startsAt}
                     onChange={(e) => edit(s.key, { startsAt: e.target.value })}
+                    onBlur={(e) => edit(s.key, { startsAt: asHour(e.target.value) })}
                     className="w-20 text-right tabular-nums"
                   />
                   <span className="text-sm text-ink-muted">a</span>
@@ -174,6 +190,7 @@ export function PlaceKitchenPanel({
                     maxLength={5}
                     value={s.endsAt}
                     onChange={(e) => edit(s.key, { endsAt: e.target.value })}
+                    onBlur={(e) => edit(s.key, { endsAt: asHour(e.target.value) })}
                     className="w-20 text-right tabular-nums"
                   />
                   {kitchen.canManage ? (
@@ -181,6 +198,7 @@ export function PlaceKitchenPanel({
                       type="button"
                       variant="link"
                       size="sm"
+                      className="min-w-8"
                       aria-label={`Quitar el turno ${s.name}`}
                       onClick={() => edit(s.key, { remove: true })}
                     >
@@ -229,6 +247,17 @@ export function PlaceKitchenPanel({
               onChange={(e) => setReason(e.target.value)}
               className="min-w-0 flex-1"
             />
+            <span className="text-sm text-ink" role="status">
+              {count === 0 ? "Sin cambios" : count === 1 ? "1 cambio" : `${count} cambios`}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={count === 0 || pending}
+              onClick={discard}
+            >
+              Descartar
+            </Button>
             <Button type="button" disabled={count === 0 || pending} onClick={save}>
               {pending ? "Guardando…" : "Guardar la cocina"}
             </Button>

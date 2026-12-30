@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient, createPrivateCacheClient } from "@/lib/supabase/server";
+import { foodCategoryLabel } from "@/lib/kitchen";
 import { noticeLink } from "@/lib/notices";
 import { describeCooking, formatCleaning } from "@/lib/yields";
 
@@ -832,6 +833,8 @@ export const FIELD_LABELS: Record<string, string> = {
   lines: "Componentes",
   steps: "Pasos",
   line_changes: "Cambios en los componentes",
+  shelf_life_hours: "Vida útil (horas)",
+  food_safety_category: "Tipo de alimento",
   status: "Estado",
   first_name: "Nombre",
   last_name: "Apellido",
@@ -976,6 +979,8 @@ export function formatField(
   const format = FIELD_FORMATS[field];
   const number = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
   if (format && typeof number === "number" && Number.isFinite(number)) return format(number);
+  if (field === "food_safety_category" && typeof value === "string")
+    return foodCategoryLabel(value);
   if (field === "line_changes" && value && typeof value === "object" && !Array.isArray(value))
     return lineChanges(value as Record<string, unknown>);
   return formatValue(value, roleNames);
