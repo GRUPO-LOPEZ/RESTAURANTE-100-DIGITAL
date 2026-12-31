@@ -3389,7 +3389,8 @@ export type Database = {
         | "menu_cover_margin_low"
         | "menu_monthly_report"
         | "approval_commented"
-        | "system_task_critical";
+        | "system_task_critical"
+        | "kitchen_alert";
       scope_type: "group" | "brand" | "restaurant";
       version_status: "draft" | "in_review" | "approved" | "published" | "archived";
     };
@@ -8638,8 +8639,10 @@ export type Database = {
       };
       alerts: {
         Row: {
+          batch_id: string | null;
           created_at: string;
           created_by: string | null;
+          dedup_key: string | null;
           deleted_at: string | null;
           deleted_by: string | null;
           detail: string | null;
@@ -8661,8 +8664,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          batch_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          dedup_key?: string | null;
           deleted_at?: string | null;
           deleted_by?: string | null;
           detail?: string | null;
@@ -8683,8 +8688,10 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          batch_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          dedup_key?: string | null;
           deleted_at?: string | null;
           deleted_by?: string | null;
           detail?: string | null;
@@ -8705,6 +8712,13 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "alerts_batch_fkey";
+            columns: ["batch_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "batches";
+            referencedColumns: ["id", "group_id"];
+          },
           {
             foreignKeyName: "alerts_item_id_group_id_fkey";
             columns: ["item_id", "group_id"];
@@ -8727,6 +8741,106 @@ export type Database = {
             referencedColumns: ["id", "group_id"];
           },
         ];
+      };
+      batches: {
+        Row: {
+          closed_at: string | null;
+          cooling_attempt: number;
+          cooling_waived_reason: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          deviation_pending: boolean;
+          discard_note: string | null;
+          discard_reason: Database["production"]["Enums"]["discard_reason"] | null;
+          food_category: string | null;
+          group_id: string;
+          id: string;
+          kitchen_day: string;
+          lot_number: string;
+          needs_cooking: boolean;
+          product_name: string;
+          quantity: number;
+          recipe_id: string;
+          recipe_version_id: string;
+          released_with_deviation: boolean;
+          reminded_attempt: number;
+          request_id: string;
+          restaurant_id: string;
+          shelf_life_hours: number | null;
+          station_id: string;
+          status: Database["production"]["Enums"]["batch_status"];
+          unit_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          cooling_attempt?: number;
+          cooling_waived_reason?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          deviation_pending?: boolean;
+          discard_note?: string | null;
+          discard_reason?: Database["production"]["Enums"]["discard_reason"] | null;
+          food_category?: string | null;
+          group_id: string;
+          id?: string;
+          kitchen_day: string;
+          lot_number: string;
+          needs_cooking: boolean;
+          product_name: string;
+          quantity: number;
+          recipe_id: string;
+          recipe_version_id: string;
+          released_with_deviation?: boolean;
+          reminded_attempt?: number;
+          request_id: string;
+          restaurant_id: string;
+          shelf_life_hours?: number | null;
+          station_id: string;
+          status?: Database["production"]["Enums"]["batch_status"];
+          unit_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          closed_at?: string | null;
+          cooling_attempt?: number;
+          cooling_waived_reason?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          deviation_pending?: boolean;
+          discard_note?: string | null;
+          discard_reason?: Database["production"]["Enums"]["discard_reason"] | null;
+          food_category?: string | null;
+          group_id?: string;
+          id?: string;
+          kitchen_day?: string;
+          lot_number?: string;
+          needs_cooking?: boolean;
+          product_name?: string;
+          quantity?: number;
+          recipe_id?: string;
+          recipe_version_id?: string;
+          released_with_deviation?: boolean;
+          reminded_attempt?: number;
+          request_id?: string;
+          restaurant_id?: string;
+          shelf_life_hours?: number | null;
+          station_id?: string;
+          status?: Database["production"]["Enums"]["batch_status"];
+          unit_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
       };
       checklist_answers: {
         Row: {
@@ -9015,6 +9129,90 @@ export type Database = {
         };
         Relationships: [];
       };
+      cooling_logs: {
+        Row: {
+          attempt: number;
+          batch_id: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          due_at: string | null;
+          group_id: string;
+          id: string;
+          late_entry: boolean;
+          late_reason: string | null;
+          limit_value: number | null;
+          measured_at: string;
+          note: string | null;
+          overdue: boolean;
+          request_id: string;
+          restaurant_id: string;
+          stage: Database["production"]["Enums"]["cooling_stage"];
+          state: Database["production"]["Enums"]["reading_state"];
+          updated_at: string;
+          updated_by: string | null;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt: number;
+          batch_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          due_at?: string | null;
+          group_id: string;
+          id?: string;
+          late_entry?: boolean;
+          late_reason?: string | null;
+          limit_value?: number | null;
+          measured_at: string;
+          note?: string | null;
+          overdue?: boolean;
+          request_id: string;
+          restaurant_id: string;
+          stage: Database["production"]["Enums"]["cooling_stage"];
+          state: Database["production"]["Enums"]["reading_state"];
+          updated_at?: string;
+          updated_by?: string | null;
+          value: number;
+        };
+        Update: {
+          attempt?: number;
+          batch_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          due_at?: string | null;
+          group_id?: string;
+          id?: string;
+          late_entry?: boolean;
+          late_reason?: string | null;
+          limit_value?: number | null;
+          measured_at?: string;
+          note?: string | null;
+          overdue?: boolean;
+          request_id?: string;
+          restaurant_id?: string;
+          stage?: Database["production"]["Enums"]["cooling_stage"];
+          state?: Database["production"]["Enums"]["reading_state"];
+          updated_at?: string;
+          updated_by?: string | null;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cooling_logs_batch_id_group_id_fkey";
+            columns: ["batch_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "batches";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
       device_sessions: {
         Row: {
           device_id: string;
@@ -9103,6 +9301,170 @@ export type Database = {
           token_hash?: string;
           updated_at?: string;
           updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      labels: {
+        Row: {
+          batch_id: string;
+          copy_number: number;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          expires_at: string;
+          group_id: string;
+          id: string;
+          made_at: string;
+          made_by_name: string;
+          request_id: string;
+          restaurant_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_id: string;
+          copy_number: number;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          expires_at: string;
+          group_id: string;
+          id?: string;
+          made_at: string;
+          made_by_name: string;
+          request_id: string;
+          restaurant_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          batch_id?: string;
+          copy_number?: number;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          expires_at?: string;
+          group_id?: string;
+          id?: string;
+          made_at?: string;
+          made_by_name?: string;
+          request_id?: string;
+          restaurant_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "labels_batch_id_group_id_fkey";
+            columns: ["batch_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "batches";
+            referencedColumns: ["id", "group_id"];
+          },
+        ];
+      };
+      push_queue: {
+        Row: {
+          alert_id: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          id: string;
+          sent_at: string | null;
+          subscription_id: string;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          id?: string;
+          sent_at?: string | null;
+          subscription_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          alert_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          id?: string;
+          sent_at?: string | null;
+          subscription_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_queue_alert_id_fkey";
+            columns: ["alert_id"];
+            isOneToOne: false;
+            referencedRelation: "alerts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "push_queue_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "push_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      push_subscriptions: {
+        Row: {
+          auth_secret: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth_secret: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          auth_secret?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -9325,6 +9687,7 @@ export type Database = {
       };
       temperature_readings: {
         Row: {
+          batch_id: string | null;
           correction_reason: string | null;
           corrective_action: string | null;
           created_at: string;
@@ -9353,6 +9716,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          batch_id?: string | null;
           correction_reason?: string | null;
           corrective_action?: string | null;
           created_at?: string;
@@ -9380,6 +9744,7 @@ export type Database = {
           warn_value?: number | null;
         };
         Update: {
+          batch_id?: string | null;
           correction_reason?: string | null;
           corrective_action?: string | null;
           created_at?: string;
@@ -9407,6 +9772,13 @@ export type Database = {
           warn_value?: number | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "temperature_readings_batch_fkey";
+            columns: ["batch_id", "group_id"];
+            isOneToOne: false;
+            referencedRelation: "batches";
+            referencedColumns: ["id", "group_id"];
+          },
           {
             foreignKeyName: "temperature_readings_supersedes_id_fkey";
             columns: ["supersedes_id"];
@@ -9467,17 +9839,34 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      alert_recipients: {
+        Args: { p_restaurant_id: string };
+        Returns: {
+          email: string;
+          user_id: string;
+        }[];
+      };
       answer_checklist: {
         Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
         Returns: Json;
       };
+      batch_missing: { Args: { p_batch_id: string }; Returns: string[] };
       can_record: { Args: { p_restaurant_id: string; p_user_id: string }; Returns: boolean };
+      check_pending: { Args: { p_now?: string }; Returns: undefined };
       clear_pin: {
         Args: { p_reason: string; p_restaurant_id: string; p_user_id: string };
         Returns: Json;
       };
       close_checklist: {
         Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
+        Returns: Json;
+      };
+      decide_batch: {
+        Args: { p_batch_id: string; p_decision: string; p_reason: string };
+        Returns: Json;
+      };
+      discard_batch: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string };
         Returns: Json;
       };
       enter_kitchen_context: { Args: { p_user_id: string }; Returns: undefined };
@@ -9512,7 +9901,73 @@ export type Database = {
         };
         Returns: undefined;
       };
+      open_batch: {
+        Args: { p_batch_id: string; p_restaurant_id: string; p_station_id: string };
+        Returns: {
+          closed_at: string | null;
+          cooling_attempt: number;
+          cooling_waived_reason: string | null;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          deviation_pending: boolean;
+          discard_note: string | null;
+          discard_reason: Database["production"]["Enums"]["discard_reason"] | null;
+          food_category: string | null;
+          group_id: string;
+          id: string;
+          kitchen_day: string;
+          lot_number: string;
+          needs_cooking: boolean;
+          product_name: string;
+          quantity: number;
+          recipe_id: string;
+          recipe_version_id: string;
+          released_with_deviation: boolean;
+          reminded_attempt: number;
+          request_id: string;
+          restaurant_id: string;
+          shelf_life_hours: number | null;
+          station_id: string;
+          status: Database["production"]["Enums"]["batch_status"];
+          unit_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "batches";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      open_batch_alert: {
+        Args: {
+          p_batch_id: string;
+          p_dedup: string;
+          p_detail: string;
+          p_kind: Database["production"]["Enums"]["alert_kind"];
+          p_title: string;
+        };
+        Returns: undefined;
+      };
+      open_pending_alert: {
+        Args: {
+          p_day: string;
+          p_dedup: string;
+          p_kind: Database["production"]["Enums"]["alert_kind"];
+          p_restaurant_id: string;
+          p_station_id: string;
+          p_title: string;
+        };
+        Returns: undefined;
+      };
       pin_allowed: { Args: { p_user_id: string }; Returns: boolean };
+      print_label: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
+        Returns: Json;
+      };
       reading_state: {
         Args: {
           p_parameter: Database["production"]["Enums"]["parameter"];
@@ -9525,10 +9980,15 @@ export type Database = {
           warn_value: number;
         }[];
       };
+      record_cooling: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string };
+        Returns: Json;
+      };
       record_temperature: {
         Args: { p_args: Json; p_restaurant_id: string; p_station_id: string };
         Returns: Json;
       };
+      refresh_batch: { Args: { p_batch_id: string }; Returns: undefined };
       register_device: {
         Args: {
           p_name: string;
@@ -9548,6 +10008,10 @@ export type Database = {
         Args: { p_reason: string; p_restaurant_id: string; p_shifts: Json; p_stations: Json };
         Returns: Json;
       };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_remove?: boolean };
+        Returns: Json;
+      };
       save_thresholds: {
         Args: { p_changes: Json; p_reason: string; p_restaurant_id: string };
         Returns: Json;
@@ -9557,6 +10021,10 @@ export type Database = {
         Returns: Json;
       };
       set_my_pin: { Args: { p_pin_hash: string }; Returns: Json };
+      start_batch: {
+        Args: { p_args: Json; p_restaurant_id: string; p_station_id: string };
+        Returns: Json;
+      };
       start_checklist: {
         Args: { p_args: Json; p_restaurant_id: string; p_station_id: string; p_user_id: string };
         Returns: Json;
@@ -9621,9 +10089,19 @@ export type Database = {
       };
     };
     Enums: {
-      alert_kind: "temperature" | "checklist_fail";
+      alert_kind:
+        | "temperature"
+        | "checklist_fail"
+        | "cooling"
+        | "overdue_reading"
+        | "incomplete_checklist"
+        | "batch_discarded"
+        | "pending_batches";
       answer_result: "ok" | "fail" | "na";
+      batch_status: "in_progress" | "complete" | "labeled" | "discarded";
       checklist_kind: "opening_general" | "opening_station" | "closing";
+      cooling_stage: "start" | "stage1" | "stage2";
+      discard_reason: "temperature" | "cooling" | "expired" | "accident" | "quality" | "other";
       limit_direction: "min" | "max" | "exact";
       parameter:
         | "poultry_core"
@@ -15245,6 +15723,7 @@ export const Constants = {
         "menu_monthly_report",
         "approval_commented",
         "system_task_critical",
+        "kitchen_alert",
       ],
       scope_type: ["group", "brand", "restaurant"],
       version_status: ["draft", "in_review", "approved", "published", "archived"],
@@ -15341,9 +15820,20 @@ export const Constants = {
   },
   production: {
     Enums: {
-      alert_kind: ["temperature", "checklist_fail"],
+      alert_kind: [
+        "temperature",
+        "checklist_fail",
+        "cooling",
+        "overdue_reading",
+        "incomplete_checklist",
+        "batch_discarded",
+        "pending_batches",
+      ],
       answer_result: ["ok", "fail", "na"],
+      batch_status: ["in_progress", "complete", "labeled", "discarded"],
       checklist_kind: ["opening_general", "opening_station", "closing"],
+      cooling_stage: ["start", "stage1", "stage2"],
+      discard_reason: ["temperature", "cooling", "expired", "accident", "quality", "other"],
       limit_direction: ["min", "max", "exact"],
       parameter: [
         "poultry_core",

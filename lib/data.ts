@@ -345,6 +345,7 @@ const NOTICE_KINDS = [
   "order_news",
   "account_changed",
   "ingredient_created",
+  "kitchen_alert",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -714,6 +715,11 @@ export const TABLE_LABELS: Record<string, string> = {
   "production.safety_settings": "Temperatura de control",
   "production.devices": "Tablet de cocina",
   "production.user_pins": "PIN de cocina",
+  "production.batches": "Lote de cocina",
+  "production.cooling_logs": "Lectura de enfriado",
+  "production.labels": "Etiqueta de lote",
+  "production.push_subscriptions": "Avisos al celular",
+  "production.push_queue": "Aviso al celular por mandar",
   "production.checklist_templates": "Plantilla de checklist",
   "production.checklist_template_items": "Punto de checklist",
   "production.restaurant_checklist_items": "Punto de checklist de un local",
