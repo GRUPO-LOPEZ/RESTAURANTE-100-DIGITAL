@@ -15,9 +15,10 @@ _Última actualización: 2026-12-30._ Este archivo dice solo **lo vigente**. Tie
 
 - **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0100 a 0103 (#198).
 - **Prompt 1 fusionado (#209):** base, temperaturas, cocina en la ficha del local, vida útil y PIN ([cambios](modulos/41-cocina-base-lista-de-cambios.md)). Sin probar en local: las funciones `kitchen` y `kitchen-pin`.
-- **Prompt 2A (`feat/cocina-seguridad-base`):** checklists, temperaturas y alertas en la base ([módulo](modulos/42-cocina-seguridad.md), ADR-0106). Sigue el 2B: lotes, enfriado, etiquetas, tareas programadas y avisos.
+- **Prompt 2A fusionado (#210):** checklists, temperaturas y alertas ([módulo](modulos/42-cocina-seguridad.md), ADR-0106).
+- **Prompt 2B (`feat/cocina-lotes-base`):** lotes, enfriado, etiquetas, tarea programada y avisos ([módulo](modulos/43-cocina-lotes.md)). Sigue el Prompt 3: pantallas.
 - **Para publicar:** cargar `PIN_PEPPER` en staging y correr de nuevo `test-superadmin.sql`.
-- **Contarle a Soy:** enfriado fuera de rango (decide el jefe), los 26 puntos apagables y la carga tardía con la hora del papel.
+- **Contarle a Soy:** las decisiones 1 a 6 del ADR-0106.
 
 ## Mejoras del sistema
 

@@ -1,6 +1,6 @@
 # Diccionario de datos — production
 
-> Generado desde los `comment on` de la base local el 2026-12-30 con `npm run db:dictionary`. No editar a mano: regenerar después de cada migración.
+> Generado desde los `comment on` de la base local el 2026-12-31 con `npm run db:dictionary`. No editar a mano: regenerar después de cada migración.
 
 ## `production.alert_events`
 
@@ -25,28 +25,67 @@ Historia de cada alerta. Solo se agrega.
 
 Alertas de cocina de cada local. Se resuelven diciendo qué se hizo.
 
-| Columna         | Tipo                       | Nulo | Qué guarda                           |
-| --------------- | -------------------------- | ---- | ------------------------------------ |
-| `id`            | `uuid`                     | no   | Identificador.                       |
-| `group_id`      | `uuid`                     | no   | Grupo.                               |
-| `restaurant_id` | `uuid`                     | no   | Local.                               |
-| `station_id`    | `uuid`                     | sí   | Partida.                             |
-| `kind`          | `production.alert_kind`    | no   | Por qué se abrió.                    |
-| `title`         | `text`                     | no   | Qué pasó.                            |
-| `detail`        | `text`                     | sí   | Detalle y qué se hizo en el momento. |
-| `kitchen_day`   | `date`                     | no   | Día de cocina.                       |
-| `reading_id`    | `uuid`                     | sí   | Lectura que la abrió.                |
-| `run_id`        | `uuid`                     | sí   | Checklist que la abrió.              |
-| `item_id`       | `uuid`                     | sí   | Punto del checklist que la abrió.    |
-| `resolved_at`   | `timestamp with time zone` | sí   | Cuándo se resolvió.                  |
-| `resolved_by`   | `uuid`                     | sí   | Quién la resolvió.                   |
-| `resolution`    | `text`                     | sí   | Qué se hizo para resolverla.         |
-| `created_at`    | `timestamp with time zone` | no   | Cuándo se creó (lo pone la base).    |
-| `created_by`    | `uuid`                     | sí   | Quién lo creó.                       |
-| `updated_at`    | `timestamp with time zone` | no   | Cuándo cambió por última vez.        |
-| `updated_by`    | `uuid`                     | sí   | Quién lo cambió por última vez.      |
-| `deleted_at`    | `timestamp with time zone` | sí   | Baja lógica: cuándo.                 |
-| `deleted_by`    | `uuid`                     | sí   | Baja lógica: quién.                  |
+| Columna         | Tipo                       | Nulo | Qué guarda                                         |
+| --------------- | -------------------------- | ---- | -------------------------------------------------- |
+| `id`            | `uuid`                     | no   | Identificador.                                     |
+| `group_id`      | `uuid`                     | no   | Grupo.                                             |
+| `restaurant_id` | `uuid`                     | no   | Local.                                             |
+| `station_id`    | `uuid`                     | sí   | Partida.                                           |
+| `kind`          | `production.alert_kind`    | no   | Por qué se abrió.                                  |
+| `title`         | `text`                     | no   | Qué pasó.                                          |
+| `detail`        | `text`                     | sí   | Detalle y qué se hizo en el momento.               |
+| `kitchen_day`   | `date`                     | no   | Día de cocina.                                     |
+| `reading_id`    | `uuid`                     | sí   | Lectura que la abrió.                              |
+| `run_id`        | `uuid`                     | sí   | Checklist que la abrió.                            |
+| `item_id`       | `uuid`                     | sí   | Punto del checklist que la abrió.                  |
+| `resolved_at`   | `timestamp with time zone` | sí   | Cuándo se resolvió.                                |
+| `resolved_by`   | `uuid`                     | sí   | Quién la resolvió.                                 |
+| `resolution`    | `text`                     | sí   | Qué se hizo para resolverla.                       |
+| `created_at`    | `timestamp with time zone` | no   | Cuándo se creó (lo pone la base).                  |
+| `created_by`    | `uuid`                     | sí   | Quién lo creó.                                     |
+| `updated_at`    | `timestamp with time zone` | no   | Cuándo cambió por última vez.                      |
+| `updated_by`    | `uuid`                     | sí   | Quién lo cambió por última vez.                    |
+| `deleted_at`    | `timestamp with time zone` | sí   | Baja lógica: cuándo.                               |
+| `deleted_by`    | `uuid`                     | sí   | Baja lógica: quién.                                |
+| `batch_id`      | `uuid`                     | sí   | Lote.                                              |
+| `dedup_key`     | `text`                     | sí   | Para que la tarea programada no repita una alerta. |
+
+## `production.batches`
+
+Lotes de preparaciones. Cada uno termina etiquetado o descartado.
+
+| Columna                   | Tipo                        | Nulo | Qué guarda                                 |
+| ------------------------- | --------------------------- | ---- | ------------------------------------------ |
+| `id`                      | `uuid`                      | no   | Identificador.                             |
+| `group_id`                | `uuid`                      | no   | Grupo.                                     |
+| `restaurant_id`           | `uuid`                      | no   | Local.                                     |
+| `station_id`              | `uuid`                      | no   | Partida.                                   |
+| `recipe_id`               | `uuid`                      | no   | Preparación.                               |
+| `recipe_version_id`       | `uuid`                      | no   | Versión publicada con la que se hizo.      |
+| `lot_number`              | `text`                      | no   | Número de lote, por local. No cambia.      |
+| `product_name`            | `text`                      | no   | Nombre de la preparación al hacer el lote. |
+| `quantity`                | `numeric(14,4)`             | no   | Cantidad hecha.                            |
+| `unit_id`                 | `uuid`                      | no   | Unidad de la cantidad.                     |
+| `food_category`           | `text`                      | sí   | Tipo de alimento de la receta.             |
+| `shelf_life_hours`        | `numeric`                   | sí   | Vida útil de la receta al hacer el lote.   |
+| `needs_cooking`           | `boolean`                   | no   | Si exige cocción (y enfriado).             |
+| `cooling_waived_reason`   | `text`                      | sí   | Por qué el jefe lo exceptuó del enfriado.  |
+| `cooling_attempt`         | `integer`                   | no   | Número de enfriado.                        |
+| `reminded_attempt`        | `integer`                   | no   | Último enfriado con recordatorio enviado.  |
+| `deviation_pending`       | `boolean`                   | no   | Enfriado fuera de rango sin decisión.      |
+| `released_with_deviation` | `boolean`                   | no   | El jefe decidió usarlo a pesar del desvío. |
+| `status`                  | `production.batch_status`   | no   | Estado.                                    |
+| `kitchen_day`             | `date`                      | no   | Día de cocina.                             |
+| `discard_reason`          | `production.discard_reason` | sí   | Por qué se descartó.                       |
+| `discard_note`            | `text`                      | sí   | Detalle del descarte.                      |
+| `closed_at`               | `timestamp with time zone`  | sí   | Cuándo se etiquetó o descartó.             |
+| `request_id`              | `uuid`                      | no   | Envío de la tablet.                        |
+| `created_at`              | `timestamp with time zone`  | no   | Cuándo se creó (lo pone la base).          |
+| `created_by`              | `uuid`                      | sí   | Quién lo creó.                             |
+| `updated_at`              | `timestamp with time zone`  | no   | Cuándo cambió por última vez.              |
+| `updated_by`              | `uuid`                      | sí   | Quién lo cambió por última vez.            |
+| `deleted_at`              | `timestamp with time zone`  | sí   | Baja lógica: cuándo.                       |
+| `deleted_by`              | `uuid`                      | sí   | Baja lógica: quién.                        |
 
 ## `production.checklist_answers`
 
@@ -141,6 +180,35 @@ Plantillas de checklist del grupo. Editarlas crea una versión nueva.
 | `deleted_at` | `timestamp with time zone`  | sí   | Baja lógica: cuándo.                      |
 | `deleted_by` | `uuid`                      | sí   | Baja lógica: quién.                       |
 
+## `production.cooling_logs`
+
+Lecturas de cada enfriado. Solo se agregan.
+
+| Columna         | Tipo                       | Nulo | Qué guarda                        |
+| --------------- | -------------------------- | ---- | --------------------------------- |
+| `id`            | `uuid`                     | no   | Identificador.                    |
+| `group_id`      | `uuid`                     | no   | Grupo.                            |
+| `restaurant_id` | `uuid`                     | no   | Local.                            |
+| `batch_id`      | `uuid`                     | no   | Lote.                             |
+| `attempt`       | `integer`                  | no   | Número de enfriado.               |
+| `stage`         | `production.cooling_stage` | no   | Inicio, 2 h o 6 h.                |
+| `value`         | `numeric(6,2)`             | no   | Temperatura en °C.                |
+| `state`         | `production.reading_state` | no   | Estado contra el límite.          |
+| `limit_value`   | `numeric(6,2)`             | sí   | Límite de ese momento.            |
+| `due_at`        | `timestamp with time zone` | sí   | Hasta cuándo había que medir.     |
+| `overdue`       | `boolean`                  | no   | Se midió después de la hora.      |
+| `note`          | `text`                     | sí   | Qué se hizo.                      |
+| `measured_at`   | `timestamp with time zone` | no   | Cuándo se midió.                  |
+| `late_entry`    | `boolean`                  | no   | Carga tardía.                     |
+| `late_reason`   | `text`                     | sí   | Por qué se cargó tarde.           |
+| `request_id`    | `uuid`                     | no   | Envío de la tablet.               |
+| `created_at`    | `timestamp with time zone` | no   | Cuándo se creó (lo pone la base). |
+| `created_by`    | `uuid`                     | sí   | Quién lo creó.                    |
+| `updated_at`    | `timestamp with time zone` | no   | Cuándo cambió por última vez.     |
+| `updated_by`    | `uuid`                     | sí   | Quién lo cambió por última vez.   |
+| `deleted_at`    | `timestamp with time zone` | sí   | Baja lógica: cuándo.              |
+| `deleted_by`    | `uuid`                     | sí   | Baja lógica: quién.               |
+
 ## `production.device_sessions`
 
 Quién está cargando en cada tablet. Vence a los 15 minutos sin uso. Es un dato técnico: la apertura queda en el registro de seguridad.
@@ -175,6 +243,64 @@ Tablets o celulares del local registrados para cargar cocina, cada uno en una pa
 | `updated_by`    | `uuid`                     | sí   | Quién hizo el último cambio.                                    |
 | `deleted_at`    | `timestamp with time zone` | sí   | Cuándo se dio de baja.                                          |
 | `deleted_by`    | `uuid`                     | sí   | Quién la dio de baja.                                           |
+
+## `production.labels`
+
+Etiquetas impresas de cada lote. Solo se agregan.
+
+| Columna         | Tipo                       | Nulo | Qué guarda                                   |
+| --------------- | -------------------------- | ---- | -------------------------------------------- |
+| `id`            | `uuid`                     | no   | Identificador.                               |
+| `group_id`      | `uuid`                     | no   | Grupo.                                       |
+| `restaurant_id` | `uuid`                     | no   | Local.                                       |
+| `batch_id`      | `uuid`                     | no   | Lote.                                        |
+| `copy_number`   | `integer`                  | no   | Número de impresión.                         |
+| `made_at`       | `timestamp with time zone` | no   | Elaborado.                                   |
+| `expires_at`    | `timestamp with time zone` | no   | Vence.                                       |
+| `made_by_name`  | `text`                     | no   | Quién lo hizo.                               |
+| `request_id`    | `uuid`                     | no   | Envío de la tablet: un reintento no duplica. |
+| `created_at`    | `timestamp with time zone` | no   | Cuándo se creó (lo pone la base).            |
+| `created_by`    | `uuid`                     | sí   | Quién lo creó.                               |
+| `updated_at`    | `timestamp with time zone` | no   | Cuándo cambió por última vez.                |
+| `updated_by`    | `uuid`                     | sí   | Quién lo cambió por última vez.              |
+| `deleted_at`    | `timestamp with time zone` | sí   | Baja lógica: cuándo.                         |
+| `deleted_by`    | `uuid`                     | sí   | Baja lógica: quién.                          |
+
+## `production.push_queue`
+
+Avisos al celular por mandar. El envío se construye con las pantallas (Prompt 3).
+
+| Columna           | Tipo                       | Nulo | Qué guarda                        |
+| ----------------- | -------------------------- | ---- | --------------------------------- |
+| `id`              | `uuid`                     | no   | Identificador.                    |
+| `alert_id`        | `uuid`                     | no   | Alerta.                           |
+| `subscription_id` | `uuid`                     | no   | Celular.                          |
+| `user_id`         | `uuid`                     | no   | Persona a la que iba.             |
+| `sent_at`         | `timestamp with time zone` | sí   | Cuándo se mandó.                  |
+| `created_at`      | `timestamp with time zone` | no   | Cuándo se creó (lo pone la base). |
+| `created_by`      | `uuid`                     | sí   | Quién lo creó.                    |
+| `updated_at`      | `timestamp with time zone` | no   | Cuándo cambió por última vez.     |
+| `updated_by`      | `uuid`                     | sí   | Quién lo cambió por última vez.   |
+| `deleted_at`      | `timestamp with time zone` | sí   | Baja lógica: cuándo.              |
+| `deleted_by`      | `uuid`                     | sí   | Baja lógica: quién.               |
+
+## `production.push_subscriptions`
+
+Celulares que pidieron avisos. No se lee desde la app.
+
+| Columna       | Tipo                       | Nulo | Qué guarda                                      |
+| ------------- | -------------------------- | ---- | ----------------------------------------------- |
+| `id`          | `uuid`                     | no   | Identificador.                                  |
+| `user_id`     | `uuid`                     | no   | Persona.                                        |
+| `endpoint`    | `text`                     | no   | Dirección del servicio de avisos del navegador. |
+| `p256dh`      | `text`                     | no   | Clave pública del navegador.                    |
+| `auth_secret` | `text`                     | no   | Secreto del navegador.                          |
+| `created_at`  | `timestamp with time zone` | no   | Cuándo se creó (lo pone la base).               |
+| `created_by`  | `uuid`                     | sí   | Quién lo creó.                                  |
+| `updated_at`  | `timestamp with time zone` | no   | Cuándo cambió por última vez.                   |
+| `updated_by`  | `uuid`                     | sí   | Quién lo cambió por última vez.                 |
+| `deleted_at`  | `timestamp with time zone` | sí   | Baja lógica: cuándo.                            |
+| `deleted_by`  | `uuid`                     | sí   | Baja lógica: quién.                             |
 
 ## `production.restaurant_checklist_items`
 
@@ -295,6 +421,7 @@ Lecturas de temperatura. Solo se agregan. El estado lo calcula la base con las t
 | `updated_by`        | `uuid`                     | sí   | Quién lo cambió por última vez.                                          |
 | `deleted_at`        | `timestamp with time zone` | sí   | Baja lógica: cuándo.                                                     |
 | `deleted_by`        | `uuid`                     | sí   | Baja lógica: quién.                                                      |
+| `batch_id`          | `uuid`                     | sí   | Lote al que pertenece la lectura.                                        |
 
 ## `production.user_pins`
 
@@ -319,9 +446,12 @@ El PIN de cocina de cada persona (su huella con un secreto del servidor) y sus i
 
 | Tipo                         | Valores                                                                                                                                                                                                                                                            | Qué significa                                                                                                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `production.alert_kind`      | `temperature`, `checklist_fail`                                                                                                                                                                                                                                    | Por qué se abrió la alerta.                                                                                           |
+| `production.alert_kind`      | `temperature`, `checklist_fail`, `cooling`, `overdue_reading`, `incomplete_checklist`, `batch_discarded`, `pending_batches`                                                                                                                                        | Por qué se abrió la alerta.                                                                                           |
 | `production.answer_result`   | `ok`, `fail`, `na`                                                                                                                                                                                                                                                 | Respuesta de un punto: bien, mal o no aplica.                                                                         |
+| `production.batch_status`    | `in_progress`, `complete`, `labeled`, `discarded`                                                                                                                                                                                                                  | En curso, con todos los registros, etiquetado o descartado.                                                           |
 | `production.checklist_kind`  | `opening_general`, `opening_station`, `closing`                                                                                                                                                                                                                    | Apertura general, apertura de una partida o cierre.                                                                   |
+| `production.cooling_stage`   | `start`, `stage1`, `stage2`                                                                                                                                                                                                                                        | Lectura de un enfriado: al inicio, a las 2 h y a las 6 h.                                                             |
+| `production.discard_reason`  | `temperature`, `cooling`, `expired`, `accident`, `quality`, `other`                                                                                                                                                                                                | Por qué se descartó un lote.                                                                                          |
 | `production.limit_direction` | `min`, `max`, `exact`                                                                                                                                                                                                                                              | min: el valor tiene que llegar al límite; max: no lo puede pasar; exact: es un plazo.                                 |
 | `production.parameter`       | `poultry_core`, `ground_meat_core`, `pork_core`, `fish_core`, `egg_core`, `filling_core`, `hot_holding`, `fridge`, `freezer`, `reheating`, `cooling_start`, `cooling_stage1`, `cooling_stage2`, `cooling_stage1_hours`, `cooling_stage2_hours`, `cooling_reminder` | Qué límite de seguridad de la cocina es: temperaturas, horas de enfriado y recordatorio.                              |
 | `production.reading_kind`    | `cooking`, `hot_holding`, `fridge`, `freezer`, `reheating`                                                                                                                                                                                                         | Qué se midió.                                                                                                         |

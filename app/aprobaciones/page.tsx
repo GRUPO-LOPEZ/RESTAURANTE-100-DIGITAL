@@ -189,6 +189,7 @@ const NOTICE_LABELS: Record<NoticeRow["kind"], { badge: string; link: string }> 
   order_news: { badge: "Orden de compra", link: "Ver la orden" },
   account_changed: { badge: "Tu cuenta", link: "Ver mi cuenta" },
   ingredient_created: { badge: "Materia prima para completar", link: "Completarla" },
+  kitchen_alert: { badge: "Cocina", link: "Ver" },
 };
 // Los que piden atención van en amarillo; el resto, como información.
 const NOTICE_WARN = new Set([
@@ -197,6 +198,7 @@ const NOTICE_WARN = new Set([
   "price_list_expired",
   "account_changed",
   "ingredient_created",
+  "kitchen_alert",
 ]);
 
 // Avisos de cambios de recetas: qué cambió y el enlace a la receta. Se marcan como leídos con el
