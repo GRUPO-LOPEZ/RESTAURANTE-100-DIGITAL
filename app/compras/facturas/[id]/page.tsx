@@ -14,6 +14,7 @@ import { ActionModal } from "@/components/action-modal";
 import { AppShell, Loading } from "@/components/app-shell";
 import { BackLink } from "@/components/back-link";
 import { InvoiceFileUpload, NoteForm } from "@/components/invoice-sheet/invoice-files";
+import { InvoiceIssues } from "@/components/invoice-sheet/invoice-issues";
 import { InvoiceViewer } from "@/components/invoice-sheet/invoice-viewer";
 import { SheetTabs } from "@/components/invoice-sheet/sheet-tabs";
 import {
@@ -30,9 +31,10 @@ import { Metric } from "@/components/ui/metric";
 import { Notice } from "@/components/ui/notice";
 import { ShortList } from "@/components/ui/short-list";
 import { Tile } from "@/components/ui/tile";
-import { requireMenu } from "@/lib/auth/session";
+import { getMenus, requireMenu } from "@/lib/auth/session";
 import { UUID, first, formatDateTime } from "@/lib/data";
 import { todayInArgentina } from "@/lib/forms/schemas";
+import { invoiceIssues } from "@/lib/invoice-issues";
 import {
   CHECK_LABELS,
   INVOICE_STATUS,
@@ -88,6 +90,7 @@ export default function FacturaPage({ params, searchParams }: PageProps<"/compra
 }
 
 const invoiceById = cache(getInvoiceDetail);
+const readingById = cache(getInvoiceAiReading);
 
 async function load(params: PageProps<"/compras/facturas/[id]">["params"]) {
   await requireMenu("invoices");
@@ -134,7 +137,7 @@ async function Meta({ params }: { params: PageProps<"/compras/facturas/[id]">["p
   const inv = await load(params);
   if (!inv) return null;
   const state = INVOICE_STATUS[inv.status];
-  const reading = await getInvoiceAiReading(inv.id);
+  const reading = await readingById(inv.id);
   return (
     <>
       <span className="text-sm text-ink-muted tabular-nums">
@@ -149,15 +152,6 @@ async function Meta({ params }: { params: PageProps<"/compras/facturas/[id]">["p
               ? `La leyó la IA · quedan ${reading.review.length} por revisar`
               : "La leyó la IA"}
         </Badge>
-      ) : null}
-      {reading && !reading.confirmed && reading.review.length > 0 ? (
-        <InfoTip label="lo que hay que revisar de la lectura" className="desk:size-8">
-          <ul className="flex flex-col gap-1">
-            {reading.review.map((r) => (
-              <li key={`${r.campo}-${r.motivo}`}>{r.motivo}</li>
-            ))}
-          </ul>
-        </InfoTip>
       ) : null}
     </>
   );
@@ -302,6 +296,24 @@ async function Invoice({
         }
       : created;
   const photo = inv.files[0];
+  // Qué está mal y cómo se corrige: solo mientras falta controlarla o quedó observada.
+  const [reading, menus] = await Promise.all([readingById(inv.id), getMenus()]);
+  const issues =
+    inv.status === "loaded" || inv.status === "observed"
+      ? invoiceIssues({
+          draft: inv.draft,
+          checks: inv.checks,
+          photos: inv.files.length,
+          legalEntityTaxId: inv.legalEntityTaxId,
+          orders: inv.orders,
+          supplierId: inv.supplierId,
+          aiNotes: reading && !reading.confirmed ? reading.review : [],
+          canEdit: editable,
+          canMap: menus.unmappedQueue,
+          canSeeOrders: menus.orders,
+          canSeeSuppliers: menus.suppliers,
+        })
+      : [];
   // «Quedan N por revisar»: los controles de la última corrida que no pasaron. Sin controlar, no hay cuenta.
   const toReview = inv.checks.length === 0 ? null : inv.checks.filter((c) => !c.passed).length;
   const lineChecks: Record<string, CheckRow[]> = {};
@@ -354,8 +366,10 @@ async function Invoice({
             </Tile>
             <Tile
               id="lineas"
+
               title={inv.draft.lines.length === 1 ? "1 línea" : `${inv.draft.lines.length} líneas`}
               scroll
+              aside={issues.length > 0 ? <InvoiceIssues issues={issues} /> : undefined}
               titleExtra={
                 <InfoTip label="las líneas">
                   Salen de lo recibido en las órdenes, con el precio de la lista vigente a la fecha
@@ -395,7 +409,7 @@ async function Invoice({
           </div>
         </div>
 
-        <SheetBar toReview={toReview} />
+        <SheetBar toReview={issues.length > 0 ? issues.length : toReview} />
       </InvoiceSheetProvider>
     </>
   );

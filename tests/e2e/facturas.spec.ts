@@ -174,6 +174,20 @@ test.describe("en la computadora", () => {
     );
     await axe(page);
 
+    // Arriba de los renglones, qué hay que corregir; el panel dice cómo, con el renglón.
+    await expect(page.getByRole("status", { name: "Qué hay que corregir" })).toContainText(
+      "el precio no es el de la lista",
+    );
+    await page.getByRole("button", { name: /Ver cuáles/ }).click();
+    const panel = page.getByRole("dialog", { name: "Qué hay que corregir" });
+    await expect(panel.getByText("El precio no es el de la lista")).toBeVisible();
+    await expect(panel.getByText(/La lista dice \$ 937,00/)).toBeVisible();
+    await expect(panel.getByRole("link", { name: /Ver la lista del proveedor/ })).toBeVisible();
+    await axe(page);
+    await panel.getByRole("button", { name: /Ir a los renglones/ }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator("#lineas")).toBeFocused();
+
     // Una nota de crédito por la diferencia ($ 3 × 2 cajones). Cuenta recién con su foto; como la sumó quien la cargó,
     // no la deja conforme sola.
     await page.getByRole("button", { name: /^Controles y notas/ }).click();

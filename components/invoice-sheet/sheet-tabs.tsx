@@ -16,11 +16,12 @@ export function SheetTabs({
   // En la computadora, la tarjeta puede ocupar toda la columna (la ficha mira data-expanded).
   const [expanded, setExpanded] = React.useState(false);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2" data-expanded={expanded}>
+    <div className="flex shrink-0 grow flex-col gap-2" data-expanded={expanded}>
       <div role="group" aria-label="Qué mirar de la factura" className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Button
             key={t.key}
+            data-tab={t.key}
             type="button"
             size="sm"
             variant={active === t.key ? "default" : "outline"}
@@ -35,6 +36,7 @@ export function SheetTabs({
           type="button"
           size="sm"
           variant="ghost"
+          data-shrink
           className="ml-auto hidden desk:inline-flex"
           aria-pressed={expanded}
           onClick={() => setExpanded((e) => !e)}
