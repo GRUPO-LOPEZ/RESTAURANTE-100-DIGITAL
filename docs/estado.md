@@ -16,7 +16,9 @@ _Última actualización: 2026-12-30._ Este archivo dice solo **lo vigente**. Tie
 - **Prompt 0 hecho (2026-12-28):** [plan](fases/cocina-plan.md) y ADR-0100 a 0103 (#198).
 - **Prompt 1 fusionado (#209):** base, temperaturas, cocina en la ficha del local, vida útil y PIN ([cambios](modulos/41-cocina-base-lista-de-cambios.md)). Sin probar en local: las funciones `kitchen` y `kitchen-pin`.
 - **Prompt 2A fusionado (#210):** checklists, temperaturas y alertas ([módulo](modulos/42-cocina-seguridad.md), ADR-0106).
-- **Prompt 2B (`feat/cocina-lotes-base`):** lotes, enfriado, etiquetas, tarea programada y avisos ([módulo](modulos/43-cocina-lotes.md)). Sigue el Prompt 3: pantallas.
+- **Prompt 2B fusionado (#211):** lotes, enfriado, etiquetas y avisos ([módulo](modulos/43-cocina-lotes.md)).
+- **Prompt 3A (`feat/cocina-tablet`):** la tablet en `/cocina` y días por turno ([módulo](modulos/44-cocina-tablet.md), ADR-0107). Sigue 3B: celular del jefe, computadora y avisos al celular.
+- **Preguntarle a Soy:** qué días cierra cada local.
 - **Para publicar:** cargar `PIN_PEPPER` en staging y correr de nuevo `test-superadmin.sql`.
 - **Contarle a Soy:** las decisiones 1 a 6 del ADR-0106.
 

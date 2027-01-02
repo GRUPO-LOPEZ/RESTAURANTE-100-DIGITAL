@@ -1,6 +1,6 @@
 # Diccionario de datos — production
 
-> Generado desde los `comment on` de la base local el 2026-12-31 con `npm run db:dictionary`. No editar a mano: regenerar después de cada migración.
+> Generado desde los `comment on` de la base local el 2027-01-02 con `npm run db:dictionary`. No editar a mano: regenerar después de cada migración.
 
 ## `production.alert_events`
 
@@ -324,21 +324,23 @@ Puntos que un local apaga (o vuelve a prender). Sin fila: prendido.
 
 Turnos del local (mediodía, noche), en su hora local. Si termina antes de empezar, cruza la medianoche.
 
-| Columna         | Tipo                       | Nulo | Qué guarda                                                                     |
-| --------------- | -------------------------- | ---- | ------------------------------------------------------------------------------ |
-| `id`            | `uuid`                     | no   | Identificador.                                                                 |
-| `group_id`      | `uuid`                     | no   | Grupo del local.                                                               |
-| `restaurant_id` | `uuid`                     | no   | Local.                                                                         |
-| `name`          | `text`                     | no   | Nombre del turno.                                                              |
-| `starts_at`     | `time without time zone`   | no   | Hora local en que empieza.                                                     |
-| `ends_at`       | `time without time zone`   | no   | Hora local en que termina; si es menor que la de inicio, es del día siguiente. |
-| `is_active`     | `boolean`                  | no   | Si el turno se usa.                                                            |
-| `created_at`    | `timestamp with time zone` | no   | Cuándo se creó.                                                                |
-| `created_by`    | `uuid`                     | sí   | Quién lo creó.                                                                 |
-| `updated_at`    | `timestamp with time zone` | no   | Cuándo cambió por última vez.                                                  |
-| `updated_by`    | `uuid`                     | sí   | Quién lo cambió por última vez.                                                |
-| `deleted_at`    | `timestamp with time zone` | sí   | Baja lógica: cuándo.                                                           |
-| `deleted_by`    | `uuid`                     | sí   | Baja lógica: quién.                                                            |
+| Columna               | Tipo                       | Nulo | Qué guarda                                                                     |
+| --------------------- | -------------------------- | ---- | ------------------------------------------------------------------------------ |
+| `id`                  | `uuid`                     | no   | Identificador.                                                                 |
+| `group_id`            | `uuid`                     | no   | Grupo del local.                                                               |
+| `restaurant_id`       | `uuid`                     | no   | Local.                                                                         |
+| `name`                | `text`                     | no   | Nombre del turno.                                                              |
+| `starts_at`           | `time without time zone`   | no   | Hora local en que empieza.                                                     |
+| `ends_at`             | `time without time zone`   | no   | Hora local en que termina; si es menor que la de inicio, es del día siguiente. |
+| `is_active`           | `boolean`                  | no   | Si el turno se usa.                                                            |
+| `created_at`          | `timestamp with time zone` | no   | Cuándo se creó.                                                                |
+| `created_by`          | `uuid`                     | sí   | Quién lo creó.                                                                 |
+| `updated_at`          | `timestamp with time zone` | no   | Cuándo cambió por última vez.                                                  |
+| `updated_by`          | `uuid`                     | sí   | Quién lo cambió por última vez.                                                |
+| `deleted_at`          | `timestamp with time zone` | sí   | Baja lógica: cuándo.                                                           |
+| `deleted_by`          | `uuid`                     | sí   | Baja lógica: quién.                                                            |
+| `weekdays`            | `smallint[]`               | no   | Días en que se trabaja ese turno: 1 lunes a 7 domingo.                         |
+| `schedule_changed_at` | `timestamp with time zone` | sí   | Desde cuándo rige el horario actual del turno.                                 |
 
 ## `production.restaurant_stations`
 

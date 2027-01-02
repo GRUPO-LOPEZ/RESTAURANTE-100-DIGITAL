@@ -55,7 +55,14 @@ export type PlaceKitchen = {
   canManage: boolean;
   canDevices: boolean;
   stations: { id: string; name: string; enabled: boolean }[];
-  shifts: { id: string; name: string; startsAt: string; endsAt: string; active: boolean }[];
+  shifts: {
+    id: string;
+    name: string;
+    startsAt: string;
+    endsAt: string;
+    active: boolean;
+    days: number[];
+  }[];
   devices: { id: string; name: string; station: string }[];
   people: { userId: string; name: string; locked: boolean }[];
 };
@@ -98,7 +105,7 @@ export async function getPlaceKitchen(
     client
       .schema("production")
       .from("restaurant_shifts")
-      .select("id, name, starts_at, ends_at, is_active")
+      .select("id, name, starts_at, ends_at, is_active, weekdays")
       .eq("restaurant_id", restaurantId)
       .is("deleted_at", null)
       .order("starts_at"),
@@ -123,6 +130,7 @@ export async function getPlaceKitchen(
       startsAt: s.starts_at.slice(0, 5),
       endsAt: s.ends_at.slice(0, 5),
       active: s.is_active,
+      days: s.weekdays,
     })),
     devices: parsed.devices,
     people: parsed.people.map((p) => ({ userId: p.user_id, name: p.name, locked: p.locked })),

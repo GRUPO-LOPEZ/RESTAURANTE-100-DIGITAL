@@ -82,7 +82,7 @@ select ok(not has_table_privilege('service_role', 'production.temperature_readin
 
 select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p
             where p.pronamespace = 'production'::regnamespace and has_function_privilege('service_role', p.oid, 'execute')),
-          'kitchen_gate,kitchen_record', 'en la cocina, la clave de servidor solo llama la puerta y la carga');
+          'kitchen_gate,kitchen_record,kitchen_view', 'en la cocina, la clave de servidor solo llama la puerta y la carga');
 
 -- Tablet, PIN y dos sesiones.
 select pg_temp.q(pg_temp.u(409), format('select production.set_my_pin(%L)::text', pg_temp.h('1234')));

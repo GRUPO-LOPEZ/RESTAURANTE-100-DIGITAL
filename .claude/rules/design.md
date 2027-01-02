@@ -14,6 +14,8 @@ Todo está definido **una sola vez**: los valores en `app/globals.css` (bloque `
 
 El celular **no** es una copia achicada de la computadora: tiene su propia disposición de lectura. No se compromete la computadora para que todo se vea igual. La vista de cocina, el escalado y las fichas impresas siguen pensadas para celular y papel.
 
+**Tablet de cocina (`/cocina`, ADR-0107):** excepción a «computadora para operar». Sin barra lateral, 1280 × 800, botones de 56 a 64 px (`Big`, `components/cocina/parts.tsx`), teclado propio en pantalla, y solo el contenido se desplaza.
+
 ## Layout global (`components/app-shell.tsx`)
 
 - **Barra lateral fija** (desde 800 px): 240 px expandida, 68 px contraída (solo íconos; se recuerda en una cookie del navegador). Logo arriba; usuario, Mi cuenta y Salir abajo. Grupos: Visión general · Base de conocimiento · Compras · Gestión y análisis · Control · Administración. La navegación entra sin scroll en 1440 × 900 y 1715 × 843: si abierta no entra, los grupos se pliegan salvo el de la pantalla actual, y un grupo cerrado muestra sus avisos en el título (ADR-0057). Contraída, los íconos van de 36 px y, si no entran, de 32 (decisión de Joaco del 2026-11-18).
