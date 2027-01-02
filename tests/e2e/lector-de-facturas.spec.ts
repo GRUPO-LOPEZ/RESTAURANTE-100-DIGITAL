@@ -91,9 +91,9 @@ test.describe("en la computadora", () => {
     await expect(page.getByLabel("Precio sin IVA de Harina 000")).toHaveValue("100");
     // La ficha dice que la leyó la IA y cuántos puntos quedan por revisar.
     await expect(page.getByText(/La leyó la IA · quedan \d+ por revisar/)).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Más información: lo que hay que revisar de la lectura" }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: /Ver cuáles/ }).click();
+    const panel = page.getByRole("dialog", { name: "Qué hay que corregir" });
+    await expect(panel.getByText("Dudas de la lectura con IA")).toBeVisible();
     await axe(page);
   });
 

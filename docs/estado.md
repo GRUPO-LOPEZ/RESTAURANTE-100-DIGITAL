@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-12-30._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
+_Última actualización: 2027-01-02._ Este archivo dice solo **lo vigente**. Tiene que quedar por debajo de 200 líneas: lo terminado pasa a la historia ([docs/historia/estado-hasta-2026-12.md](historia/estado-hasta-2026-12.md), con todo lo anterior sin cambios).
 
 ## Dónde estamos
 
@@ -10,6 +10,11 @@ _Última actualización: 2026-12-30._ Este archivo dice solo **lo vigente**. Tie
   2. **Mejoras del sistema** (`docs/prompts/2026-12-09-mejoras-del-sistema.md`, en la rama `docs/prompts-mejoras-sistema`). Soy aprobó las 16 el 2026-12-09.
   3. **Módulo Cocina y Producción** (`docs/prompts/2026-12-09-cocina-y-produccion.md`, rama `docs/cocina-y-produccion`, Soy lo manda el 2026-12-28). 5 prompts en orden (0 → 4); el 0 es solo documentos y no frena lo abierto. La semana en papel se da por hecha.
 - `main` está protegida con un ruleset: pide PR, pruebas en verde y aprobación.
+
+## Facturas: qué está mal y cómo se corrige (ADR-0107)
+
+- **En el PR `feat/factura-errores`:** aviso en las líneas de la ficha y panel con cada problema y cómo se corrige.
+- **Pendiente (pedidos de Joaco, 2027-01-02):** botón «Asignar proveedor» en la materia prima; que Salud del sistema diga por qué no salen los mails.
 
 ## Cocina y Producción
 
