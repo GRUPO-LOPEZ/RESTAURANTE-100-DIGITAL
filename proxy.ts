@@ -31,7 +31,9 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  // La tablet de cocina (ADR-0101) entra sin cuenta. Solo «/cocina»: registrar una tablet sí pide sesión.
+  const isPublic =
+    path === "/cocina" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
   if (!data?.claims && !isPublic) {
     const login = request.nextUrl.clone();

@@ -27,6 +27,16 @@ import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 // lado, las tablets registradas y quién tiene PIN. Partidas y turnos se guardan juntos, con motivo; dar de baja una
 // tablet o borrar un PIN se hace en el momento, cada uno con el suyo.
 
+const WEEKDAYS = [
+  [1, "L", "Lunes"],
+  [2, "M", "Martes"],
+  [3, "M", "Miércoles"],
+  [4, "J", "Jueves"],
+  [5, "V", "Viernes"],
+  [6, "S", "Sábado"],
+  [7, "D", "Domingo"],
+] as const;
+
 type Shift = PlaceKitchen["shifts"][number] & { key: string; remove: boolean };
 
 const toShifts = (shifts: PlaceKitchen["shifts"]): Shift[] =>
@@ -69,7 +79,8 @@ export function PlaceKitchenPanel({
       s.name !== before.name ||
       s.startsAt !== before.startsAt ||
       s.endsAt !== before.endsAt ||
-      s.active !== before.active
+      s.active !== before.active ||
+      s.days.join() !== before.days.join()
     );
   });
   const count = stationChanges.length + shiftChanges.length;
@@ -106,6 +117,7 @@ export function PlaceKitchenPanel({
           ends_at: s.endsAt,
           active: s.active,
           remove: s.remove,
+          days: s.days,
         })),
         reason: reason.trim(),
       });
@@ -163,7 +175,7 @@ export function PlaceKitchenPanel({
             {shifts
               .filter((s) => !s.remove)
               .map((s) => (
-                <li key={s.key} className="flex items-center gap-2">
+                <li key={s.key} className="flex flex-wrap items-center gap-2">
                   <Input
                     aria-label="Nombre del turno"
                     placeholder="Mediodía"
@@ -205,6 +217,35 @@ export function PlaceKitchenPanel({
                       <X aria-hidden="true" />
                     </Button>
                   ) : null}
+                  <div role="group" aria-label={`Días de ${s.name}`} className="flex w-full gap-1">
+                    {WEEKDAYS.map(([day, letter, label]) => {
+                      const works = s.days.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          aria-pressed={works}
+                          onClick={() =>
+                            edit(s.key, {
+                              days: works
+                                ? s.days.filter((d) => d !== day)
+                                : [...s.days, day].sort(),
+                            })
+                          }
+                          className={cn(
+                            "min-h-touch min-w-touch rounded-sm border border-line text-sm desk:min-h-7 desk:min-w-9",
+                            works ? "bg-ok font-medium text-ok-ink" : "bg-surface text-ink-muted",
+                          )}
+                        >
+                          <span aria-hidden="true">
+                            {works ? "✓" : ""}
+                            {letter}
+                          </span>
+                          <span className="sr-only">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </li>
               ))}
           </ul>
@@ -224,6 +265,7 @@ export function PlaceKitchenPanel({
                     startsAt: "",
                     endsAt: "",
                     active: true,
+                    days: [1, 2, 3, 4, 5, 6, 7],
                     remove: false,
                   },
                 ]);

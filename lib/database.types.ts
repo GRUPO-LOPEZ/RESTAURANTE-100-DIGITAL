@@ -9523,9 +9523,11 @@ export type Database = {
           is_active: boolean;
           name: string;
           restaurant_id: string;
+          schedule_changed_at: string | null;
           starts_at: string;
           updated_at: string;
           updated_by: string | null;
+          weekdays: number[];
         };
         ComputedFields: never;
         Insert: {
@@ -9539,9 +9541,11 @@ export type Database = {
           is_active?: boolean;
           name: string;
           restaurant_id: string;
+          schedule_changed_at?: string | null;
           starts_at: string;
           updated_at?: string;
           updated_by?: string | null;
+          weekdays?: number[];
         };
         Update: {
           created_at?: string;
@@ -9554,9 +9558,11 @@ export type Database = {
           is_active?: boolean;
           name?: string;
           restaurant_id?: string;
+          schedule_changed_at?: string | null;
           starts_at?: string;
           updated_at?: string;
           updated_by?: string | null;
+          weekdays?: number[];
         };
         Relationships: [];
       };
@@ -9882,6 +9888,10 @@ export type Database = {
         Args: { p_action: string; p_args?: Json; p_device_hash: string; p_session_hash: string };
         Returns: Json;
       };
+      kitchen_view: {
+        Args: { p_args?: Json; p_device_hash: string; p_session_hash: string; p_view: string };
+        Returns: Json;
+      };
       measured_moment: {
         Args: { p_args: Json; p_restaurant_id: string };
         Returns: Record<string, unknown>;
@@ -9951,6 +9961,10 @@ export type Database = {
           p_title: string;
         };
         Returns: undefined;
+      };
+      open_batches_json: {
+        Args: { p_restaurant_id: string; p_station_id: string };
+        Returns: Json[];
       };
       open_pending_alert: {
         Args: {

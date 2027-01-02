@@ -217,3 +217,26 @@
     }
   }
 }
+
+/* Etiqueta de cocina (ADR-0103): al imprimirla sale solo la etiqueta, en el rollo de 62 mm. */
+@media print {
+  body:has(.kitchen-label) * {
+    visibility: hidden;
+  }
+  body:has(.kitchen-label) .kitchen-label,
+  body:has(.kitchen-label) .kitchen-label * {
+    visibility: visible;
+  }
+  .kitchen-label {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 58mm;
+  }
+}
+@page etiqueta {
+  size: 62mm 50mm;
+  margin: 2mm;
+}
+.kitchen-label {
+  page: etiqueta;
+}
